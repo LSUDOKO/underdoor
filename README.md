@@ -49,15 +49,15 @@ sequenceDiagram
 
 ## On BNB Chain
 
-The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xAbb11F689FE030bb5797Fa84e4DD0827eC99aA81). This story ran through Nym on a GitHub machine and took 90 seconds, tunnel start excluded:
+The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xAbb11F689FE030bb5797Fa84e4DD0827eC99aA81). This story ran through Nym on a GitHub machine and took 81 seconds, tunnel start excluded:
 
 | Step                                                                             | Transaction                                                                                                      |
 | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| An empty account registers ERC-8004 agent 3378. Gas price zero, paid by MegaFuel | [0x7135…be71](https://testnet.bscscan.com/tx/0x7135c242369d3c86d84f376ed4f5a97d1c4bccbc1d472d626c99740bda1abe71) |
-| The agent's owner opens an inbox                                                 | [0x32dd…a605](https://testnet.bscscan.com/tx/0x32ddf85cc86da203ab9a1c30b641a204ffe7e7d58a8487992289b9c4771ea605) |
-| A stranger drops a report                                                        | [0x7ef7…cc6e](https://testnet.bscscan.com/tx/0x7ef7be0f31e2c074f72ae4dc862ae2de4312770bdf8ee4c64f856117db74cc6e) |
-| The project answers                                                              | [0x2108…55bc](https://testnet.bscscan.com/tx/0x210810bfc21ed4b6b2337c9ad24c174fe54ccf0f81c0c14878938b43a17f55bc) |
-| The stranger writes back                                                         | [0x5210…4fd6](https://testnet.bscscan.com/tx/0x5210d85f12284e9098062a2b21321e2f5b8180fe732de5c8bda9bda6e8a34fd6) |
+| An empty account registers ERC-8004 agent 3387. Gas price zero, paid by MegaFuel | [0x4e18…cf85](https://testnet.bscscan.com/tx/0x4e18ffc22dad7312d12a34baabd3b76501f0ff6fbb19cc513bb3536dbc1fcf85) |
+| The agent's owner opens an inbox                                                 | [0x1d53…2089](https://testnet.bscscan.com/tx/0x1d53fd1a3a4d405a0c07e449fea4f66c2484a9ff2da507f74563b3f543a52089) |
+| A stranger drops a report                                                        | [0x9340…13c6](https://testnet.bscscan.com/tx/0x9340e39f72a0d33ca5b2087595c8d4d5d43965424be938059e0e509d544213c6) |
+| The project answers                                                              | [0x4063…7f8b](https://testnet.bscscan.com/tx/0x406367369faef578c9d373330fe90130af296b005708c94d4ba5584a5d5c7f8b) |
+| The stranger writes back                                                         | [0x428f…076c](https://testnet.bscscan.com/tx/0x428f29f08c10fe40c98a704abd5c1d93bc030d3c81298e660c32c492dce8076c) |
 
 The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.
 
@@ -78,22 +78,21 @@ The last three transactions have the same sender, size and shape. Nothing in the
 
 These connections do not use the mixnet:
 
-| Connection                               | Why                                                       | What it reveals                       |
-| ---------------------------------------- | --------------------------------------------------------- | ------------------------------------- |
-| Nym's directory, `validator.nymtech.net` | The tunnel needs a map before it can start                | That you use Nym                      |
-| The Nym entry gateway                    | It carries your encrypted packets in                      | Your IP address, not the destination  |
-| Loading the page                         | A browser has to fetch it first. A local copy avoids this | That you opened Underdoor             |
-| A project owner's wallet extension       | Extensions run outside the page. Reporters never use one  | That the owner, who is public, signed |
-
-The relay is a server, not a visitor. It talks to a BSC RPC server directly to check and post transactions. That server sees Cloudflare's address and the sealed bytes that become public anyway.
+| Connection                                    | Why                                                       | What it reveals                                                  |
+| --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| Nym's directory, `validator.nymtech.net`      | The tunnel needs a map before it can start                | That you use Nym                                                 |
+| The Nym entry gateway                         | It carries your encrypted packets in                      | Your IP address, not the destination                             |
+| Loading the page                              | A browser has to fetch it first. A local copy avoids this | That you opened Underdoor                                        |
+| A project owner's wallet extension            | Extensions run outside the page. Reporters never use one  | That the owner, who is public, signed                            |
+| Our relay to `bsc-testnet-rpc.publicnode.com` | It is a server. It checks and posts transactions there    | Cloudflare's address, and sealed bytes that become public anyway |
 
 ## Routing report
 
-[docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is the full report. `bun run report` plays the whole story twice, through Nym and directly, and writes it. A GitHub machine ran it, so nobody's home address is involved.
+[docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is the full report. `bun run report` plays the whole story three times through Nym and three times directly, and writes it. A GitHub machine ran it, so nobody's home address is involved.
 
 - **Source IP:** the echo service saw a Nym exit instead of the machine's own address.
 - **Bypass check:** Node reported every TCP socket. While the app ran through Nym, it opened none. The script fails if it finds one to an app host.
-- **Latency:** the report compares every flow with and without Nym. Typical requests go from 0.1 s to under 1 s. Dropping an envelope goes from 0.4 s to 1.8 s.
+- **Latency:** the report compares every flow with and without Nym. Over 167 requests, reading envelopes goes from 0.1 s to 0.7 s, and dropping one from 0.3 s to 1.5 s.
 
 `bun run report:browser` plays the same story in Chrome on the published page and records every host Chrome contacts: [result](docs/browser-check.json), [screenshot](docs/browser-check.png).
 
@@ -106,11 +105,11 @@ There is no clearnet fallback. Two things enforce that:
 
 ## Use of the BNB stack
 
-| Part                       | What it does here                                                 | Without it                                        |
-| -------------------------- | ----------------------------------------------------------------- | ------------------------------------------------- |
-| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate | The relay could drop or reorder reports in secret |
-| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox                    | Agents have no `owner()` to check                 |
-| MegaFuel                   | Pays for an identity from an empty account                        | Trying Underdoor would need test BNB              |
+| Part                       | What it does here                                                                                          | Without it                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                          | The relay could drop or reorder reports in secret |
+| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service | Agents have no `owner()` to check                 |
+| MegaFuel                   | Pays for an identity from an empty account                                                                 | Trying Underdoor would need test BNB              |
 
 ## Limits
 

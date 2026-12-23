@@ -301,6 +301,46 @@ test("two reports sent in the same moment both land", async () => {
   await behind.stop(true);
 });
 
+test("requests that only wait on the chain do not hold up a report", async () => {
+  const slowToAnswer = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      const body = await request.text();
+      if (
+        body.includes(
+          toFunctionSelector(
+            "openInbox((address,uint256,bytes32,string,address,uint256),uint256,bytes)",
+          ).slice(2),
+        )
+      )
+        await Bun.sleep(3_000);
+      return fetch(RPC, { method: "POST", body, headers: request.headers });
+    },
+  });
+  relay = new Payer(memory(new Map()), { ...env, RPC_URL: slowToAnswer.url.href });
+  const junk = {
+    target: owner.address,
+    agentId: "0",
+    key: zeroHash,
+    name: "x",
+    owner: owner.address,
+    deadline: "1",
+    stamp: "0",
+    signature: "0x00",
+  };
+  let junkAnswered = false;
+  const waiting = post("/inbox", junk).then(() => {
+    junkAnswered = true;
+  });
+  const { envelope } = await seal((await keysOf(14)).publicKey, reply("quick"), zeroHash);
+  const stamp = `${stampFor(keccak256(envelope))}`;
+  expect(await (await post("/drop", { envelope, stamp })).json()).toEqual({ ok: true });
+  expect(junkAnswered).toBe(false);
+  await waiting;
+  relay = new Payer(memory(kept), env);
+  await slowToAnswer.stop(true);
+});
+
 test("a report that takes long to get into a block is not called lost", async () => {
   const automine = (on: boolean) => reader.request({ method: "evm_setAutomine", params: [on] } as never);
   const { envelope } = await seal((await keysOf(13)).publicKey, reply("slow"), zeroHash);

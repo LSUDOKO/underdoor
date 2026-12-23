@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-12-23T19:50:53.485Z",
+  "createdAt": "2026-12-23T20:04:10.969Z",
   "page": "https://underdoor.adoranto737.workers.dev",
   "steps": [
     {
@@ -8,23 +8,23 @@
     },
     {
       "step": "registered an ERC-8004 agent and opened its inbox",
-      "atSecond": 44
+      "atSecond": 52
     },
     {
       "step": "dropped a report",
-      "atSecond": 56
+      "atSecond": 68
     },
     {
       "step": "the project read it and answered",
-      "atSecond": 69
+      "atSecond": 83
     },
     {
       "step": "the reporter read the answer",
-      "atSecond": 70
+      "atSecond": 84
     }
   ],
   "sourceIp": {
-    "mixnet": "157.173.36.4",
+    "mixnet": "213.183.63.103",
     "direct": "203.0.113.7",
     "directIsRedacted": true,
     "different": true
@@ -32,9 +32,67 @@
   "contacted": {
     "https://underdoor.adoranto737.workers.dev": 8,
     "https://validator.nymtech.net": 6,
-    "wss://bambino.noisk8.xyz:9001": 2
+    "wss://bwnymalpha.gutss.website:9001": 2
   },
   "toWebHostAfterLoading": 0,
+  "flows": [
+    {
+      "flow": "Read the list of project inboxes",
+      "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
+      "sent": "6",
+      "failed": "0",
+      "median": "2.8 s"
+    },
+    {
+      "flow": "Read sealed envelopes, and confirm one landed",
+      "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
+      "sent": "22",
+      "failed": "0",
+      "median": "0.8 s"
+    },
+    {
+      "flow": "Read the signing nonce of a project owner",
+      "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
+      "sent": "1",
+      "failed": "0",
+      "median": "0.8 s"
+    },
+    {
+      "flow": "Wait for a transaction",
+      "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
+      "sent": "2",
+      "failed": "0",
+      "median": "2.3 s"
+    },
+    {
+      "flow": "Drop an envelope",
+      "host": "underdoor-relay.adoranto737.workers.dev",
+      "sent": "2",
+      "failed": "0",
+      "median": "3.3 s"
+    },
+    {
+      "flow": "Open a project inbox",
+      "host": "underdoor-relay.adoranto737.workers.dev",
+      "sent": "1",
+      "failed": "0",
+      "median": "10.5 s"
+    },
+    {
+      "flow": "Register an ERC-8004 identity, gas paid by MegaFuel",
+      "host": "bsc-megafuel-testnet.nodereal.io",
+      "sent": "2",
+      "failed": "0",
+      "median": "21.7 s"
+    },
+    {
+      "flow": "Ask an echo service which IP it sees",
+      "host": "api.ipify.org",
+      "sent": "1",
+      "failed": "0",
+      "median": "7.3 s"
+    }
+  ],
   "attempts": [
     "bsc-testnet-rpc.publicnode.com: blocked by the page policy",
     "bsc-testnet-dataseed.bnbchain.org: blocked by the page policy",

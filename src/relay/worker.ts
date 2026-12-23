@@ -71,7 +71,9 @@ const refuse = (status: number, error: string) => json(status, { error });
  * It keeps the hash of each request, its transaction and when it was sent. The chain shows the same, and none of it
  * names a visitor.
  *
- * ponytail: one request at a time, a few per second. Use several relay accounts, one object each, if that is too slow.
+ * Requests are checked side by side, so junk cannot hold up a report. Only paying happens one at a time.
+ *
+ * ponytail: a few payments per second. Use several relay accounts, one object each, if that is too slow.
  */
 export class Payer {
   readonly #memory: State["storage"]["kv"];
@@ -84,13 +86,20 @@ export class Payer {
   }
 
   fetch(request: Request): Promise<Response> {
-    const answer = this.#turn.then(() => handle(request, this.#env, this.#memory));
-    this.#turn = answer.catch(() => {});
-    return answer;
+    return handle(request, this.#env, this.#memory, (pay) => {
+      const paid = this.#turn.then(pay);
+      this.#turn = paid.catch(() => {});
+      return paid;
+    });
   }
 }
 
-async function handle(request: Request, env: Env, memory: State["storage"]["kv"]): Promise<Response> {
+async function handle(
+  request: Request,
+  env: Env,
+  memory: State["storage"]["kv"],
+  inTurn: (pay: () => Promise<void>) => Promise<void>,
+): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (request.method === "GET" && pathname === "/") return json(200, { door: env.DOOR });
   if (request.method !== "POST" || (pathname !== "/drop" && pathname !== "/inbox")) {
@@ -153,17 +162,23 @@ async function handle(request: Request, env: Env, memory: State["storage"]["kv"]
     };
   }
 
-  try {
+  const isPaid = async () => {
     const paid = memory.get(id) as Sent | undefined;
-    if (paid && (inFlight(paid) || (await isMined(paid.tx)))) return json(200, { ok: true });
+    return paid !== undefined && (inFlight(paid) || (await isMined(paid.tx)));
+  };
+  try {
+    if (await isPaid()) return json(200, { ok: true });
     const send = await prepare();
-    // A server that has not heard of the last transaction would give its number out again.
-    const last = memory.get("last") as Sent | undefined;
-    const next = await reader.getTransactionCount({ address: account.address, blockTag: "pending" });
-    const nonce = last && inFlight(last) ? Math.max(next, last.nonce + 1) : next;
-    const sent: Sent = { tx: await send(nonce), nonce, at: Date.now() };
-    memory.put(id, sent);
-    memory.put("last", sent);
+    await inTurn(async () => {
+      if (await isPaid()) return;
+      // A server that has not heard of the last transaction would give its number out again.
+      const last = memory.get("last") as Sent | undefined;
+      const next = await reader.getTransactionCount({ address: account.address, blockTag: "pending" });
+      const nonce = last && inFlight(last) ? Math.max(next, last.nonce + 1) : next;
+      const sent: Sent = { tx: await send(nonce), nonce, at: Date.now() };
+      memory.put(id, sent);
+      memory.put("last", sent);
+    });
     return json(200, { ok: true });
   } catch (error) {
     const reason = revertName(error);

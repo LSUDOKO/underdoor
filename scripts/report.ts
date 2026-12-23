@@ -228,7 +228,7 @@ ${flows
 
 The first request to a host is slower, because Nym has to open a new connection to it.
 
-A failed try is repeated through Nym, up to three times. It is never repeated directly.
+A try fails when no answer comes in time or the server reports an error. Underdoor tries again through Nym, never directly.
 `,
 );
 console.log("Wrote docs/ROUTING-REPORT.md");
