@@ -23,7 +23,7 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **The relay censors a report.** The page looks for the envelope on chain, whatever the relay says, and tells you if it is missing. Anyone can call `drop` directly.
 
-**The relay is drained.** Each envelope and each new inbox needs a proof-of-work stamp that works once. The relay simulates every call before it pays, sets a gas limit on each transaction, and does not pay for the same request twice. A determined attacker can still pay for hardware. The relay's balance is the ceiling on the loss.
+**The relay is drained.** Each envelope and each new inbox needs a proof-of-work stamp that works once. The relay simulates every call before it pays, sets a gas limit on each transaction, and does not pay for the same request twice. One Durable Object holds that memory, so a restart does not clear it. It stores the hash of each request and its transaction, which are public on chain, and no address or time of a visitor.
 
 **Someone copies another person's envelope.** The contract accepts each envelope once. A copy gains nothing.
 

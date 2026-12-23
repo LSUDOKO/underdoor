@@ -5,6 +5,9 @@
   "compatibility_date": "2026-12-01",
   // A relay for anonymous reports must not keep request logs.
   "observability": { "enabled": false },
+  // One object for the one account that pays.
+  "durable_objects": { "bindings": [{ "name": "PAYER", "class_name": "Payer" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Payer"] }],
   "vars": {
     "DOOR": "0xabb11f689fe030bb5797fa84e4dd0827ec99aa81",
     "STAMP_BITS": "20",

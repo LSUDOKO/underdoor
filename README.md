@@ -49,7 +49,7 @@ sequenceDiagram
 
 ## On BNB Chain
 
-The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet. This story ran through Nym on a GitHub machine and took 90 seconds, tunnel start excluded:
+The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xAbb11F689FE030bb5797Fa84e4DD0827eC99aA81). This story ran through Nym on a GitHub machine and took 90 seconds, tunnel start excluded:
 
 | Step                                                                             | Transaction                                                                                                      |
 | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |

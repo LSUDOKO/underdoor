@@ -34,6 +34,9 @@ export type Route = {
   relay: string;
 };
 
+/** These servers report an error with status 200, so the answer has to be read to know whether it worked. */
+const JSON_RPC = new Set<FlowSpec["to"]>(["rpc", "sponsor"]);
+
 const TIMEOUT_MS = 45_000;
 const ATTEMPTS = 3;
 
@@ -65,7 +68,9 @@ export function createRoute(options: {
     try {
       const response = await transport(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
       if (response.status >= 500) throw new Error(`${new URL(url).host} answered ${response.status}`);
-      trace("ok");
+      const refused =
+        !response.ok || (JSON_RPC.has(FLOWS[flow].to) && "error" in (await response.clone().json()));
+      trace(refused ? "failed" : "ok");
       return response;
     } catch (error) {
       trace("failed");

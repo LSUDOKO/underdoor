@@ -79,6 +79,14 @@ await button("Ask an echo service").click();
 const answer = await view()
   .getByText(/api\.ipify\.org saw/)
   .innerText();
+/** The page's own table: every flow, where it went and how it did. */
+const flows = await view()
+  .locator("table")
+  .first()
+  .locator("tbody tr")
+  .evaluateAll((rows) =>
+    rows.map((row) => [...row.querySelectorAll("th, td")].map((cell) => cell.textContent?.trim() ?? "")),
+  );
 const contactedByApp = Object.fromEntries(contacted);
 const toWebHostAfterLoading = toWebHost() - toLoad;
 
@@ -98,6 +106,7 @@ const result = {
   sourceIp: { mixnet, direct: "203.0.113.7", directIsRedacted: true, different: mixnet !== direct },
   contacted: contactedByApp,
   toWebHostAfterLoading,
+  flows: flows.map(([flow, host, sent, failed, median]) => ({ flow, host, sent, failed, median })),
   attempts,
 };
 writeFileSync("docs/browser-check.json", `${JSON.stringify(result, null, 2)}\n`);
@@ -106,6 +115,7 @@ console.log(JSON.stringify(result, null, 2));
 const app = [...RPC_HOSTS, RELAY, SPONSOR, ECHO].map((url) => new URL(url).host);
 const leaked = Object.keys(contactedByApp).filter((url) => app.includes(new URL(url).host));
 if (!mixnet || mixnet === direct) throw new Error("The echo service did not see a different address.");
+if (flows.some(([, , sent]) => !Number(sent))) throw new Error("A flow was not used.");
 if (toWebHostAfterLoading) throw new Error("The page contacted the web host while in use.");
 if (leaked.length) throw new Error(`Contacted directly: ${leaked.join(", ")}`);
 if (attempts.some((line) => !line.endsWith("blocked by the page policy")))

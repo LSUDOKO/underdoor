@@ -6,7 +6,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 import { IDENTITY_REGISTRY } from "../../src/core/door.ts";
 import { SPONSOR } from "../../src/core/route.ts";
-import { handle } from "../../src/relay/worker.ts";
+import { Payer } from "../../src/relay/worker.ts";
 import { DOOR, RELAY } from "./config.local.ts";
 
 /** Drives the built page in Chromium: open an inbox, report, answer, read the answer, prove it. */
@@ -19,6 +19,11 @@ const env = {
   RPC_URL: RPC,
   CHAIN_ID: `${DOOR.chainId}`,
 } as const;
+const kept = new Map<string, unknown>();
+const relay = new Payer(
+  { storage: { kv: { get: (key) => kept.get(key), put: (key, value) => void kept.set(key, value) } } },
+  env,
+);
 
 let chain: ReturnType<typeof Bun.spawn>;
 let server: ReturnType<typeof Bun.serve>;
@@ -37,7 +42,7 @@ const artifact = async (path: string): Promise<{ abi: Abi; bytecode: Hex; deploy
 async function proxy(request: Request): Promise<Response> {
   const url = new URL(request.url).searchParams.get("url") ?? "";
   const body = await request.text();
-  if (url.startsWith(RELAY)) return handle(new Request(url, { method: "POST", body }), env);
+  if (url.startsWith(RELAY)) return relay.fetch(new Request(url, { method: "POST", body }));
   if (url.startsWith(SPONSOR) && body.includes("pm_isSponsorable")) {
     return Response.json({ jsonrpc: "2.0", id: 1, result: { sponsorable: true } });
   }
