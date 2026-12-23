@@ -201,7 +201,12 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
       throw new Error("The relay accepted the envelope, but it is not on chain yet.");
     },
 
-    async openInbox(account: Signer, inbox: Subject & { key: Hex; name: string }): Promise<void> {
+    /** `stampFor` computes the proof of work the relay asks for before it pays. */
+    async openInbox(
+      account: Signer,
+      inbox: Subject & { key: Hex; name: string },
+      stampFor: (id: Hex) => bigint | Promise<bigint>,
+    ): Promise<void> {
       const owner = account.address;
       const nonces = async () =>
         decodeFunctionResult({
@@ -222,6 +227,7 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
         name: inbox.name,
         owner,
         signature,
+        stamp: (await stampFor(keccak256(signature))).toString(),
       }).then(
         () => null,
         (error: unknown) => error,

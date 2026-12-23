@@ -42,6 +42,7 @@ const InboxBody = v.object({
   name: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
   owner: AddressText,
   signature: v.custom<Hex>((x) => isHex(x) && size(x) <= 4096, "expected a signature"),
+  stamp: Uint,
 });
 
 const MAX_BODY = 16_384;
@@ -97,7 +98,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   } else {
     const body = v.safeParse(InboxBody, input);
     if (!body.success) return json(400, { error: "Malformed inbox." });
-    const { target, agentId, key, name, owner, signature } = body.output;
+    const { target, agentId, key, name, owner, signature, stamp } = body.output;
+    if (!isStamped(door, keccak256(signature), stamp)) return json(400, { error: "The stamp is not valid." });
     send = async () => {
       const { request } = await reader.simulateContract({
         ...base,

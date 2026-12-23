@@ -14,6 +14,7 @@ import {
   type Session,
   sealOnce,
   send,
+  stampInWorker,
   when,
 } from "../session.ts";
 import { browserWallet } from "../wallet.ts";
@@ -42,7 +43,9 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
     const code = newCode();
     const keys = await keysFrom(parseCode(code) ?? new Uint8Array());
     setBusy("Publishing the inbox through Nym.");
-    await session.client.openInbox(signer, { ...subject, key: keys.publicKey, name: label });
+    await session.client.openInbox(signer, { ...subject, key: keys.publicKey, name: label }, (id) =>
+      stampInWorker(session.client.door, id),
+    );
     setState({ kind: "opened", code, keys, name: label });
     await onOpened();
   }

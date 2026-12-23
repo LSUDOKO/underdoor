@@ -57,12 +57,11 @@ async function story(client: Client, route: Route) {
   step(`registered ERC-8004 agent ${agentId}`);
 
   const inboxKeys = await keysFrom(parseCode(newCode()) ?? new Uint8Array());
-  await client.openInbox(account, {
-    target: IDENTITY_REGISTRY,
-    agentId,
-    key: inboxKeys.publicKey,
-    name: "Routing report",
-  });
+  await client.openInbox(
+    account,
+    { target: IDENTITY_REGISTRY, agentId, key: inboxKeys.publicKey, name: "Routing report" },
+    (id) => findStamp(DOOR, id),
+  );
   step("opened an inbox");
 
   const reporter = await keysFrom(parseCode(newCode()) ?? new Uint8Array());

@@ -14,7 +14,7 @@ export async function connect(onTrace: (trace: Trace) => void): Promise<Session>
   return { route, client: createClient({ route, door: DOOR }) };
 }
 
-function stampInWorker(door: Door, id: Hex): Promise<bigint> {
+export function stampInWorker(door: Door, id: Hex): Promise<bigint> {
   return new Promise((resolve, reject) => {
     const worker = new Worker("./stamp.worker.js", { type: "module" });
     worker.onmessage = ({ data }: MessageEvent<bigint>) => {

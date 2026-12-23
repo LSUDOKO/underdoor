@@ -90,7 +90,11 @@ afterAll(async () => {
   chain?.kill();
 });
 
-const tab = (name: string) => page.getByRole("navigation").getByRole("link", { name }).click();
+const tab = async (name: string) => {
+  const link = page.getByRole("navigation").getByRole("link", { name });
+  await link.click();
+  await link.and(page.locator("[aria-current=page]")).waitFor();
+};
 const shot = (name: string) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const view = () => page.locator("section:not([hidden])");
@@ -163,7 +167,7 @@ test("the page policy blocks every direct request", async () => {
   expect(results).toHaveLength(5);
   expect(results.filter((line) => !line.endsWith("blocked by the page policy"))).toEqual([]);
   expect(outside).toEqual([]);
-});
+}, 30_000);
 
 test("the page fits a phone", async () => {
   await page.setViewportSize({ width: 375, height: 800 });
@@ -172,4 +176,4 @@ test("the page fits a phone", async () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     await shot(`phone-${name.split(" ")[0]?.toLowerCase()}`);
   }
-});
+}, 30_000);

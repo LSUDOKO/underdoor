@@ -62,6 +62,8 @@ function client(
   return createClient({ route, door, rpc });
 }
 
+const stampFor = (id: Hex) => findStamp(door, id);
+
 async function drop(c: Client, envelope: Hex) {
   return c.drop(envelope, findStamp(door, keccak256(envelope)));
 }
@@ -97,7 +99,7 @@ test("a report reaches the project, and the answer reaches the reporter", async 
   const reporterKeys = await keysFrom(new Uint8Array(20).fill(2));
   const c = client();
 
-  await c.openInbox(owner, { target: vault, agentId: 0n, key: inboxKeys.publicKey, name: "Vault" });
+  await c.openInbox(owner, { target: vault, agentId: 0n, key: inboxKeys.publicKey, name: "Vault" }, stampFor);
   const [inbox] = await c.directory();
   expect(inbox).toMatchObject({ target: vault, name: "Vault", owner: owner.address });
 
@@ -175,9 +177,9 @@ test("a stranger cannot open an inbox for the project", async () => {
   const thief = privateKeyToAccount(generatePrivateKey());
   const vault = await deploy("Underdoor.t.sol/OwnedProject", [owner.address]);
   const key = (await keysFrom(new Uint8Array(32).fill(9))).publicKey;
-  await expect(client().openInbox(thief, { target: vault, agentId: 0n, key, name: "Vault" })).rejects.toThrow(
-    "does not control",
-  );
+  await expect(
+    client().openInbox(thief, { target: vault, agentId: 0n, key, name: "Vault" }, stampFor),
+  ).rejects.toThrow("does not control");
 });
 
 test("the relay refuses bad input without spending gas", async () => {
@@ -196,6 +198,17 @@ test("the relay refuses bad input without spending gas", async () => {
   expect((await post("/drop", JSON.stringify({ envelope: "0x00", stamp: "0" }))).status).toBe(400);
   expect((await post("/drop", JSON.stringify({ envelope, stamp: `${bad}` }))).status).toBe(400);
   expect((await post("/drop", "x".repeat(20_000))).status).toBe(413);
+  const inbox = {
+    target: door.address,
+    agentId: "0",
+    key: zeroHash,
+    name: "x",
+    owner: owner.address,
+    signature: envelope,
+  };
+  expect(await (await post("/inbox", JSON.stringify({ ...inbox, stamp: `${bad}` }))).json()).toEqual({
+    error: "The stamp is not valid.",
+  });
   expect((await post("/other", "{}")).status).toBe(404);
   expect(await reader.getBalance({ address: relayAddress })).toBe(before);
 });
