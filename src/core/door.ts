@@ -7,24 +7,22 @@ export const ENVELOPE_SIZE = 4096;
 
 export const doorAbi = parseAbi([
   "struct Inbox { address target; uint64 openedAt; uint256 agentId; bytes32 key; address owner; string name; }",
+  "struct Opening { address target; uint256 agentId; bytes32 key; string name; address owner; uint256 deadline; }",
   "struct Envelope { uint64 droppedAt; bytes data; }",
-  "function openInbox(address target, uint256 agentId, bytes32 key, string name, address owner, bytes signature) returns (uint256 index)",
+  "function openInbox(Opening opening, uint256 stamp, bytes signature) returns (uint256 index)",
   "function drop(bytes envelope, uint256 stamp) returns (uint256 index)",
   "function nonces(address owner) view returns (uint256)",
-  "function controls(address owner, address target, uint256 agentId) view returns (bool)",
-  "function inboxCount() view returns (uint256)",
   "function envelopeCount() view returns (uint256)",
   "function inboxes(uint256 from, uint256 count) view returns (Inbox[] list)",
   "function envelopes(uint256 from, uint256 count) view returns (Envelope[] list)",
-  "function find(bytes32 id) view returns (uint256 index, uint64 droppedAt)",
-  "function STAMP_BITS() view returns (uint256)",
+  "function envelopesHash(uint256 from, uint256 count) view returns (bytes32)",
   "error NotOwner()",
   "error BadSignature()",
   "error BadName()",
+  "error Expired()",
   "error BadSize()",
   "error BadStamp()",
   "error AlreadyDropped(uint256 index)",
-  "error NotDropped()",
   "error StoreFailed()",
 ]);
 
@@ -43,10 +41,10 @@ export type Inbox = Subject & { key: Hex; name: string; owner: Address; openedAt
 export const sameSubject = (a: Subject, b: Subject) =>
   getAddress(a.target) === getAddress(b.target) && a.agentId === b.agentId;
 
-export function openInboxTypedData(
-  door: Door,
-  message: Subject & { key: Hex; name: string; owner: Address; nonce: bigint },
-) {
+/** What a project owner signs to open an inbox. */
+export type Opening = Subject & { key: Hex; name: string; owner: Address; deadline: bigint };
+
+export function openInboxTypedData(door: Door, message: Opening & { nonce: bigint }) {
   return {
     domain: { name: "Underdoor", version: "1", chainId: door.chainId, verifyingContract: door.address },
     types: {
@@ -57,6 +55,7 @@ export function openInboxTypedData(
         { name: "name", type: "string" },
         { name: "owner", type: "address" },
         { name: "nonce", type: "uint256" },
+        { name: "deadline", type: "uint256" },
       ],
     },
     primaryType: "OpenInbox",

@@ -16,13 +16,14 @@ import {
 import { findStamp, isStamped } from "../src/core/stamp.ts";
 
 const secret = (n: number) => new Uint8Array(32).fill(n);
-const reply = (body: string): Message => ({ kind: "reply", inboxKey: `0x${"11".repeat(32)}`, body });
+const reply = (body: string): Message => ({ kind: "reply", body });
+const returnKey: Hex = `0x${"11".repeat(32)}`;
 
 describe("envelope", () => {
   test("only the recipient can open it", async () => {
     const project = await keysFrom(secret(1));
     const other = await keysFrom(secret(2));
-    const { envelope } = await seal(project.publicKey, reply("drain() has no access check"));
+    const { envelope } = await seal(project.publicKey, reply("drain() has no access check"), returnKey);
     expect((await open(project, envelope))?.message).toEqual(reply("drain() has no access check"));
     expect(await open(other, envelope)).toBeNull();
   });
@@ -37,12 +38,11 @@ describe("envelope", () => {
       severity: "critical",
       title: "Anyone can drain the vault",
       body: "x".repeat(3000),
-      replyKey: a.publicKey,
     };
     const envelopes = [
-      (await seal(a.publicKey, reply("ok"))).envelope,
-      (await seal(b.publicKey, report)).envelope,
-      (await seal(a.publicKey, reply("ok"))).envelope,
+      (await seal(a.publicKey, reply("ok"), returnKey)).envelope,
+      (await seal(b.publicKey, report, a.publicKey)).envelope,
+      (await seal(a.publicKey, reply("ok"), returnKey)).envelope,
     ];
     for (const e of envelopes) {
       expect(size(e)).toBe(4096);
@@ -54,7 +54,7 @@ describe("envelope", () => {
 
   test("a changed byte anywhere makes it unreadable", async () => {
     const keys = await keysFrom(secret(1));
-    const { envelope } = await seal(keys.publicKey, reply("ok"));
+    const { envelope } = await seal(keys.publicKey, reply("ok"), returnKey);
     for (const at of [0, 40, 70, 4095]) {
       const bytes = hexToBytes(envelope);
       bytes[at] = (bytes[at] ?? 0) ^ 1;
@@ -65,18 +65,22 @@ describe("envelope", () => {
 
   test("the reporter can prove the content later, and cannot swap it", async () => {
     const keys = await keysFrom(secret(1));
-    const { envelope, opening } = await seal(keys.publicKey, reply("found on Monday"));
+    const { envelope, opening } = await seal(keys.publicKey, reply("found on Monday"), returnKey);
+    expect((await open(keys, envelope))?.returnKey).toBe(returnKey);
+    expect(opening).not.toContain(returnKey.slice(2));
     expect(openCommitment(commitmentOf(envelope), opening)?.message).toEqual(reply("found on Monday"));
-    const other = await seal(keys.publicKey, reply("found on Tuesday"));
+    const other = await seal(keys.publicKey, reply("found on Tuesday"), returnKey);
     expect(openCommitment(commitmentOf(envelope), other.opening)).toBeNull();
   });
 
   test("a message that fills the envelope fits, one byte more is refused", async () => {
     const keys = await keysFrom(secret(1));
     const room = MAX_MESSAGE_BYTES - messageBytes(reply(""));
-    const { envelope } = await seal(keys.publicKey, reply("a".repeat(room)));
+    const { envelope } = await seal(keys.publicKey, reply("a".repeat(room)), returnKey);
     expect((await open(keys, envelope))?.message).toEqual(reply("a".repeat(room)));
-    await expect(seal(keys.publicKey, reply("a".repeat(room + 1)))).rejects.toBeInstanceOf(MessageTooLong);
+    await expect(seal(keys.publicKey, reply("a".repeat(room + 1)), returnKey)).rejects.toBeInstanceOf(
+      MessageTooLong,
+    );
   });
 });
 

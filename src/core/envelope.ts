@@ -2,7 +2,7 @@ import { Chacha20Poly1305 } from "@hpke/chacha20poly1305";
 import { CipherSuite, HkdfSha256 } from "@hpke/core";
 import { DhkemX25519HkdfSha256 } from "@hpke/dhkem-x25519";
 import * as v from "valibot";
-import { bytesToHex, concat, type Hex, hexToBytes, isHex, keccak256, size } from "viem";
+import { bytesToHex, concat, type Hex, hexToBytes, keccak256 } from "viem";
 import { ENVELOPE_SIZE } from "./door.ts";
 
 /**
@@ -12,23 +12,26 @@ import { ENVELOPE_SIZE } from "./door.ts";
  *
  * Inside the ciphertext:
  *
- *   salt 32 | text length 2 | message JSON | zero padding
+ *   return key 32 | salt 32 | text length 2 | message JSON | zero padding
  *
  * The commitment is keccak256(salt | length | JSON). It binds the envelope to one message, so a reporter can
  * later open it in public and show what they wrote and when. The random salt keeps it from being guessed.
+ *
+ * Answers are sealed to the return key. Whoever knows it can pose as the project, so the commitment leaves it out and
+ * a published proof never contains it.
  */
 const COMMITMENT = 32;
 const ENCAPSULATED = 32;
 const TAG = 16;
+const RETURN_KEY = 32;
 const SALT = 32;
 const PLAINTEXT = ENVELOPE_SIZE - COMMITMENT - ENCAPSULATED - TAG;
-export const MAX_MESSAGE_BYTES = PLAINTEXT - SALT - 2;
+export const MAX_MESSAGE_BYTES = PLAINTEXT - RETURN_KEY - SALT - 2;
 
 const INFO = new TextEncoder().encode("underdoor/v1");
 const kem = new DhkemX25519HkdfSha256();
 const suite = new CipherSuite({ kem, kdf: new HkdfSha256(), aead: new Chacha20Poly1305() });
 
-const Bytes32 = v.custom<Hex>((x) => isHex(x) && size(x) === 32, "expected 32 bytes");
 const Address = v.pipe(
   v.string(),
   v.regex(/^0x[0-9a-fA-F]{40}$/),
@@ -44,17 +47,17 @@ const Message = v.variant("kind", [
     severity: v.picklist(SEVERITIES),
     title: v.string(),
     body: v.string(),
-    /** The project seals its answers to this key. It also names the conversation. */
-    replyKey: Bytes32,
   }),
-  v.object({ kind: v.literal("followup"), replyKey: Bytes32, body: v.string() }),
-  /** `inboxKey` is where the reporter sends follow-ups, so the return code alone is enough to continue. */
-  v.object({ kind: v.literal("reply"), inboxKey: Bytes32, body: v.string() }),
+  v.object({ kind: v.literal("followup"), body: v.string() }),
+  v.object({ kind: v.literal("reply"), body: v.string() }),
 ]);
 export type Message = v.InferOutput<typeof Message>;
 
 /** An opened envelope. `opening` is the exact byte string behind the commitment. */
 export type Opened = { message: Message; opening: Hex };
+
+/** `returnKey` names the conversation: the reporter's key in a report or follow-up, the project's in a reply. */
+export type Received = Opened & { returnKey: Hex };
 
 export type Keys = { publicKey: Hex; privateKey: CryptoKey };
 
@@ -77,28 +80,33 @@ export class MessageTooLong extends Error {
 
 export const messageBytes = (message: Message) => new TextEncoder().encode(JSON.stringify(message)).length;
 
-export async function seal(to: Hex, message: Message): Promise<{ envelope: Hex; opening: Hex }> {
+export async function seal(
+  to: Hex,
+  message: Message,
+  returnKey: Hex,
+): Promise<{ envelope: Hex; opening: Hex }> {
   const text = new TextEncoder().encode(JSON.stringify(message));
   if (text.length > MAX_MESSAGE_BYTES) throw new MessageTooLong(text.length - MAX_MESSAGE_BYTES);
 
   const plaintext = new Uint8Array(PLAINTEXT);
-  crypto.getRandomValues(plaintext.subarray(0, SALT));
-  new DataView(plaintext.buffer).setUint16(SALT, text.length);
-  plaintext.set(text, SALT + 2);
-  const opening = plaintext.slice(0, SALT + 2 + text.length);
-  const commitment = keccak256(opening, "bytes");
+  plaintext.set(hexToBytes(returnKey, { size: RETURN_KEY }));
+  const committed = plaintext.subarray(RETURN_KEY, RETURN_KEY + SALT + 2 + text.length);
+  crypto.getRandomValues(committed.subarray(0, SALT));
+  new DataView(plaintext.buffer).setUint16(RETURN_KEY + SALT, text.length);
+  committed.set(text, SALT + 2);
+  const commitment = keccak256(committed, "bytes");
 
   const recipientPublicKey = await kem.deserializePublicKey(new Uint8Array(hexToBytes(to)).buffer);
   const sender = await suite.createSenderContext({ recipientPublicKey, info: INFO });
   const sealed = await sender.seal(plaintext, commitment);
   return {
     envelope: bytesToHex(concat([commitment, new Uint8Array(sender.enc), new Uint8Array(sealed)])),
-    opening: bytesToHex(opening),
+    opening: bytesToHex(committed),
   };
 }
 
 /** Returns null for envelopes sealed to someone else, which is the normal case. */
-export async function open(keys: Keys, envelope: Hex): Promise<Opened | null> {
+export async function open(keys: Keys, envelope: Hex): Promise<Received | null> {
   const bytes = hexToBytes(envelope);
   if (bytes.length !== ENVELOPE_SIZE) return null;
   const commitment = bytes.slice(0, COMMITMENT);
@@ -113,9 +121,10 @@ export async function open(keys: Keys, envelope: Hex): Promise<Opened | null> {
   } catch {
     return null;
   }
-  const length = new DataView(plaintext.buffer).getUint16(SALT);
-  const opening = bytesToHex(plaintext.slice(0, SALT + 2 + length));
-  return openCommitment(bytesToHex(commitment), opening);
+  const length = new DataView(plaintext.buffer).getUint16(RETURN_KEY + SALT);
+  const opening = bytesToHex(plaintext.slice(RETURN_KEY, RETURN_KEY + SALT + 2 + length));
+  const opened = openCommitment(bytesToHex(commitment), opening);
+  return opened && { ...opened, returnKey: bytesToHex(plaintext.slice(0, RETURN_KEY)) };
 }
 
 /** Checks an opening against a commitment. Anyone can run this, no key needed. */

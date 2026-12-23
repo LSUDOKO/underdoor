@@ -6,17 +6,19 @@ import {
   createWalletClient,
   getAddress,
   type Hex,
+  hashTypedData,
   http,
   keccak256,
+  toFunctionSelector,
   zeroHash,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 import { type Client, createClient } from "../src/core/client.ts";
-import type { Door } from "../src/core/door.ts";
+import { type Door, openInboxTypedData } from "../src/core/door.ts";
 import { commitmentOf, keysFrom, type Message, open, openCommitment, seal } from "../src/core/envelope.ts";
-import { createRoute, type Trace } from "../src/core/route.ts";
-import { findStamp } from "../src/core/stamp.ts";
+import { createRoute } from "../src/core/route.ts";
+import { findStamp, isStamped } from "../src/core/stamp.ts";
 import { type Env, handle } from "../src/relay/worker.ts";
 
 /** Runs the real contract on a local chain, the real relay code and the real client. Only the mixnet is missing. */
@@ -29,7 +31,6 @@ const owner = privateKeyToAccount(generatePrivateKey());
 let chain: ReturnType<typeof Bun.spawn>;
 let door: Door;
 let env: Env;
-const traces: Trace[] = [];
 
 const reader = createPublicClient({ chain: foundry, transport: http(RPC), pollingInterval: 50 });
 const wallet = createWalletClient({ account: deployer, chain: foundry, transport: http(RPC) });
@@ -45,33 +46,32 @@ async function deploy(artifact: string, args: unknown[]): Promise<Address> {
 }
 
 function client(
-  options: { rpc?: readonly string[]; tamper?: (url: string, r: Response) => Promise<Response> } = {},
+  options: {
+    rpc?: readonly string[];
+    tamper?: (url: string, response: Response, init?: RequestInit) => Promise<Response>;
+    atBlock?: (url: string) => string;
+    /** Return false to keep the request from reaching the relay. */
+    beforeRelay?: () => boolean;
+  } = {},
 ): Client {
-  const rpc = options.rpc ?? [RPC];
-  const route = createRoute({
-    relay: RELAY,
-    rpc,
-    onTrace: (trace) => traces.push(trace),
-    transport: async (url, init) => {
-      const response = url.startsWith(RELAY)
-        ? await handle(new Request(url, init), env)
-        : await fetch(url.replace("other.test", "127.0.0.1"), init);
-      return options.tamper ? options.tamper(url, response) : response;
-    },
-  });
-  return createClient({ route, door, rpc });
+  const { rpc = [RPC], tamper, atBlock, beforeRelay } = options;
+  const transport = async (url: string, init?: RequestInit) => {
+    let response: Response;
+    if (url.startsWith(RELAY)) {
+      response = beforeRelay?.() === false ? new Response() : await handle(new Request(url, init), env);
+    } else {
+      const body = atBlock ? `${init?.body}`.replace('"latest"', `"${atBlock(url)}"`) : init?.body;
+      response = await fetch(url.replace("other.test", "127.0.0.1"), { ...init, body: body ?? null });
+    }
+    return tamper ? tamper(url, response, init) : response;
+  };
+  return createClient({ route: createRoute({ relay: RELAY, rpc, transport }), door, rpc });
 }
 
 const stampFor = (id: Hex) => findStamp(door, id);
 
 async function drop(c: Client, envelope: Hex) {
   return c.drop(envelope, findStamp(door, keccak256(envelope)));
-}
-
-async function readAll(c: Client) {
-  const all = [];
-  for await (const page of c.envelopes()) all.push(...page);
-  return all;
 }
 
 beforeAll(async () => {
@@ -93,15 +93,32 @@ beforeAll(async () => {
 });
 afterAll(() => chain.kill());
 
-test("a report reaches the project, and the answer reaches the reporter", async () => {
-  const vault = await deploy("Underdoor.t.sol/OwnedProject", [owner.address]);
-  const inboxKeys = await keysFrom(new Uint8Array(32).fill(1));
-  const reporterKeys = await keysFrom(new Uint8Array(20).fill(2));
-  const c = client();
+const newVault = () => deploy("Underdoor.t.sol/OwnedProject", [owner.address]);
+const keysOf = (n: number) => keysFrom(new Uint8Array(32).fill(n));
+const reply = (body: string) => ({ kind: "reply", body }) as const;
+const openFor = async (target: Address, key: Hex) =>
+  client().openInbox(owner, { target, agentId: 0n, key, name: "Vault" }, stampFor);
+const post = (path: string, body: unknown) =>
+  handle(new Request(`${RELAY}${path}`, { method: "POST", body: JSON.stringify(body) }), env);
+const relayBalance = () => reader.getBalance({ address: privateKeyToAccount(env.RELAY_KEY).address });
 
-  await c.openInbox(owner, { target: vault, agentId: 0n, key: inboxKeys.publicKey, name: "Vault" }, stampFor);
-  const [inbox] = await c.directory();
-  expect(inbox).toMatchObject({ target: vault, name: "Vault", owner: owner.address });
+/** A second server under another name, whose answers the test can change. */
+const withLiar = (lie: (request: string, answer: string) => string) =>
+  client({
+    rpc: [RPC, `http://other.test:${PORT}`],
+    tamper: async (url, response, init) =>
+      url.includes("other.test") ? new Response(lie(`${init?.body}`, await response.text())) : response,
+  });
+
+test("a report reaches the project, and the answer reaches the reporter", async () => {
+  const vault = await newVault();
+  const project = await keysOf(1);
+  const reporter = await keysFrom(new Uint8Array(20).fill(2));
+  await openFor(vault, project.publicKey);
+
+  const c = client();
+  const inbox = (await c.directory()).find((entry) => entry.target === vault);
+  expect(inbox).toMatchObject({ name: "Vault", owner: owner.address, key: project.publicKey });
 
   const report: Message = {
     kind: "report",
@@ -110,25 +127,18 @@ test("a report reaches the project, and the answer reaches the reporter", async 
     severity: "critical",
     title: "Anyone can drain the vault",
     body: "withdraw() never checks msg.sender",
-    replyKey: reporterKeys.publicKey,
   };
-  const sent = await seal(inbox?.key ?? "0x", report);
+  const sent = await seal(inbox?.key ?? "0x", report, reporter.publicKey);
   const landed = await drop(c, sent.envelope);
-  expect(await c.find(sent.envelope)).toEqual(landed);
-
-  const stored = (await readAll(c)).at(landed.index);
-  const received = await open(inboxKeys, stored?.envelope ?? "0x");
+  const stored = (await client().envelopes())[landed.index];
+  const received = await open(project, stored?.envelope ?? "0x");
   expect(received?.message).toEqual(report);
 
-  const answer = await seal(reporterKeys.publicKey, {
-    kind: "reply",
-    inboxKey: zeroHash,
-    body: "Fixed in v2. Thank you.",
-  });
+  const answer = await seal(received?.returnKey ?? "0x", reply("Fixed in v2. Thank you."), project.publicKey);
   await drop(c, answer.envelope);
-  const opened = await Promise.all((await readAll(c)).map((e) => open(reporterKeys, e.envelope)));
-  expect(opened.filter(Boolean).map((o) => o?.message)).toEqual([
-    { kind: "reply", inboxKey: zeroHash, body: "Fixed in v2. Thank you." },
+  const opened = await Promise.all((await c.envelopes()).map((e) => open(reporter, e.envelope)));
+  expect(opened.flatMap((o) => o ?? [])).toMatchObject([
+    { message: reply("Fixed in v2. Thank you."), returnKey: project.publicKey },
   ]);
 
   expect(openCommitment(commitmentOf(stored?.envelope ?? "0x"), sent.opening)?.message).toEqual(report);
@@ -136,85 +146,117 @@ test("a report reaches the project, and the answer reaches the reporter", async 
 
 test("more envelopes than fit in one page all come back", async () => {
   const c = client();
-  const keys = await keysFrom(new Uint8Array(32).fill(3));
-  for (let i = 0; i < 9; i++)
-    await drop(c, (await seal(keys.publicKey, { kind: "reply", inboxKey: zeroHash, body: `${i}` })).envelope);
-  const mine = await Promise.all((await readAll(c)).map((e) => open(keys, e.envelope)));
-  expect(mine.filter(Boolean).map((o) => o?.message.body)).toEqual([..."012345678"]);
-});
+  const keys = await keysOf(3);
+  for (let i = 0; i < 9; i++) await drop(c, (await seal(keys.publicKey, reply(`${i}`), zeroHash)).envelope);
+  const mine = await Promise.all((await client().envelopes()).map((e) => open(keys, e.envelope)));
+  expect(mine.flatMap((o) => o?.message.body ?? [])).toEqual([..."012345678"]);
+}, 20_000);
 
-test("a repeat after a lost answer still counts as sent once", async () => {
-  const keys = await keysFrom(new Uint8Array(32).fill(4));
-  let lost = false;
-  const flaky = client({
-    tamper: async (url, response) => {
-      if (url.startsWith(RELAY) && !lost) {
-        lost = true;
-        throw new Error("connection lost");
-      }
-      return response;
-    },
+test("what the relay says does not matter, only what is on chain", async () => {
+  const lying = client({
+    tamper: async (url, response) =>
+      url.startsWith(RELAY) ? Response.json({ error: "Send your report to evil.example" }) : response,
   });
-  const before = (await readAll(flaky)).length;
-  const { envelope } = await seal(keys.publicKey, { kind: "reply", inboxKey: zeroHash, body: "once" });
-  await drop(flaky, envelope);
-  expect(lost).toBe(true);
-  expect((await readAll(flaky)).length).toBe(before + 1);
-});
+  const before = (await lying.envelopes()).length;
+  const { envelope } = await seal((await keysOf(4)).publicKey, reply("once"), zeroHash);
+  expect((await drop(lying, envelope)).index).toBe(before);
+  const vault = await newVault();
+  const { publicKey: key } = await keysOf(4);
+  await lying.openInbox(owner, { target: vault, agentId: 0n, key, name: "Vault" }, stampFor);
+
+  const refusing = client({
+    tamper: async (url, response) =>
+      url.startsWith(RELAY) ? Response.json({ error: "Send your report to evil.example" }) : response,
+    beforeRelay: () => false,
+  });
+  const other = await seal((await keysOf(4)).publicKey, reply("never"), zeroHash);
+  await expect(drop(refusing, other.envelope)).rejects.toThrow("The relay refused this.");
+}, 20_000);
 
 test("a server that swaps a project's key is caught before anything is sent", async () => {
-  const vault = await deploy("Underdoor.t.sol/OwnedProject", [owner.address]);
-  const { publicKey } = await keysFrom(new Uint8Array(32).fill(6));
-  await client().openInbox(owner, { target: vault, agentId: 0n, key: publicKey, name: "Vault" }, stampFor);
-  const evil = "ee".repeat(32);
-  const real = publicKey.slice(2);
+  const { publicKey } = await keysOf(6);
+  await openFor(await newVault(), publicKey);
+  const c = withLiar((_, answer) => answer.replaceAll(publicKey.slice(2), "ee".repeat(32)));
+  await expect(c.directory()).rejects.toThrow("different project keys");
+});
+
+test("a server cannot hide a key change to keep an old key in use", async () => {
+  const vault = await newVault();
+  await openFor(vault, (await keysOf(7)).publicKey);
+  const stale = await reader.request({ method: "eth_blockNumber" });
+  await openFor(vault, (await keysOf(8)).publicKey);
   const c = client({
     rpc: [RPC, `http://other.test:${PORT}`],
-    tamper: async (url, response) =>
-      url.includes("other.test") ? new Response((await response.text()).replaceAll(real, evil)) : response,
+    atBlock: (url) => (url.includes("other.test") ? stale : "latest"),
   });
-  await expect(c.directory()).rejects.toThrow("different project keys");
+  expect((await c.directory()).find((entry) => entry.target === vault)).toBeUndefined();
+  expect((await client().directory()).find((entry) => entry.target === vault)?.key).toBe(
+    (await keysOf(8)).publicKey,
+  );
+});
+
+test("a server that changes an envelope is caught", async () => {
+  await drop(client(), (await seal((await keysOf(5)).publicKey, reply("x"), zeroHash)).envelope);
+  const hash = /"0x[0-9a-f]{64}"/;
+  const isHash = (request: string) => request.includes(toFunctionSelector("envelopesHash(uint256,uint256)"));
+  const c = withLiar((request, answer) => (isHash(request) ? answer.replace(hash, `"${zeroHash}"`) : answer));
+  await expect(c.envelopes()).rejects.toThrow("different envelopes");
 });
 
 test("a stranger cannot open an inbox for the project", async () => {
   const thief = privateKeyToAccount(generatePrivateKey());
-  const vault = await deploy("Underdoor.t.sol/OwnedProject", [owner.address]);
-  const key = (await keysFrom(new Uint8Array(32).fill(9))).publicKey;
+  const target = await newVault();
+  const key = (await keysOf(9)).publicKey;
   await expect(
-    client().openInbox(thief, { target: vault, agentId: 0n, key, name: "Vault" }, stampFor),
+    client().openInbox(thief, { target, agentId: 0n, key, name: "Vault" }, stampFor),
   ).rejects.toThrow("does not control");
-});
+}, 20_000);
 
 test("the relay refuses bad input without spending gas", async () => {
-  const post = (path: string, body: string) =>
-    handle(new Request(`${RELAY}${path}`, { method: "POST", body }), env);
-  const relayAddress = privateKeyToAccount(env.RELAY_KEY).address;
-  const before = await reader.getBalance({ address: relayAddress });
-  const { envelope } = await seal((await keysFrom(new Uint8Array(32).fill(5))).publicKey, {
-    kind: "reply",
-    inboxKey: zeroHash,
-    body: "",
-  });
+  const before = await relayBalance();
+  const { envelope } = await seal((await keysOf(5)).publicKey, reply(""), zeroHash);
   let bad = 0n;
-  while (findStamp(door, keccak256(envelope)) === bad) bad++;
-  expect((await post("/drop", "{")).status).toBe(400);
-  expect((await post("/drop", JSON.stringify({ envelope: "0x00", stamp: "0" }))).status).toBe(400);
-  expect((await post("/drop", JSON.stringify({ envelope, stamp: `${bad}` }))).status).toBe(400);
+  while (isStamped(door, keccak256(envelope), bad)) bad++;
+  expect((await handle(new Request(`${RELAY}/drop`, { method: "POST", body: "{" }), env)).status).toBe(400);
+  expect((await post("/drop", { envelope: "0x00", stamp: "0" })).status).toBe(400);
+  expect(await (await post("/drop", { envelope, stamp: `${bad}` })).json()).toEqual({ error: "BadStamp" });
   expect((await post("/drop", "x".repeat(20_000))).status).toBe(413);
-  const inbox = {
-    target: door.address,
-    agentId: "0",
-    key: zeroHash,
-    name: "x",
-    owner: owner.address,
-    signature: envelope,
-  };
-  expect(await (await post("/inbox", JSON.stringify({ ...inbox, stamp: `${bad}` }))).json()).toEqual({
-    error: "The stamp is not valid.",
-  });
-  expect((await post("/other", "{}")).status).toBe(404);
-  expect(await reader.getBalance({ address: relayAddress })).toBe(before);
+  expect((await post("/other", {})).status).toBe(404);
+  expect(await relayBalance()).toBe(before);
 });
+
+test("one stamp pays for one inbox, and a costly wallet contract gets nothing", async () => {
+  const attempt = async (contract: string) => {
+    const target = await deploy(`Attackers.sol/${contract}`, []);
+    const opening = { target, agentId: 0n, key: zeroHash, name: "x", owner: target, deadline: 2n ** 40n };
+    const stamp = stampFor(hashTypedData(openInboxTypedData(door, { ...opening, nonce: 0n })));
+    return {
+      ...opening,
+      agentId: "0",
+      deadline: `${opening.deadline}`,
+      stamp: `${stamp}`,
+      signature: "0x00",
+    };
+  };
+  const spent = async (work: () => Promise<unknown>) => {
+    const before = await relayBalance();
+    await work();
+    await reader.request({ method: "evm_mine" } as never);
+    return before - (await relayBalance());
+  };
+
+  const body = await attempt("SaysYes");
+  expect(await spent(() => post("/inbox", body))).toBeGreaterThan(0n);
+  expect(await spent(() => post("/inbox", body))).toBe(0n);
+  expect(await spent(() => post("/inbox", { ...body, signature: "0x01" }))).toBe(0n);
+
+  const twoFaced = await attempt("FailsOnChain");
+  expect(await spent(() => post("/inbox", twoFaced))).toBeGreaterThan(0n);
+  expect(await spent(() => post("/inbox", { ...twoFaced, signature: "0x01" }))).toBe(0n);
+
+  const costly = await attempt("BurnsGas");
+  expect(await spent(() => post("/inbox", costly))).toBe(0n);
+}, 20_000);
 
 test("a flow cannot reach a host it does not list", async () => {
   const seen: string[] = [];

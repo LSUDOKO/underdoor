@@ -56,6 +56,7 @@ function App() {
   const [connection, setConnection] = useState<Connection>({ kind: "connecting" });
   const [slow, setSlow] = useState(false);
   const [directory, setDirectory] = useState<Directory>({ kind: "loading" });
+  const [signedHere, setSignedHere] = useState(false);
   const [traces, setTraces] = useState<Trace[]>([]);
 
   useEffect(() => {
@@ -127,13 +128,24 @@ function App() {
           </p>
           {/* Views stay mounted, so switching tabs never throws away a half-written report or a code. */}
           <section hidden={view !== "report"}>
-            <ReportView session={session} directory={directory} reload={loadDirectory} />
+            <ReportView
+              session={session}
+              directory={directory}
+              reload={loadDirectory}
+              signedHere={signedHere}
+            />
           </section>
           <section hidden={view !== "replies"}>
             <RepliesView session={session} />
           </section>
           <section hidden={view !== "inbox"}>
-            <InboxView session={session} onOpened={loadDirectory} />
+            <InboxView
+              session={session}
+              onOpened={() => {
+                setSignedHere(true);
+                return loadDirectory();
+              }}
+            />
           </section>
           <section hidden={view !== "proof"}>
             <ProofView session={session} />

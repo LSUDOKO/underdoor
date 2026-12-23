@@ -72,18 +72,22 @@ export function ProofView({ session }: { session: Session | null }) {
       {state.kind === "right" && (
         <div role="status">
           <h2>
-            Genuine. Envelope {state.index} was on BNB Chain on {when(state.droppedAt)}.
+            The text matches envelope {state.index}, on BNB Chain since {when(state.droppedAt)}.
           </h2>
           {state.message.kind === "report" && (
             <>
               <h3>{state.message.title}</h3>
               <p className="hint">
-                {state.message.severity}, about <code>{state.message.target}</code>
+                {state.message.severity} report about <code>{state.message.target}</code>
+                {state.message.agentId !== "0" && `, agent ${state.message.agentId}`}
               </p>
             </>
           )}
           <p className="report-body">{state.message.body}</p>
-          <p className="hint">This shows the text existed by that time. It does not show who wrote it.</p>
+          <p className="hint">
+            This shows the text existed by that time. It does not show who wrote it, that nobody sent it
+            earlier, or that the project could open it.
+          </p>
         </div>
       )}
     </div>

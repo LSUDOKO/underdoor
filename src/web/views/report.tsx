@@ -7,6 +7,7 @@ import { CodeCard, ProofButton, SendState } from "../parts.tsx";
 import {
   explain,
   type Landed,
+  plain,
   type Sealed,
   type Session,
   type Step,
@@ -21,17 +22,19 @@ type Phase =
   | { kind: "sent"; landed: Landed; sealed: Sealed; code: string; to: string };
 
 const subjectLabel = (inbox: Inbox) =>
-  inbox.target === IDENTITY_REGISTRY ? `ERC-8004 agent ${inbox.agentId}` : short(inbox.target);
+  inbox.target === IDENTITY_REGISTRY ? `ERC-8004 agent ${inbox.agentId}` : `Contract ${short(inbox.target)}`;
 const idOf = (inbox: Inbox) => `${inbox.target}/${inbox.agentId}`;
 
 export function ReportView({
   session,
   directory,
   reload,
+  signedHere,
 }: {
   session: Session | null;
   directory: Directory;
   reload: () => void;
+  signedHere: boolean;
 }) {
   const [chosen, setChosen] = useState("");
   const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]>("high");
@@ -52,7 +55,6 @@ export function ReportView({
     severity,
     title,
     body,
-    replyKey: `0x${"0".repeat(64)}`,
   };
   const left = MAX_MESSAGE_BYTES - messageBytes({ ...draft, agentId: `${inbox?.agentId ?? 0n}` });
   const ready = session && inbox && title.trim() && body.trim() && left >= 0;
@@ -62,23 +64,15 @@ export function ReportView({
     setPhase({ kind: "sending", step: "stamping" });
     try {
       const { publicKey } = await keysFrom(parseCode(code.current) ?? new Uint8Array());
-      const message = { ...draft, target: inbox.target, agentId: `${inbox.agentId}`, replyKey: publicKey };
-      sealed.current = await sealOnce(sealed.current, inbox.key, message);
+      const message = { ...draft, target: inbox.target, agentId: `${inbox.agentId}` };
+      sealed.current = await sealOnce(sealed.current, inbox.key, message, publicKey);
       const landed = await send(session.client, sealed.current, (step) =>
         setPhase({ kind: "sending", step }),
       );
-      setPhase({ kind: "sent", landed, sealed: sealed.current, code: code.current, to: inbox.name });
+      setPhase({ kind: "sent", landed, sealed: sealed.current, code: code.current, to: plain(inbox.name) });
     } catch (error) {
       setPhase({ kind: "writing", error: explain(error) });
     }
-  }
-
-  function startOver() {
-    code.current = "";
-    sealed.current = null;
-    setTitle("");
-    setBody("");
-    setPhase({ kind: "writing" });
   }
 
   if (phase.kind === "sent") {
@@ -86,8 +80,8 @@ export function ReportView({
       <div className="sheet">
         <h2>Your report is under the door.</h2>
         <p>
-          It is envelope {phase.landed.index} on BNB Chain. It looks like every other envelope, so nobody can
-          tell that it is a report or that it is for {phase.to}.
+          It is envelope {phase.landed.index} on BNB Chain. It looks like every other envelope. Only{" "}
+          {phase.to} can tell that it is a report, and for whom.
         </p>
         <CodeCard code={phase.code} label="Your return code">
           Write this down. It is the only way to read the answer, and it cannot be recovered.
@@ -98,8 +92,8 @@ export function ReportView({
         </p>
         <div className="row">
           <ProofButton landed={phase.landed} opening={phase.sealed.opening} />
-          <button type="button" className="plain" onClick={startOver}>
-            Write another report
+          <button type="button" className="plain" onClick={() => location.reload()}>
+            Reload to write another
           </button>
         </div>
       </div>
@@ -132,7 +126,7 @@ export function ReportView({
               </option>
               {inboxes.map((entry) => (
                 <option key={idOf(entry)} value={idOf(entry)}>
-                  {entry.name} ({subjectLabel(entry)})
+                  {subjectLabel(entry)}, calls itself “{plain(entry.name)}”
                 </option>
               ))}
             </select>
@@ -186,8 +180,19 @@ export function ReportView({
         </fieldset>
         {phase.kind === "writing" && phase.error && (
           <p className="problem" role="alert">
-            {phase.error} Your text is still here. Sending again cannot create a duplicate.
+            {phase.error} Your text is still here. Sending the same text again cannot create a duplicate.
           </p>
+        )}
+        {signedHere && (
+          <p className="problem">
+            You opened an inbox in this tab. Our relay could link it to a report sent from here. That is fine
+            for practice. For a real report, reload first to get a new route.
+          </p>
+        )}
+        {sealed.current && (
+          <CodeCard code={code.current} label="Your return code">
+            Write this down now, even if sending fails. It is the only way to read the answer.
+          </CodeCard>
         )}
         <button type="submit" disabled={!ready || sending}>
           Slide it under the door
@@ -210,8 +215,8 @@ function WhoLearnsWhat() {
         <dd>The address of a Nym exit, and 4096 sealed bytes.</dd>
         <dt>BNB Chain and its servers</dt>
         <dd>That one more envelope exists. Not who it is for.</dd>
-        <dt>Your Nym entry node</dt>
-        <dd>Your IP address. Not what you do or where it goes.</dd>
+        <dt>Your Nym entry node, and the web host</dt>
+        <dd>Your IP address, and that you use Nym or opened this page. Not what you send.</dd>
       </dl>
     </aside>
   );

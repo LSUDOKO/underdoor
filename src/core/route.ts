@@ -17,9 +17,8 @@ type FlowSpec = { label: string; to: "rpc" | "relay" | "sponsor" | "echo" };
 
 export const FLOWS = {
   directory: { label: "Read the list of project inboxes", to: "rpc" },
-  envelopes: { label: "Read sealed envelopes", to: "rpc" },
-  confirm: { label: "Confirm an envelope is on chain", to: "rpc" },
-  ownership: { label: "Check who controls a project", to: "rpc" },
+  envelopes: { label: "Read sealed envelopes, and confirm one landed", to: "rpc" },
+  nonce: { label: "Read the signing nonce of a project owner", to: "rpc" },
   receipt: { label: "Wait for a transaction", to: "rpc" },
   drop: { label: "Drop an envelope", to: "relay" },
   openInbox: { label: "Open a project inbox", to: "relay" },

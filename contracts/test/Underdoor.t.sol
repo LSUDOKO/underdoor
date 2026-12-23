@@ -53,8 +53,6 @@ contract Hostile {
 }
 
 contract UnderdoorTest is Test {
-    bytes32 private constant OPEN_TYPEHASH =
-        keccak256("OpenInbox(address target,uint256 agentId,bytes32 key,string name,address owner,uint256 nonce)");
     bytes32 private constant KEY = bytes32(uint256(0xabc));
 
     Underdoor private door;
@@ -71,22 +69,28 @@ contract UnderdoorTest is Test {
         (thief, thiefPk) = makeAddrAndKey("thief");
     }
 
-    function sign(uint256 pk, address target, uint256 agentId, bytes32 key, string memory name, address as_)
-        private
-        view
-        returns (bytes memory)
-    {
-        bytes32 inner = keccak256(
-            abi.encode(OPEN_TYPEHASH, target, agentId, key, keccak256(bytes(name)), as_, door.nonces(as_))
-        );
-        (uint8 v, bytes32 r, bytes32 s) =
-            vm.sign(pk, keccak256(abi.encodePacked("\x19\x01", door.domainSeparator(), inner)));
-        return abi.encodePacked(r, s, v);
+    function opening(address target, uint256 agentId, address as_) private view returns (Underdoor.Opening memory) {
+        return Underdoor.Opening(target, agentId, KEY, "Vault", as_, block.timestamp + 900);
+    }
+
+    function sign(uint256 pk, Underdoor.Opening memory o) private view returns (uint256 stamp, bytes memory) {
+        bytes32 digest = door.openingDigest(o);
+        while (!door.isStamped(digest, stamp)) ++stamp;
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(pk, digest);
+        return (stamp, abi.encodePacked(r, s, v));
     }
 
     function open(uint256 pk, address target, uint256 agentId, address as_) private returns (uint256) {
-        bytes memory sig = sign(pk, target, agentId, KEY, "Vault", as_);
-        return door.openInbox(target, agentId, KEY, "Vault", as_, sig);
+        Underdoor.Opening memory o = opening(target, agentId, as_);
+        (uint256 stamp, bytes memory sig) = sign(pk, o);
+        return door.openInbox(o, stamp, sig);
+    }
+
+    function refuse(uint256 pk, address target, uint256 agentId, address as_, bytes4 reason) private {
+        Underdoor.Opening memory o = opening(target, agentId, as_);
+        (uint256 stamp, bytes memory sig) = sign(pk, o);
+        vm.expectRevert(reason);
+        door.openInbox(o, stamp, sig);
     }
 
     function envelope(uint256 seed) private view returns (bytes memory data) {
@@ -139,17 +143,10 @@ contract UnderdoorTest is Test {
             address(new OwnedProject(owner)), address(new RoleProject(owner)), address(new Hostile()), address(0xdead)
         ];
         for (uint256 i; i < targets.length; ++i) {
-            bytes memory sig = sign(thiefPk, targets[i], 0, KEY, "Vault", thief);
-            vm.expectRevert(Underdoor.NotOwner.selector);
-            door.openInbox(targets[i], 0, KEY, "Vault", thief, sig);
+            refuse(thiefPk, targets[i], 0, thief, Underdoor.NotOwner.selector);
         }
-        bytes memory agentSig = sign(thiefPk, address(agents), 7, KEY, "Vault", thief);
-        vm.expectRevert(Underdoor.NotOwner.selector);
-        door.openInbox(address(agents), 7, KEY, "Vault", thief, agentSig);
-
-        bytes memory forged = sign(thiefPk, targets[0], 0, KEY, "Vault", owner);
-        vm.expectRevert(Underdoor.BadSignature.selector);
-        door.openInbox(targets[0], 0, KEY, "Vault", owner, forged);
+        refuse(thiefPk, address(agents), 7, thief, Underdoor.NotOwner.selector);
+        refuse(thiefPk, targets[0], 0, owner, Underdoor.BadSignature.selector);
     }
 
     function test_a_hostile_target_cannot_burn_the_relays_gas() public {
@@ -159,29 +156,54 @@ contract UnderdoorTest is Test {
         assertLt(before - gasleft(), 250_000);
     }
 
-    function test_relay_cannot_swap_the_key_or_name() public {
-        address target = address(new OwnedProject(owner));
-        bytes memory sig = sign(ownerPk, target, 0, KEY, "Vault", owner);
-        vm.expectRevert(Underdoor.BadSignature.selector);
-        door.openInbox(target, 0, bytes32(uint256(0xbad)), "Vault", owner, sig);
-        vm.expectRevert(Underdoor.BadSignature.selector);
-        door.openInbox(target, 0, KEY, "Other", owner, sig);
+    /// The stamp is recomputed for the changed text, so only the signature stands in the way.
+    function test_relay_cannot_swap_the_key_name_or_deadline() public {
+        Underdoor.Opening memory o = opening(address(new OwnedProject(owner)), 0, owner);
+        (, bytes memory sig) = sign(ownerPk, o);
+        for (uint256 i; i < 3; ++i) {
+            Underdoor.Opening memory changed = opening(o.target, 0, owner);
+            if (i == 0) changed.key = bytes32(uint256(0xbad));
+            if (i == 1) changed.name = "Other";
+            if (i == 2) changed.deadline += 1;
+            (uint256 stamp,) = sign(thiefPk, changed);
+            vm.expectRevert(Underdoor.BadSignature.selector);
+            door.openInbox(changed, stamp, sig);
+        }
     }
 
     function test_an_old_signature_cannot_bring_back_an_old_key() public {
-        address target = address(new OwnedProject(owner));
-        bytes memory sig = sign(ownerPk, target, 0, KEY, "Vault", owner);
-        door.openInbox(target, 0, KEY, "Vault", owner, sig);
+        Underdoor.Opening memory o = opening(address(new OwnedProject(owner)), 0, owner);
+        (uint256 stamp, bytes memory sig) = sign(ownerPk, o);
+        door.openInbox(o, stamp, sig);
+        (stamp,) = sign(ownerPk, o);
         vm.expectRevert(Underdoor.BadSignature.selector);
-        door.openInbox(target, 0, KEY, "Vault", owner, sig);
+        door.openInbox(o, stamp, sig);
+    }
+
+    function test_a_signature_that_was_held_back_expires() public {
+        Underdoor.Opening memory o = opening(address(new OwnedProject(owner)), 0, owner);
+        (uint256 stamp, bytes memory sig) = sign(ownerPk, o);
+        vm.warp(o.deadline + 1);
+        vm.expectRevert(Underdoor.Expired.selector);
+        door.openInbox(o, stamp, sig);
+    }
+
+    function test_an_inbox_needs_its_own_stamp() public {
+        Underdoor.Opening memory o = opening(address(new OwnedProject(owner)), 0, owner);
+        (uint256 stamp, bytes memory sig) = sign(ownerPk, o);
+        while (door.isStamped(door.openingDigest(o), stamp)) ++stamp;
+        vm.expectRevert(Underdoor.BadStamp.selector);
+        door.openInbox(o, stamp, sig);
     }
 
     function test_name_length_is_bounded() public {
-        address target = address(new OwnedProject(owner));
+        Underdoor.Opening memory o = opening(address(new OwnedProject(owner)), 0, owner);
+        o.name = "";
         vm.expectRevert(Underdoor.BadName.selector);
-        door.openInbox(target, 0, KEY, "", owner, "");
+        door.openInbox(o, 0, "");
+        o.name = string(new bytes(65));
         vm.expectRevert(Underdoor.BadName.selector);
-        door.openInbox(target, 0, KEY, string(new bytes(65)), owner, "");
+        door.openInbox(o, 0, "");
     }
 
     function test_dropped_envelopes_read_back_exactly_and_in_order() public {
@@ -196,12 +218,7 @@ contract UnderdoorTest is Test {
         assertEq(page[1].data, sent[2]);
         assertEq(page[1].droppedAt, 1002);
         assertEq(door.envelopes(3, 1).length, 0);
-
-        (uint256 index, uint64 at) = door.find(keccak256(sent[1]));
-        assertEq(index, 1);
-        assertEq(at, 1001);
-        vm.expectRevert(Underdoor.NotDropped.selector);
-        door.find(bytes32(0));
+        assertEq(door.envelopesHash(1, 2), keccak256(abi.encode(page)));
     }
 
     function test_the_same_envelope_lands_once() public {

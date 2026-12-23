@@ -1,13 +1,15 @@
 import { type Hex, keccak256 } from "viem";
-import { type Client, createClient, type StoredEnvelope } from "../core/client.ts";
+import { type Client, createClient } from "../core/client.ts";
 import { DOOR, RELAY } from "../core/config.ts";
 import type { Door } from "../core/door.ts";
-import { type Keys, type Message, type Opened, open, seal } from "../core/envelope.ts";
+import { type Keys, type Message, open, type Received, seal } from "../core/envelope.ts";
 import { createRoute, type Route, type Trace } from "../core/route.ts";
 
 export type Session = { client: Client; route: Route };
 
 export async function connect(onTrace: (trace: Trace) => void): Promise<Session> {
+  // Nym keeps its session keys in IndexedDB. Leave nothing from an earlier visit behind.
+  for (const { name } of (await indexedDB.databases?.()) ?? []) if (name) indexedDB.deleteDatabase(name);
   // The Nym engine is large, so it loads after the page is readable.
   const { connectMixnet } = await import("../core/mixnet.ts");
   const route = createRoute({ transport: await connectMixnet(), relay: RELAY, onTrace });
@@ -34,10 +36,15 @@ export type Step = "stamping" | "sending";
 export type Landed = { index: number; droppedAt: number };
 
 /** Seals once per message. After a failure the same envelope is sent again, so a report can never land twice. */
-export async function sealOnce(previous: Sealed | null, to: Hex, message: Message): Promise<Sealed> {
+export async function sealOnce(
+  previous: Sealed | null,
+  to: Hex,
+  message: Message,
+  returnKey: Hex,
+): Promise<Sealed> {
   const text = JSON.stringify(message);
   if (previous?.to === to && previous.text === text) return previous;
-  return { to, text, ...(await seal(to, message)) };
+  return { to, text, ...(await seal(to, message, returnKey)) };
 }
 
 export async function send(client: Client, sealed: Sealed, onStep: (step: Step) => void): Promise<Landed> {
@@ -47,21 +54,11 @@ export async function send(client: Client, sealed: Sealed, onStep: (step: Step) 
   return client.drop(sealed.envelope, stamp);
 }
 
-export type Letter = Landed & Opened;
-
-/** Every envelope read so far. Shared by all views, so each one is downloaded once. */
-const read: StoredEnvelope[] = [];
-let reading: Promise<void> = Promise.resolve();
+export type Letter = Landed & Received;
 
 export async function lettersFor(client: Client, keys: Keys): Promise<Letter[]> {
-  reading = reading
-    .catch(() => {})
-    .then(async () => {
-      for await (const page of client.envelopes(read.length)) read.push(...page);
-    });
-  await reading;
   const letters: Letter[] = [];
-  for (const { index, droppedAt, envelope } of read) {
+  for (const { index, droppedAt, envelope } of await client.envelopes()) {
     const opened = await open(keys, envelope);
     if (opened) letters.push({ index, droppedAt, ...opened });
   }
@@ -72,3 +69,5 @@ export const explain = (error: unknown) => (error instanceof Error ? error.messa
 export const when = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+/** Projects choose their own names. Drop invisible and direction-changing characters that could disguise one. */
+export const plain = (name: string) => name.replace(/\p{C}/gu, "").trim();

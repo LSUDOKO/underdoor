@@ -146,7 +146,7 @@ test("a report goes from a stranger to the project and back", async () => {
 
   await tab("Prove a report");
   await page.getByLabel("Proof file").setInputFiles(proof);
-  await page.getByText(/^Genuine\. Envelope 0 was on BNB Chain/).waitFor();
+  await page.getByText(/^The text matches envelope 0/).waitFor();
   await shot("proof");
   const forged = JSON.parse(await Bun.file(proof).text());
   forged.index = 1;

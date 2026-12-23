@@ -69,29 +69,30 @@ async function story(client: Client, route: Route) {
   for (let i = 1; i < REPEATS || !inbox; i++) {
     inbox = (await client.directory()).find((entry) => entry.agentId === agentId);
   }
-  const drop = async (to: `0x${string}`, message: Parameters<typeof seal>[1]) => {
-    const { envelope } = await seal(to, message);
+  const drop = async (to: `0x${string}`, message: Parameters<typeof seal>[1], returnKey: `0x${string}`) => {
+    const { envelope } = await seal(to, message, returnKey);
     const landed = await client.drop(envelope, findStamp(DOOR, keccak256(envelope)));
     step(`${message.kind} landed as envelope ${landed.index}`);
   };
-  await drop(inbox.key, {
-    kind: "report",
-    target: inbox.target,
-    agentId: `${agentId}`,
-    severity: "low",
-    title: "Routing report",
-    body: "Sent by scripts/report.ts",
-    replyKey: reporter.publicKey,
-  });
-  await drop(reporter.publicKey, { kind: "reply", inboxKey: inbox.key, body: "Received." });
-  await drop(inbox.key, { kind: "followup", replyKey: reporter.publicKey, body: "Thank you." });
+  await drop(
+    inbox.key,
+    {
+      kind: "report",
+      target: inbox.target,
+      agentId: `${agentId}`,
+      severity: "low",
+      title: "Routing report",
+      body: "Sent by scripts/report.ts",
+    },
+    reporter.publicKey,
+  );
+  await drop(reporter.publicKey, { kind: "reply", body: "Received." }, inbox.key);
+  await drop(inbox.key, { kind: "followup", body: "Thank you." }, reporter.publicKey);
 
   let answers = 0;
   for (let i = 0; i < REPEATS; i++) {
     answers = 0;
-    for await (const page of client.envelopes()) {
-      for (const { envelope } of page) if (await open(reporter, envelope)) answers++;
-    }
+    for (const { envelope } of await client.envelopes()) if (await open(reporter, envelope)) answers++;
   }
   if (answers !== 1) throw new Error(`The reporter opened ${answers} envelopes instead of 1.`);
   step("the reporter read the answer");

@@ -27,7 +27,7 @@ type State =
       keys: Keys;
       letters: Letter[];
       checking: boolean;
-      sent: { replyKey: Hex; body: string }[];
+      sent: { returnKey: Hex; body: string }[];
     };
 
 export function InboxView({ session, onOpened }: { session: Session | null; onOpened: () => Promise<void> }) {
@@ -37,16 +37,21 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
   const [target, setTarget] = useState("");
   const [name, setName] = useState("");
   const sealed = useRef<Sealed | null>(null);
+  /** Kept across retries. The relay can post an inbox and still answer with an error. */
+  const code = useRef("");
+  const practice = useRef<{ account: ReturnType<typeof privateKeyToAccount>; agentId: bigint } | null>(null);
 
   async function publish(signer: Signer, subject: Subject, label: string) {
     if (!session) return;
-    const code = newCode();
-    const keys = await keysFrom(parseCode(code) ?? new Uint8Array());
+    code.current ||= newCode();
+    const keys = await keysFrom(parseCode(code.current) ?? new Uint8Array());
     setBusy("Publishing the inbox through Nym.");
     await session.client.openInbox(signer, { ...subject, key: keys.publicKey, name: label }, (id) =>
       stampInWorker(session.client.door, id),
     );
-    setState({ kind: "opened", code, keys, name: label });
+    setState({ kind: "opened", code: code.current, keys, name: label });
+    code.current = "";
+    practice.current = null;
     await onOpened();
   }
 
@@ -61,10 +66,13 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
     run(async () => {
       if (!session) return;
       setBusy("Registering a free ERC-8004 identity. BNB Chain's MegaFuel pays the gas.");
-      const account = privateKeyToAccount(generatePrivateKey());
       const label = "Practice project";
       const card = `data:application/json,${encodeURIComponent(JSON.stringify({ name: label }))}`;
-      const agentId = await session.client.registerIdentity(account, card);
+      if (!practice.current) {
+        const account = privateKeyToAccount(generatePrivateKey());
+        practice.current = { account, agentId: await session.client.registerIdentity(account, card) };
+      }
+      const { account, agentId } = practice.current;
       await publish(account, { target: IDENTITY_REGISTRY, agentId }, label);
     });
 
@@ -140,7 +148,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
             {error}
           </p>
         )}
-        {reports.map(({ index, droppedAt, opening, message }) => (
+        {reports.map(({ index, droppedAt, opening, returnKey, message }) => (
           <article className="sheet" key={index}>
             <p className="hint">
               <strong data-severity={message.severity}>{message.severity}</strong> {when(droppedAt)}, envelope{" "}
@@ -152,7 +160,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
               {state.letters.map(
                 (letter) =>
                   letter.message.kind === "followup" &&
-                  letter.message.replyKey === message.replyKey && (
+                  letter.returnKey === returnKey && (
                     <li key={letter.index}>
                       <time>{when(letter.droppedAt)}</time>
                       <p>{letter.message.body}</p>
@@ -160,7 +168,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
                   ),
               )}
               {state.sent
-                .filter((note) => note.replyKey === message.replyKey)
+                .filter((note) => note.returnKey === returnKey)
                 .map((note) => (
                   <li key={note.body} className="mine">
                     <time>You, just now</time>
@@ -172,11 +180,11 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
               <WriteBack
                 label="Answer the reporter"
                 onSend={async (body, onStep) => {
-                  const reply = { kind: "reply", inboxKey: state.keys.publicKey, body } as const;
-                  sealed.current = await sealOnce(sealed.current, message.replyKey, reply);
+                  const reply = { kind: "reply", body } as const;
+                  sealed.current = await sealOnce(sealed.current, returnKey, reply, state.keys.publicKey);
                   await send(session.client, sealed.current, onStep);
                   sealed.current = null;
-                  setState({ ...state, sent: [...state.sent, { replyKey: message.replyKey, body }] });
+                  setState({ ...state, sent: [...state.sent, { returnKey, body }] });
                 }}
               />
             )}
@@ -240,6 +248,11 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
           }}
         />
       </div>
+      {code.current && (
+        <CodeCard code={code.current} label="Your inbox code">
+          Write this down now, even if publishing fails. Whoever has it can read every report.
+        </CodeCard>
+      )}
       {busy && (
         <p className="hint" role="status">
           {busy} This can take half a minute.

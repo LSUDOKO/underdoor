@@ -21,15 +21,28 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A project tries to unmask a reporter by timing.** Nym delays and mixes packets. A reporter who sends minutes after touching the contract with their own wallet gives that link away without us. Wait before you report.
 
-**The relay censors a report.** The page looks for the envelope on chain and says so if it is missing. Anyone can call `drop` directly.
+**The relay censors a report.** The page looks for the envelope on chain, whatever the relay says, and tells you if it is missing. Anyone can call `drop` directly.
 
-**The relay is drained.** Each envelope and each new inbox needs a proof-of-work stamp, and the relay simulates every call before it pays. A determined attacker can still pay for hardware. The relay's balance is the ceiling on the loss.
+**The relay is drained.** Each envelope and each new inbox needs a proof-of-work stamp that works once. The relay simulates every call before it pays, sets a gas limit on each transaction, and does not pay for the same request twice. A determined attacker can still pay for hardware. The relay's balance is the ceiling on the loss.
 
 **Someone copies another person's envelope.** The contract accepts each envelope once. A copy gains nothing.
 
-**A reporter publishes a false proof.** An opening has to hash to the commitment that is already on chain. It shows that the text existed by then. It does not show who wrote it: the project can open the same envelope.
+**A reporter publishes a false proof.** An opening has to hash to the commitment that is already on chain. It shows that the text existed by then. It does not show who wrote it, because the project can open the same envelope. It does not show that the project could open it, or that nobody sent the same text earlier.
 
 **A hostile contract burns the relay's gas in the ownership check.** Each question to a target has a fixed gas limit.
+
+**Someone uses a published proof to pose as the project.** Answers go to a key inside the envelope. The proof file leaves that key out.
+
+**A server hides that a project changed its key.** An entry that only one server knows is not trusted, but it does cancel older entries for the same project. The project disappears from the list until both servers agree.
+
+**A held-back signature restores an old key.** A signature is valid for 15 minutes.
+
+**The relay links two actions of one visitor.** One page session uses one Nym exit. The page warns a visitor who opened an inbox and then writes a report in the same tab.
+
+## Trust in other systems
+
+- The ERC-8004 registry can be upgraded by its administrators. They could reassign an agent, and its new owner could replace the inbox.
+- If the web host and the relay belong to the same operator, that operator could compare when a visitor loaded the page with when an envelope arrived. A local copy of the page avoids this.
 
 ## Outside the scope
 
