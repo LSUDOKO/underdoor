@@ -8,8 +8,9 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
-import { PAGE, RELAY } from "../src/core/config.ts";
-import { ECHO, RPC_HOSTS, SPONSOR } from "../src/core/route.ts";
+import { PAGE } from "../src/core/config.ts";
+import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
+import { ECHO } from "../src/core/route.ts";
 
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
@@ -98,11 +99,16 @@ await browser.close();
 
 const direct = (await (await fetch(ECHO)).text()).trim();
 const mixnet = /saw (\S+)\. /.exec(answer)?.[1] ?? "";
+const run = process.env.GITHUB_RUN_ID
+  ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
+  : null;
 const result = {
   createdAt: new Date().toISOString(),
+  run,
   page: PAGE,
   steps,
-  sourceIp: { mixnet, direct: "203.0.113.7", directIsRedacted: true, different: mixnet !== direct },
+  // A GitHub machine is thrown away after the run. Anyone else's address is left out.
+  sourceIp: { mixnet, direct: run ? direct : "203.0.113.7", directIsRedacted: !run },
   contacted: contactedByApp,
   toWebHostAfterLoading,
   flows: flows.map(([flow, host, sent, failed, median]) => ({ flow, host, sent, failed, median })),
@@ -111,12 +117,11 @@ const result = {
 writeFileSync("docs/browser-check.json", `${JSON.stringify(result, null, 2)}\n`);
 console.log(JSON.stringify(result, null, 2));
 
-const app = [...RPC_HOSTS, RELAY, SPONSOR, ECHO].map((url) => new URL(url).host);
-const leaked = Object.keys(contactedByApp).filter((url) => app.includes(new URL(url).host));
+const expected = [PAGE, NYM_DIRECTORY, ...(await gatewayOrigins())];
+const strangers = Object.keys(contactedByApp).filter((origin) => !expected.includes(origin));
 if (!mixnet || mixnet === direct) throw new Error("The echo service did not see a different address.");
 if (flows.some(([, , sent]) => !Number(sent))) throw new Error("A flow was not used.");
 if (toWebHostAfterLoading) throw new Error("The page contacted the web host while in use.");
-if (leaked.length) throw new Error(`Contacted directly: ${leaked.join(", ")}`);
-if (attempts.some((line) => !line.endsWith("blocked by the page policy")))
-  throw new Error("A request leaked.");
+if (strangers.length) throw new Error(`Not the page and not Nym: ${strangers.join(", ")}`);
+if (attempts.some((line) => !line.endsWith("blocked by the page"))) throw new Error("A request leaked.");
 process.exit(0);

@@ -3,30 +3,41 @@
  *
  *   bun run report
  *
- * Node reports every TCP socket it opens on `net.client.socket`. The listener is attached before the tunnel starts, so
- * a request that went around the mixnet would show up in the list of hosts for the `app` phase.
+ * Node reports every TCP socket it opens on `net.client.socket` and every UDP socket on `udp.socket`. The listeners are
+ * attached before the tunnel starts. Outside the direct stories, only Nym's directory and its gateways are allowed.
+ * Any other host or bare address stops the script.
  */
+
+import { execFileSync } from "node:child_process";
 import { channel } from "node:diagnostics_channel";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import type { Socket } from "node:net";
-import { keccak256 } from "viem";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createPublicClient, http, keccak256, parseAbi } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import { bscTestnet } from "viem/chains";
 import { type Client, createClient } from "../src/core/client.ts";
 import { newCode, parseCode } from "../src/core/code.ts";
 import { DOOR, PAGE, RELAY } from "../src/core/config.ts";
-import { agentCard, IDENTITY_REGISTRY } from "../src/core/door.ts";
+import { agentCard, doorAbi, IDENTITY_REGISTRY } from "../src/core/door.ts";
 import { keysFrom, open, seal } from "../src/core/envelope.ts";
+import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
 import { connectMixnet } from "../src/core/mixnet.ts";
-import { createRoute, ECHO, FLOWS, type Flow, type Route, type Trace } from "../src/core/route.ts";
+import { createRoute, ECHO, FLOWS, type Flow, type Route, RPC_HOSTS, type Trace } from "../src/core/route.ts";
 import { findStamp } from "../src/core/stamp.ts";
 
-/** Whole stories per side, and extra reads inside each story. */
+/** Stories per side, each through a new tunnel and a randomly picked exit, and extra reads inside each story. */
 const STORIES = 3;
 const REPEATS = 3;
 type Phase = "setup" | "app" | "baseline";
 
 let phase: Phase = "setup";
-const sockets: Record<Phase, Map<string, number>> = { setup: new Map(), app: new Map(), baseline: new Map() };
+const sockets: Record<Phase, Map<string, number>> = {
+  setup: new Map(),
+  app: new Map(),
+  baseline: new Map(),
+};
 channel("net.client.socket").subscribe((message) => {
   const { socket } = message as { socket: Socket };
   const during = phase;
@@ -41,14 +52,20 @@ channel("net.client.socket").subscribe((message) => {
   });
 });
 
-function party(transport: Parameters<typeof createRoute>[0]["transport"]) {
-  const traces: Trace[] = [];
+let udpSockets = 0;
+channel("udp.socket").subscribe(() => {
+  if (phase === "setup" || phase === "app") udpSockets++;
+});
+
+function party(transport: Parameters<typeof createRoute>[0]["transport"], traces: Trace[]) {
   const route = createRoute({ transport, relay: RELAY, onTrace: (trace) => traces.push(trace) });
-  return { traces, route, client: createClient({ route, door: DOOR }) };
+  return { route, client: createClient({ route, door: DOOR }) };
 }
 
+type Story = { agentId: string; envelopes: number[]; seconds: number; sourceIps: string[] };
+
 /** One full story: a project opens an inbox, a stranger reports, the project answers, the stranger reads it. */
-async function story(client: Client, route: Route) {
+async function story(client: Client, route: Route): Promise<Story> {
   const step = (text: string) =>
     console.log(`${((performance.now() - started) / 1000).toFixed(0)} s  ${text}`);
   const started = performance.now();
@@ -72,8 +89,15 @@ async function story(client: Client, route: Route) {
   }
   const drop = async (to: `0x${string}`, message: Parameters<typeof seal>[1], returnKey: `0x${string}`) => {
     const { envelope } = await seal(to, message, returnKey);
-    const landed = await client.drop(envelope, findStamp(DOOR, keccak256(envelope)));
-    step(`${message.kind} landed as envelope ${landed.index}`);
+    const { index } = await client.drop(envelope, findStamp(DOOR, keccak256(envelope)));
+    envelopes.push(index);
+    step(`${message.kind} landed as envelope ${index}`);
+  };
+  const envelopes: number[] = [];
+  /** What `keys` can open among everything on chain. */
+  const read = async (keys: Awaited<ReturnType<typeof keysFrom>>) => {
+    const opened = await Promise.all((await client.envelopes()).map(({ envelope }) => open(keys, envelope)));
+    return opened.flatMap((letter) => letter ?? []);
   };
   await drop(
     inbox.key,
@@ -87,38 +111,113 @@ async function story(client: Client, route: Route) {
     },
     reporter.publicKey,
   );
-  await drop(reporter.publicKey, { kind: "reply", body: "Received." }, inbox.key);
+  // The project knows only its own key. It learns from the chain what was reported and where to answer.
+  const [report] = await read(inboxKeys);
+  if (report?.message.kind !== "report") throw new Error("The project could not read the report.");
+  step("the project read the report");
+  await drop(report.returnKey, { kind: "reply", body: "Received." }, inbox.key);
   await drop(inbox.key, { kind: "followup", body: "Thank you." }, reporter.publicKey);
 
-  let answers = 0;
   for (let i = 0; i < REPEATS; i++) {
-    answers = 0;
-    for (const { envelope } of await client.envelopes()) if (await open(reporter, envelope)) answers++;
+    const answers = await read(reporter);
+    if (answers.length !== 1)
+      throw new Error(`The reporter opened ${answers.length} envelopes instead of 1.`);
   }
-  if (answers !== 1) throw new Error(`The reporter opened ${answers} envelopes instead of 1.`);
   step("the reporter read the answer");
+  const seconds = Math.round((performance.now() - started) / 1000);
 
-  let ip = "";
-  for (let i = 0; i < REPEATS; i++) ip = (await (await route.request("echo", ECHO)).text()).trim();
-  return ip;
+  const sourceIps: string[] = [];
+  for (let i = 0; i < REPEATS; i++) sourceIps.push((await (await route.request("echo", ECHO)).text()).trim());
+  return { agentId: `${agentId}`, envelopes, seconds, sourceIps };
 }
 
-const setupStarted = performance.now();
-const transport = await connectMixnet();
-const setupMs = Math.round(performance.now() - setupStarted);
-console.log(`Tunnel ready after ${(setupMs / 1000).toFixed(1)} s`);
+type Session = {
+  setupMs: number;
+  mixnet: Story;
+  direct: Story;
+  traces: { mixnet: Trace[]; direct: Trace[] };
+  sockets: Record<Phase, Record<string, number>>;
+  udpSockets: number;
+};
 
-phase = "app";
-const mixed = party(transport);
-let mixedIp = "";
-for (let i = 0; i < STORIES; i++) mixedIp = await story(mixed.client, mixed.route);
+/** One story through Nym, then one directly. */
+async function session(): Promise<Session> {
+  const traces: Session["traces"] = { mixnet: [], direct: [] };
+  const started = performance.now();
+  const transport = await connectMixnet();
+  const setupMs = Math.round(performance.now() - started);
+  console.log(`Tunnel ready after ${(setupMs / 1000).toFixed(1)} s`);
 
-phase = "baseline";
-const direct = party(fetch);
-let directIp = "";
-for (let i = 0; i < STORIES; i++) directIp = await story(direct.client, direct.route);
-if (mixedIp === directIp) throw new Error("The echo service saw the same address with and without Nym.");
+  phase = "app";
+  const mixed = party(transport, traces.mixnet);
+  const mixnet = await story(mixed.client, mixed.route);
 
+  phase = "baseline";
+  const plain = party(fetch, traces.direct);
+  const direct = await story(plain.client, plain.route);
+  const seen = (name: Phase) => Object.fromEntries(sockets[name]);
+  return {
+    setupMs,
+    mixnet,
+    direct,
+    traces,
+    sockets: { setup: seen("setup"), app: seen("app"), baseline: seen("baseline") },
+    udpSockets,
+  };
+}
+
+const [, script = "", output] = process.argv;
+if (output) {
+  writeFileSync(output, JSON.stringify(await session()));
+  process.exit(0);
+}
+
+// Nym's engine starts once per process, so each session gets its own.
+const folder = mkdtempSync(join(tmpdir(), "underdoor-"));
+const sessions = Array.from({ length: STORIES }, (_, i): Session => {
+  const file = join(folder, `${i}.json`);
+  execFileSync(process.execPath, [...process.execArgv, script, file], { stdio: "inherit" });
+  return JSON.parse(readFileSync(file, "utf8"));
+});
+const mixedStories = sessions.map(({ mixnet }) => mixnet);
+const directStories = sessions.map(({ direct }) => direct);
+const traces = {
+  mixnet: sessions.flatMap(({ traces }) => traces.mixnet),
+  direct: sessions.flatMap(({ traces }) => traces.direct),
+};
+const total = (name: Phase) => {
+  const sum = new Map<string, number>();
+  for (const { sockets } of sessions) {
+    for (const [host, n] of Object.entries(sockets[name])) sum.set(host, (sum.get(host) ?? 0) + n);
+  }
+  return sum;
+};
+const contacted = { setup: total("setup"), app: total("app"), baseline: total("baseline") };
+const allUdp = sessions.reduce((sum, { udpSockets }) => sum + udpSockets, 0);
+
+const addresses = (stories: Story[]) => [...new Set(stories.flatMap(({ sourceIps }) => sourceIps))];
+const mixedIps = addresses(mixedStories);
+const directIps = addresses(directStories);
+if (mixedIps.some((ip) => directIps.includes(ip))) throw new Error("Nym did not hide the source address.");
+
+const nym = new Set([NYM_DIRECTORY, ...(await gatewayOrigins())].map((url) => new URL(url).hostname));
+const strangers = [...contacted.setup.keys(), ...contacted.app.keys()].filter((host) => !nym.has(host));
+if (strangers.length) throw new Error(`These hosts are not part of Nym: ${strangers.join(", ")}`);
+if (allUdp) throw new Error(`${allUdp} UDP sockets were opened.`);
+
+// The transactions, for anyone who wants to look them up. Read directly, after all measurements.
+const reader = createPublicClient({ chain: bscTestnet, transport: http(RPC_HOSTS[0]) });
+const recent = { fromBlock: (await reader.getBlockNumber()) - 5_000n };
+const [registered, opened, dropped] = await Promise.all([
+  reader.getLogs({
+    ...recent,
+    address: IDENTITY_REGISTRY,
+    event: parseAbi(["event Transfer(address indexed from, address indexed to, uint256 indexed id)"])[0],
+    args: { id: [...mixedStories, ...directStories].map(({ agentId }) => BigInt(agentId)) },
+  }),
+  reader.getContractEvents({ ...recent, address: DOOR.address, abi: doorAbi, eventName: "InboxOpened" }),
+  reader.getContractEvents({ ...recent, address: DOOR.address, abi: doorAbi, eventName: "Dropped" }),
+]);
 const median = (values: number[]) => {
   const sorted = values.toSorted((a, b) => a - b);
   const middle = sorted.slice(Math.ceil(sorted.length / 2) - 1, Math.floor(sorted.length / 2) + 1);
@@ -129,33 +228,72 @@ const timing = (traces: Trace[], flow: Flow) => {
   const failed = traces.filter((trace) => trace.flow === flow && trace.outcome === "failed").length;
   return { samples: ok.length, failed, medianMs: median(ok), minMs: Math.min(...ok), maxMs: Math.max(...ok) };
 };
+const firsts: number[] = [];
+const later: number[] = [];
+for (const { traces } of sessions) {
+  const met = new Set<string>();
+  for (const { host, ms, outcome } of traces.mixnet) {
+    if (outcome === "ok") (met.has(host) ? later : firsts).push(ms);
+    met.add(host);
+  }
+}
 const flows = (Object.keys(FLOWS) as Flow[]).map((flow) => ({
   flow,
   label: FLOWS[flow].label,
-  hosts: [...new Set(mixed.traces.filter((trace) => trace.flow === flow).map((trace) => trace.host))],
-  mixnet: timing(mixed.traces, flow),
-  direct: timing(direct.traces, flow),
+  hosts: [...new Set(traces.mixnet.filter((trace) => trace.flow === flow).map((trace) => trace.host))],
+  mixnet: timing(traces.mixnet, flow),
+  direct: timing(traces.direct, flow),
 }));
-const appHosts = new Set(flows.flatMap((flow) => flow.hosts));
-const leaks = [...sockets.setup.keys(), ...sockets.app.keys()].filter((host) => appHosts.has(host));
-if (leaks.length) throw new Error(`These hosts were contacted directly: ${leaks.join(", ")}`);
+const mined = <T extends { transactionHash: `0x${string}` }>(log: T | undefined) => {
+  if (!log) throw new Error("A transaction of this run was not found.");
+  return log.transactionHash;
+};
+/** A GitHub machine is thrown away after the run, so its address identifies nobody. Anyone else's is left out. */
+const run = process.env.GITHUB_RUN_ID
+  ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
+  : null;
+const shown = (ips: string[]) => (run ? ips : ips.map(() => "203.0.113.7"));
+const storyFacts = (stories: Story[], show: (ips: string[]) => string[]) =>
+  stories.map(({ agentId, envelopes, seconds, sourceIps }) => ({
+    agentId,
+    seconds,
+    sourceIps: show(sourceIps),
+    transactions: {
+      register: mined(registered.find(({ args }) => `${args.id}` === agentId)),
+      openInbox: mined(opened.find(({ args }) => `${args.agentId}` === agentId)),
+      drops: envelopes.map((index) => mined(dropped.find(({ args }) => args.index === BigInt(index)))),
+    },
+  }));
+const stories = {
+  mixnet: storyFacts(mixedStories, (ips) => ips),
+  direct: storyFacts(directStories, shown),
+};
 
 const report = {
   createdAt: new Date().toISOString(),
   node: process.version,
   door: DOOR,
   relay: RELAY,
-  setupMs,
-  // 203.0.113.7 is a documentation address. The real one stays out of the repository.
-  sourceIp: { mixnet: mixedIp, direct: "203.0.113.7", directIsRedacted: true, different: true },
+  setupMs: sessions.map(({ setupMs }) => setupMs),
+  run,
+  sourceIp: { mixnet: mixedIps, direct: shown(directIps), directIsRedacted: !run },
+  stories,
+  udpSockets: allUdp,
   sockets: Object.fromEntries(
-    Object.entries(sockets).map(([name, hosts]) => [name, Object.fromEntries(hosts)]),
+    (["setup", "app", "baseline"] as const)
+      .map((name) => [name, contacted[name]] as const)
+      .map(([name, hosts]) => [name, Object.fromEntries(hosts)]),
   ),
   flows,
+  traces,
 };
 mkdirSync("docs", { recursive: true });
 writeFileSync("docs/routing-report.json", `${JSON.stringify(report, null, 2)}\n`);
 
+const failures = traces.mixnet
+  .filter(({ outcome }) => outcome === "failed")
+  .map(({ flow, ms, reason }) => `- ${FLOWS[flow].label}, after ${ms} ms: ${reason}`);
+const link = (tx: string) => `[${tx.slice(0, 6)}…${tx.slice(-4)}](https://testnet.bscscan.com/tx/${tx})`;
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const list = (hosts: Map<string, number>) => [...hosts].map(([host, n]) => `- \`${host}\` (${n})`).join("\n");
 writeFileSync(
@@ -164,8 +302,8 @@ writeFileSync(
 
 Generated by \`bun run report\` on ${report.createdAt.slice(0, 10)} with Node ${process.version}. Raw data: [routing-report.json](routing-report.json).
 
-The script plays a whole story on BSC testnet, ${STORIES} times through Nym and then ${STORIES} times directly: a project registers and opens an inbox, a stranger reports, the project answers, the stranger reads the answer.
-
+The script plays a whole story on BSC testnet, ${STORIES} times through Nym and ${STORIES} times directly, taking turns. Each Nym story starts a new tunnel and picks an exit at random. In a story, a project registers and opens an inbox, a stranger reports, the project finds and opens the report with its key and answers, the stranger reads the answer.
+${run ? `\nIt ran on a GitHub machine: [log](${run}).\n` : ""}
 ## 1. Network flows
 
 Through the mixnet:
@@ -178,7 +316,7 @@ On the clearnet:
 
 | Connection | Why | What it reveals |
 | --- | --- | --- |
-| \`validator.nymtech.net\` | The tunnel needs the map of the mixnet before it can use it. | That you use Nym |
+| \`validator.nymtech.net\` | The tunnel needs the map of the mixnet, and refreshes it now and then. | That you use Nym |
 | The Nym entry gateway, over a WebSocket | It carries the encrypted packets into the mixnet. | Your IP address and packet timing, not the destination |
 | The web host, when the page loads | A browser has to fetch the page first. A local copy avoids it. | That you opened Underdoor |
 | The relay's own link to \`bsc-testnet-rpc.publicnode.com\` | The relay is a server. It checks and posts transactions there. | Cloudflare's address, and sealed bytes that become public anyway |
@@ -188,10 +326,12 @@ On the clearnet:
 
 | Path | Address the echo service saw |
 | --- | --- |
-| Through Nym | \`${mixedIp}\` |
-| Direct | \`203.0.113.7\` (a documentation address stands in for the real one) |
+| Through Nym | ${mixedIps.map((ip) => `\`${ip}\``).join(", ")} |
+| Direct | ${shown(directIps)
+    .map((ip) => `\`${ip}\``)
+    .join(", ")}${run ? " (the GitHub machine)" : " (stands in for the real one)"} |
 
-The script compares the real values and stops if they are equal.
+The service was asked ${REPEATS} times in every story. The script stops if an address appears on both sides.
 
 ## 3. Bypass check
 
@@ -199,23 +339,25 @@ Node reports each TCP socket it opens. These are all of them, by phase:
 
 While the tunnel starts:
 
-${list(sockets.setup)}
+${list(contacted.setup)}
 
 While the app runs through Nym:
 
-${list(sockets.app) || "- none"}
+${list(contacted.app) || "- none"}
 
 In the direct run, for contrast:
 
-${list(sockets.baseline)}
+${list(contacted.baseline)}
 
-No app host appears in the first two lists. The script fails if one does.
+The first two lists may hold only Nym's directory and gateways from that directory. The script stops at any other host or bare address, and at any UDP socket. It opened ${allUdp}. A tunnel stays open during the direct story that follows it, so Nym hosts can show up in the third list.
 
-In the browser, the content security policy refuses a direct request to any app host. The Routing page has a button that tries, and \`test/browser/app.test.ts\` checks the result.
+This check sees sockets. It does not see the system's own name lookups for the hosts above.
+
+In the browser, the page limits its own security policy to the directory and the gateways it lists, before Nym starts, and removes WebRTC, which that policy does not cover. The Routing page has a button that tries, and \`test/browser/app.test.ts\` checks the result.
 
 ## 4. Latency
 
-Starting the tunnel took ${seconds(setupMs)}, once per session. Times are per request.
+Starting the three tunnels took ${report.setupMs.map(seconds).join(", ")}. A visitor waits for one. Times are per request.
 
 | Flow | Nym median | Nym range | Samples | Failed tries | Direct median |
 | --- | --- | --- | --- | --- | --- |
@@ -226,9 +368,22 @@ ${flows
   )
   .join("\n")}
 
-The first request to a host is slower, because Nym has to open a new connection to it.
+Nym has to open a new connection for the first request to a server. Those took a median of ${seconds(median(firsts))}, later requests ${seconds(median(later))}. All samples of "Wait for a transaction" are such first requests.
 
-A try fails when no answer comes in time or the server reports an error. Underdoor tries again through Nym, never directly.
+${failures.length ? `These tries failed. Underdoor tried again through Nym, never directly:\n\n${failures.join("\n")}` : "No try failed."}
+
+## 5. Transactions
+
+| Story | Agent | Time | Register, paid by MegaFuel | Open inbox | Report, answer, thanks |
+| --- | --- | --- | --- | --- | --- |
+${Object.entries(stories)
+  .flatMap(([side, all]) =>
+    all.map(
+      ({ agentId, seconds, transactions: { register, openInbox, drops } }, i) =>
+        `| ${side === "mixnet" ? "Nym" : "Direct"} ${i + 1} | ${agentId} | ${seconds} s | ${link(register)} | ${link(openInbox)} | ${drops.map(link).join(", ")} |`,
+    ),
+  )
+  .join("\n")}
 `,
 );
 console.log("Wrote docs/ROUTING-REPORT.md");

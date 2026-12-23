@@ -12,7 +12,7 @@ const CLEARNET = [
   {
     what: "Nym's network directory",
     host: "validator.nymtech.net",
-    why: "The tunnel needs a map of the mixnet before it can use it.",
+    why: "The tunnel needs a map of the mixnet, and refreshes it now and then. The page also reads which gateways exist.",
   },
   {
     what: "Entry gateway",
@@ -33,6 +33,7 @@ const CLEARNET = [
 
 const HOSTS: Record<(typeof FLOWS)[Flow]["to"], string> = {
   rpc: RPC_HOSTS.map((url) => new URL(url).host).join(", "),
+  primary: new URL(RPC_HOSTS[0]).host,
   relay: new URL(RELAY).host,
   sponsor: new URL(SPONSOR).host,
   echo: new URL(ECHO).host,
@@ -50,7 +51,8 @@ async function tryToLeak(): Promise<Attempt[]> {
   };
   addEventListener("securitypolicyviolation", onViolation);
   const urls = [...RPC_HOSTS, RELAY, SPONSOR, ECHO];
-  const sockets = RPC_HOSTS.map((url) => url.replace("https:", "wss:"));
+  // The last one uses the port of Nym gateways, on a host that is not one.
+  const sockets = [...RPC_HOSTS, `${RPC_HOSTS[0]}:9001`].map((url) => url.replace("https:", "wss:"));
   await Promise.allSettled(urls.map((url) => fetch(url, { mode: "no-cors" })));
   for (const url of sockets) {
     try {
@@ -61,11 +63,16 @@ async function tryToLeak(): Promise<Attempt[]> {
   }
   await new Promise((done) => setTimeout(done, 100));
   removeEventListener("securitypolicyviolation", onViolation);
-  return [...urls, ...sockets].map((url) => {
+  const webRtc: Attempt = {
+    host: "Any host by WebRTC",
+    result: "RTCPeerConnection" in globalThis ? "leaked" : "blocked",
+  };
+  const direct = [...urls, ...sockets].map((url): Attempt => {
     const { host, href, protocol } = new URL(url);
     const name = protocol === "wss:" ? `${host} by WebSocket` : host;
     return { host: name, result: blocked.has(href) ? "blocked" : "leaked" };
   });
+  return [...direct, webRtc];
 }
 
 export function RoutingView({ session, traces }: { session: Session | null; traces: Trace[] }) {
@@ -95,14 +102,14 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
         </div>
         <div className="sheet">
           <h2>Can this page go around Nym?</h2>
-          <button type="button" onClick={() => void tryToLeak().then(setAttempts)}>
+          <button type="button" onClick={() => void tryToLeak().then(setAttempts)} disabled={!session}>
             Try to leak
           </button>
           {attempts.length > 0 && (
             <ul className="attempts" role="status">
               {attempts.map(({ host, result }) => (
                 <li key={host} data-result={result}>
-                  {host}: {result === "blocked" ? "blocked by the page policy" : "LEAKED"}
+                  {host}: {result === "blocked" ? "blocked by the page" : "LEAKED"}
                 </li>
               ))}
             </ul>

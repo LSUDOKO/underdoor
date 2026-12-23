@@ -10,6 +10,7 @@ import {
   isHex,
   keccak256,
   numberToHex,
+  toEventSelector,
   zeroHash,
 } from "viem";
 import type { PrivateKeyAccount } from "viem/accounts";
@@ -26,6 +27,7 @@ import {
 import { type Flow, type Route, RPC_HOSTS, SPONSOR } from "./route.ts";
 
 const PAGE = 8;
+const TRANSFER = toEventSelector("Transfer(address,address,uint256)");
 
 /** The relay sends a word, never a sentence. A hostile relay cannot put its own text on the page. */
 const REFUSALS: Record<string, string> = {
@@ -187,17 +189,17 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
   let syncing: Promise<unknown> = Promise.resolve();
 
   /**
-   * Every envelope on chain. Projects, returning reporters and senders all call this and read everything, so a server
+   * Every envelope on chain. Everyone who sends, reads or checks a proof calls this and gets everything, so a server
    * cannot tell which envelope matters, or who came to send and who came to read.
-   *
-   * ponytail: pages are read one after another. Read several at once when the history gets long.
    */
   function envelopes(): Promise<StoredEnvelope[]> {
     const next = syncing.then(async () => {
       const total = await envelopeCount();
-      while (known.length < total) {
-        known.push(...(await envelopePage(known.length, Math.min(PAGE, total - known.length))));
+      const pages: Promise<StoredEnvelope[]>[] = [];
+      for (let from = known.length; from < total; from += PAGE) {
+        pages.push(envelopePage(from, Math.min(PAGE, total - from)));
       }
+      known.push(...(await Promise.all(pages)).flat());
       return known;
     });
     syncing = next.catch(() => {});
@@ -235,11 +237,6 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
     directory,
     envelopes,
 
-    /** One envelope by number, for checking a public proof. */
-    async envelope(index: number): Promise<StoredEnvelope | null> {
-      return index < (await envelopeCount()) ? ((await envelopePage(index, 1))[0] ?? null) : null;
-    },
-
     /** Resolves once the envelope is on chain. The relay's answer does not count, not even a refusal. */
     async drop(envelope: Hex, stamp: bigint): Promise<StoredEnvelope> {
       const refusal = await relay("drop", "/drop", { envelope, stamp: `${stamp}` }).then(() => null, asError);
@@ -275,6 +272,7 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
         name: inbox.name,
         owner,
         deadline: `${deadline}`,
+        nonce: `${nonce}`,
         stamp: `${stamp}`,
         signature: await account.signTypedData(typed),
       }).then(() => null, asError);
@@ -317,7 +315,7 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
       }
       const { status, logs } = await receipt(tx);
       const minted = logs
-        .filter((log) => isAddressEqual(log.address, IDENTITY_REGISTRY) && log.topics.length === 4)
+        .filter((log) => isAddressEqual(log.address, IDENTITY_REGISTRY) && log.topics[0] === TRANSFER)
         .map((log) => log.topics[3])[0];
       if (status !== "0x1" || !minted) throw new Error("The identity could not be registered.");
       return hexToBigInt(minted);

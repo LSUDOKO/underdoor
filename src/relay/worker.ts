@@ -6,17 +6,19 @@ import {
   createPublicClient,
   createWalletClient,
   type Hex,
+  hashTypedData,
   http,
   isAddress,
   isHex,
   keccak256,
+  maxUint256,
   size,
   stringToHex,
   TransactionReceiptNotFoundError,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
-import { type Door, doorAbi, ENVELOPE_SIZE } from "../core/door.ts";
+import { type Door, doorAbi, ENVELOPE_SIZE, openInboxTypedData } from "../core/door.ts";
 import { isStamped } from "../core/stamp.ts";
 
 /**
@@ -33,6 +35,7 @@ const Uint = v.pipe(
   v.string(),
   v.regex(/^\d{1,78}$/),
   v.transform((x) => BigInt(x)),
+  v.maxValue(maxUint256),
 );
 const bytes = (length: number) =>
   v.custom<Hex>((x) => isHex(x) && size(x) === length, `expected ${length} bytes`);
@@ -45,6 +48,7 @@ const InboxBody = v.object({
   name: v.pipe(v.string(), v.minLength(1), v.maxLength(64)),
   owner: AddressText,
   deadline: Uint,
+  nonce: Uint,
   stamp: Uint,
   signature: v.custom<Hex>((x) => isHex(x) && size(x) <= 4096, "expected a signature"),
 });
@@ -143,7 +147,11 @@ async function handle(
   } else {
     const body = v.safeParse(InboxBody, input);
     if (!body.success) return refuse(400, "Malformed");
-    const { signature, stamp, ...opening } = body.output;
+    const { signature, stamp, nonce, ...opening } = body.output;
+    // The contract checks the stamp against the real nonce. This keeps free junk away from the chain server.
+    if (!isStamped(door, hashTypedData(openInboxTypedData(door, { ...opening, nonce })), stamp)) {
+      return refuse(400, "BadStamp");
+    }
     const { target, agentId, key, name, owner, deadline } = opening;
     const parts = [
       target.toLowerCase(),

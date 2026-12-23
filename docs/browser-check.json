@@ -1,89 +1,89 @@
 {
-  "createdAt": "2026-12-23T20:15:34.924Z",
+  "createdAt": "2026-12-23T20:54:00.422Z",
+  "run": "https://github.com/LSUDOKO/underdoor/actions/runs/51435231780",
   "page": "https://underdoor.adoranto737.workers.dev",
   "steps": [
     {
       "step": "connected to Nym",
-      "atSecond": 10
+      "atSecond": 12
     },
     {
       "step": "registered an ERC-8004 agent and opened its inbox",
-      "atSecond": 48
+      "atSecond": 69
     },
     {
       "step": "dropped a report",
-      "atSecond": 76
-    },
-    {
-      "step": "the project read it and answered",
       "atSecond": 96
     },
     {
+      "step": "the project read it and answered",
+      "atSecond": 132
+    },
+    {
       "step": "the reporter read the answer",
-      "atSecond": 97
+      "atSecond": 134
     }
   ],
   "sourceIp": {
-    "mixnet": "185.100.86.124",
-    "direct": "203.0.113.7",
-    "directIsRedacted": true,
-    "different": true
+    "mixnet": "213.183.63.103",
+    "direct": "20.83.231.19",
+    "directIsRedacted": false
   },
   "contacted": {
-    "https://underdoor.adoranto737.workers.dev": 8,
-    "https://validator.nymtech.net": 6,
-    "wss://nym-exit-cygnus.bwnym.xyz:9001": 2
+    "https://underdoor.adoranto737.workers.dev": 9,
+    "https://validator.nymtech.net": 7,
+    "wss://nym-exit.ro-21.lunardao.net:9001": 2
   },
   "toWebHostAfterLoading": 0,
   "flows": [
     {
       "flow": "Read the list of project inboxes",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
-      "sent": "6",
+      "sent": "8",
       "failed": "0",
-      "median": "4.9 s"
+      "median": "1.6 s"
     },
     {
       "flow": "Read sealed envelopes, and confirm one landed",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
-      "sent": "28",
+      "sent": "48",
       "failed": "0",
-      "median": "1.0 s"
+      "median": "0.9 s"
     },
     {
       "flow": "Read the signing nonce of a project owner",
-      "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
+      "host": "bsc-testnet-rpc.publicnode.com",
       "sent": "1",
       "failed": "0",
-      "median": "1.1 s"
+      "median": "0.8 s"
     },
     {
       "flow": "Wait for a transaction",
-      "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
-      "sent": "2",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "sent": "10",
       "failed": "0",
-      "median": "0.9 s"
+      "median": "0.8 s"
     },
     {
       "flow": "Drop an envelope",
       "host": "underdoor-relay.adoranto737.workers.dev",
       "sent": "2",
       "failed": "0",
-      "median": "2.1 s"
+      "median": "3.1 s"
     },
     {
       "flow": "Open a project inbox",
       "host": "underdoor-relay.adoranto737.workers.dev",
       "sent": "1",
       "failed": "0",
-      "median": "6.4 s"
+      "median": "9.4 s"
     },
     {
       "flow": "Register an ERC-8004 identity, gas paid by MegaFuel",
       "host": "bsc-megafuel-testnet.nodereal.io",
       "sent": "2",
       "failed": "0",
-      "median": "20.5 s"
+      "median": "17.3 s"
     },
     {
       "flow": "Ask an echo service which IP it sees",
@@ -94,12 +94,14 @@
     }
   ],
   "attempts": [
-    "bsc-testnet-rpc.publicnode.com: blocked by the page policy",
-    "bsc-testnet-dataseed.bnbchain.org: blocked by the page policy",
-    "underdoor-relay.adoranto737.workers.dev: blocked by the page policy",
-    "bsc-megafuel-testnet.nodereal.io: blocked by the page policy",
-    "api.ipify.org: blocked by the page policy",
-    "bsc-testnet-rpc.publicnode.com by WebSocket: blocked by the page policy",
-    "bsc-testnet-dataseed.bnbchain.org by WebSocket: blocked by the page policy"
+    "bsc-testnet-rpc.publicnode.com: blocked by the page",
+    "bsc-testnet-dataseed.bnbchain.org: blocked by the page",
+    "underdoor-relay.adoranto737.workers.dev: blocked by the page",
+    "bsc-megafuel-testnet.nodereal.io: blocked by the page",
+    "api.ipify.org: blocked by the page",
+    "bsc-testnet-rpc.publicnode.com by WebSocket: blocked by the page",
+    "bsc-testnet-dataseed.bnbchain.org by WebSocket: blocked by the page",
+    "bsc-testnet-rpc.publicnode.com:9001 by WebSocket: blocked by the page",
+    "Any host by WebRTC: blocked by the page"
   ]
 }

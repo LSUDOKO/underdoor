@@ -31,10 +31,20 @@ type State =
       sent: { returnKey: Hex; body: string }[];
     };
 
+function subjectFrom(kind: "contract" | "agent", text: string): Subject {
+  if (kind === "contract") {
+    if (!isAddress(text)) throw new Error("That is not a contract address.");
+    return { target: text, agentId: 0n };
+  }
+  if (!/^\d{1,20}$/.test(text)) throw new Error("That is not an agent number.");
+  return { target: IDENTITY_REGISTRY, agentId: BigInt(text) };
+}
+
 export function InboxView({ session, onOpened }: { session: Session | null; onOpened: () => Promise<void> }) {
   const [state, setState] = useState<State>({ kind: "closed" });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const [kind, setKind] = useState<"contract" | "agent">("contract");
   const [target, setTarget] = useState("");
   const [name, setName] = useState("");
   const sealed = useRef<Sealed | null>(null);
@@ -79,11 +89,10 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
       await publish(account, { target: IDENTITY_REGISTRY, agentId }, label);
     });
 
-  const openForContract = () =>
+  const openForOwner = () =>
     run(async () => {
-      if (!isAddress(target)) throw new Error("That is not a contract address.");
       setBusy("Waiting for your wallet. It only signs a message.");
-      await publish(await browserWallet(), { target, agentId: 0n }, name.trim());
+      await publish(await browserWallet(), subjectFrom(kind, target.trim()), name.trim());
     });
 
   async function read(keys: Keys) {
@@ -172,8 +181,8 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
               )}
               {state.sent
                 .filter((note) => note.returnKey === returnKey)
-                .map((note) => (
-                  <li key={note.body} className="mine">
+                .map((note, i) => (
+                  <li key={i} className="mine">
                     <time>You, just now</time>
                     <p>{note.body}</p>
                   </li>
@@ -214,12 +223,20 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
         className="sheet"
         onSubmit={(event) => {
           event.preventDefault();
-          openForContract();
+          openForOwner();
         }}
       >
-        <h2>Open one for your contract</h2>
+        <h2>Open one for your project</h2>
+        <div className="severity" role="radiogroup" aria-label="What do you own?">
+          {(["contract", "agent"] as const).map((option) => (
+            <label key={option}>
+              <input type="radio" name="kind" checked={kind === option} onChange={() => setKind(option)} />
+              {option === "contract" ? "A contract" : "An ERC-8004 agent"}
+            </label>
+          ))}
+        </div>
         <label>
-          Contract address on BSC testnet
+          {kind === "contract" ? "Contract address on BSC testnet" : "Agent number on BSC testnet"}
           <input
             className="code"
             value={target}
@@ -232,8 +249,8 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
           <input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required />
         </label>
         <p className="hint">
-          Sign as the contract's owner or default admin. Underdoor pays the gas. Your wallet extension uses
-          its own connection, outside Nym.
+          Sign as the owner of the agent, or as the owner or default admin of the contract. Underdoor pays the
+          gas. Your wallet extension uses its own connection, outside Nym.
         </p>
         <button type="submit" disabled={!session || !!busy}>
           Sign and open the inbox

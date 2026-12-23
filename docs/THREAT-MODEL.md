@@ -35,7 +35,9 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A server hides that a project changed its key.** An entry that only one server knows is not trusted, but it does cancel older entries for the same project. The project disappears from the list until both servers agree.
 
-**A held-back signature restores an old key.** A signature is valid for 15 minutes.
+**A held-back signature restores an old key.** The page signs for 15 minutes only. An owner who signs a longer deadline with other software carries that risk.
+
+**A script on the page goes around Nym.** The page's security policy allows connections only to Nym's directory and gateways, and WebRTC is removed. This stops mistakes and careless libraries. Hostile code inside the page itself could still read what you type, so the page loads no outside scripts.
 
 **The web host notices when a visitor sends something.** The page loads everything it needs at the start and does not contact the web host again. Both browser checks fail if it does.
 
@@ -43,6 +45,7 @@ Underdoor protects one thing first: the link between a report and the person who
 
 ## Trust in other systems
 
+- The browser may reach every gateway in Nym's directory, several hundred hosts run by different people. Whoever controls that directory could add one. Nothing the page sends there is readable without the rest of the mixnet.
 - The ERC-8004 registry can be upgraded by its administrators. They could reassign an agent, and its new owner could replace the inbox.
 - If the web host and the relay belong to the same operator, that operator could compare when a visitor loaded the page with when an envelope arrived. A local copy of the page avoids this.
 

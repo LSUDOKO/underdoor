@@ -26,7 +26,7 @@ export function ProofView({ session }: { session: Session | null }) {
     setState({ kind: "checking" });
     try {
       const { index, opening } = v.parse(ProofFile, JSON.parse(await file.text()));
-      const stored = await session.client.envelope(index);
+      const stored = (await session.client.envelopes())[index];
       if (!stored) throw new Error(`There is no envelope ${index} on chain.`);
       const opened = openCommitment(commitmentOf(stored.envelope), opening);
       if (!opened) throw new Error(`This text is not what envelope ${index} holds. The proof is false.`);
@@ -61,7 +61,7 @@ export function ProofView({ session }: { session: Session | null }) {
       )}
       {state.kind === "checking" && (
         <p className="hint" role="status">
-          Reading the envelope from BNB Chain.
+          Reading all envelopes from BNB Chain, so that nobody learns which one you check.
         </p>
       )}
       {state.kind === "wrong" && (
