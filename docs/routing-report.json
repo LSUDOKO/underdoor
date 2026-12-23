@@ -1,5 +1,5 @@
 {
-  "createdAt": "2026-12-23T20:11:04.411Z",
+  "createdAt": "2026-12-23T20:36:58.959Z",
   "node": "v22.22.2",
   "door": {
     "address": "0xabb11f689fe030bb5797fa84e4dd0827ec99aa81",
@@ -7,26 +7,144 @@
     "stampBits": 20
   },
   "relay": "https://underdoor-relay.adoranto737.workers.dev",
-  "setupMs": 6962,
+  "setupMs": 5686,
+  "run": "https://github.com/LSUDOKO/underdoor/actions/runs/51431479318",
   "sourceIp": {
-    "mixnet": "157.173.36.4",
-    "direct": "203.0.113.7",
-    "directIsRedacted": true,
-    "different": true
+    "mixnet": [
+      "62.129.141.244"
+    ],
+    "direct": [
+      "52.242.219.180"
+    ],
+    "directIsRedacted": false
   },
+  "stories": {
+    "mixnet": [
+      {
+        "agentId": "3395",
+        "seconds": 80,
+        "sourceIps": [
+          "62.129.141.244",
+          "62.129.141.244",
+          "62.129.141.244"
+        ],
+        "transactions": {
+          "register": "0x254736ac0fe8c045be9f3ecaade9485a4519bec5aa7c030638df8b09dbfadee7",
+          "openInbox": "0x34b9b43582ffbc604572d3fbf4d80b1e7e4e956555e755e0fb455d14a89bec29",
+          "drops": [
+            "0x908be192ee69559040114cb4ea6c36f460ab2896298a474a9cba937d4d8187e7",
+            "0x502e4e2940c150fed073304d627c2faeef8670d772bc043c8175aa65b06976b0",
+            "0x0117d5d1e47f74c3ea4ec0dc6c1855c308f3d435df399b06a09051d2f2907c06"
+          ]
+        }
+      },
+      {
+        "agentId": "3396",
+        "seconds": 69,
+        "sourceIps": [
+          "62.129.141.244",
+          "62.129.141.244",
+          "62.129.141.244"
+        ],
+        "transactions": {
+          "register": "0x29a21608258d2c45c949514da116d6f8b898565d746a9416e269a3865ba2b3c1",
+          "openInbox": "0x2b93e9a8897ebde32db69b74a83d0cf8b40c3734f566fcd21b348d474f2c63ff",
+          "drops": [
+            "0x373f92400c535f984ff3879e4e48ff9b29bb370d6fc1507cdb2ed289d1205b87",
+            "0x1c76565660ba71d7538fe7969ff4639b0676310b476cece80079dc6ae05c7077",
+            "0xa51cc2fb0ea57ccacdfe2b3123574ee0ac4ca9e8ecfaf307a21d07e729bbcdb5"
+          ]
+        }
+      },
+      {
+        "agentId": "3397",
+        "seconds": 60,
+        "sourceIps": [
+          "62.129.141.244",
+          "62.129.141.244",
+          "62.129.141.244"
+        ],
+        "transactions": {
+          "register": "0xeb31ad74f0ca344a7b4fd0249733090bdb0184ae7a517b77d1ff6b457a5becb1",
+          "openInbox": "0x121d050ad41a2baa5c75f7b4dd4d6ca428e9d45ba5fc5494c30c61f3d6613c51",
+          "drops": [
+            "0x40476094c95e619034d33380f7e78bb0e8da0b6ef83d3782ef4af0457e6e5b8f",
+            "0xc20a51866336d9ad9031e3818cb51d8f6270da692c17793fade76b7f914b7bfe",
+            "0xde5761127b3c63ab5a2c6a6a125ce986987afa26d8b690b20188e123bf78b073"
+          ]
+        }
+      }
+    ],
+    "direct": [
+      {
+        "agentId": "3398",
+        "seconds": 26,
+        "sourceIps": [
+          "52.242.219.180",
+          "52.242.219.180",
+          "52.242.219.180"
+        ],
+        "transactions": {
+          "register": "0x501e7dfe4e2e5fac5fda68e5441fde31231d161edf97e004a07032336c139a50",
+          "openInbox": "0x420cd2d49581cc8272ca8f364a04e4c09dfef6fd449af85e31110c2ca75e4465",
+          "drops": [
+            "0x4f0b360998aaad075ba12a6053aa4a10f4aca34423747206dda69125c13d71e8",
+            "0x013f3a32af7d743f3ff50a4359df87c5dfefc5d59fc3c50cc73b073ac2359eea",
+            "0x72c2246fba9d94f627432c74196554fa4ed15a4d4c0e22385a5413be78e627fc"
+          ]
+        }
+      },
+      {
+        "agentId": "3399",
+        "seconds": 23,
+        "sourceIps": [
+          "52.242.219.180",
+          "52.242.219.180",
+          "52.242.219.180"
+        ],
+        "transactions": {
+          "register": "0x2d224575339f5fb59a5ecd1849b9cbb4b6bff2543118d717361a449e757a7032",
+          "openInbox": "0xd8adc283b22dfdbf60bf42667fa0c472b9ec663139f5948bfbd31f4ff6eef229",
+          "drops": [
+            "0x422a68994ff585548bb5a4b1bcf4ff64611ba8fdb4a2f9ec81f1374d121dfa86",
+            "0x2d1493e5380e16d3714ed5ac8669be4b1381a6f0a87e896f83cb5efc0ca674d1",
+            "0xb5aeab32819c1d06525afe47c75ba295b512d914cfffc14b2258079543f41410"
+          ]
+        }
+      },
+      {
+        "agentId": "3400",
+        "seconds": 28,
+        "sourceIps": [
+          "52.242.219.180",
+          "52.242.219.180",
+          "52.242.219.180"
+        ],
+        "transactions": {
+          "register": "0x28d267ed73057229c0a8c178de0c35e4b60d29b19f0ae375e8d36d71d7b0dcb0",
+          "openInbox": "0xb57b3cf7e3ba094ca802eb922e3e6db1c343039d24a6613fb715cd8b06297cb1",
+          "drops": [
+            "0x0d0e425e0b7ac7b6b6f1fcb4ede8018d91940b60f10e4c6ff04db9c668b67dc5",
+            "0x486be28038a123411bfeaecabb1469711e78cb966c095c14a35d6befac94f4e7",
+            "0xafab90ccc56f73c596d97d1d39fd102257901e764a1a3f403351b5995646b1a3"
+          ]
+        }
+      }
+    ]
+  },
+  "udpSockets": 0,
   "sockets": {
     "setup": {
       "validator.nymtech.net": 3,
-      "nym-exit.ch-15.spectredao.net": 2
+      "stake-01.turquoiselab.io": 2
     },
     "app": {},
     "baseline": {
       "bsc-megafuel-testnet.nodereal.io": 3,
-      "bsc-testnet-rpc.publicnode.com": 1,
+      "bsc-testnet-rpc.publicnode.com": 9,
       "underdoor-relay.adoranto737.workers.dev": 3,
-      "bsc-testnet-dataseed.bnbchain.org": 3,
-      "api.ipify.org": 6,
-      "validator.nymtech.net": 3
+      "bsc-testnet-dataseed.bnbchain.org": 9,
+      "api.ipify.org": 6
     }
   },
   "flows": [
@@ -38,18 +156,18 @@
         "bsc-testnet-dataseed.bnbchain.org"
       ],
       "mixnet": {
-        "samples": 36,
+        "samples": 26,
         "failed": 0,
-        "medianMs": 1691,
-        "minMs": 654,
-        "maxMs": 6277
+        "medianMs": 1887,
+        "minMs": 602,
+        "maxMs": 6486
       },
       "direct": {
         "samples": 36,
         "failed": 0,
-        "medianMs": 62,
-        "minMs": 31,
-        "maxMs": 304
+        "medianMs": 54,
+        "minMs": 32,
+        "maxMs": 279
       }
     },
     {
@@ -60,18 +178,18 @@
         "bsc-testnet-dataseed.bnbchain.org"
       ],
       "mixnet": {
-        "samples": 96,
+        "samples": 116,
         "failed": 0,
-        "medianMs": 729,
-        "minMs": 411,
-        "maxMs": 4757
+        "medianMs": 688,
+        "minMs": 455,
+        "maxMs": 12751
       },
       "direct": {
-        "samples": 96,
+        "samples": 106,
         "failed": 0,
-        "medianMs": 54,
+        "medianMs": 57,
         "minMs": 31,
-        "maxMs": 252
+        "maxMs": 286
       }
     },
     {
@@ -83,16 +201,16 @@
       "mixnet": {
         "samples": 3,
         "failed": 0,
-        "medianMs": 727,
-        "minMs": 674,
-        "maxMs": 739
+        "medianMs": 726,
+        "minMs": 523,
+        "maxMs": 846
       },
       "direct": {
         "samples": 3,
         "failed": 0,
-        "medianMs": 88,
-        "minMs": 75,
-        "maxMs": 100
+        "medianMs": 64,
+        "minMs": 55,
+        "maxMs": 66
       }
     },
     {
@@ -102,18 +220,18 @@
         "bsc-testnet-rpc.publicnode.com"
       ],
       "mixnet": {
-        "samples": 5,
+        "samples": 4,
         "failed": 0,
-        "medianMs": 1055,
-        "minMs": 622,
-        "maxMs": 14143
+        "medianMs": 1189,
+        "minMs": 635,
+        "maxMs": 9370
       },
       "direct": {
-        "samples": 20,
+        "samples": 7,
         "failed": 0,
-        "medianMs": 66,
-        "minMs": 55,
-        "maxMs": 118
+        "medianMs": 61,
+        "minMs": 54,
+        "maxMs": 134
       }
     },
     {
@@ -125,16 +243,16 @@
       "mixnet": {
         "samples": 9,
         "failed": 0,
-        "medianMs": 1521,
-        "minMs": 1381,
-        "maxMs": 4248
+        "medianMs": 1866,
+        "minMs": 1706,
+        "maxMs": 3030
       },
       "direct": {
         "samples": 9,
         "failed": 0,
-        "medianMs": 320,
-        "minMs": 299,
-        "maxMs": 504
+        "medianMs": 318,
+        "minMs": 285,
+        "maxMs": 3486
       }
     },
     {
@@ -146,16 +264,16 @@
       "mixnet": {
         "samples": 3,
         "failed": 0,
-        "medianMs": 944,
-        "minMs": 735,
-        "maxMs": 7457
+        "medianMs": 910,
+        "minMs": 824,
+        "maxMs": 5011
       },
       "direct": {
         "samples": 3,
         "failed": 0,
-        "medianMs": 477,
-        "minMs": 404,
-        "maxMs": 503
+        "medianMs": 524,
+        "minMs": 389,
+        "maxMs": 3534
       }
     },
     {
@@ -167,16 +285,16 @@
       "mixnet": {
         "samples": 6,
         "failed": 2,
-        "medianMs": 3843,
-        "minMs": 1859,
-        "maxMs": 11663
+        "medianMs": 3035,
+        "minMs": 1708,
+        "maxMs": 6995
       },
       "direct": {
         "samples": 6,
         "failed": 0,
-        "medianMs": 494,
-        "minMs": 336,
-        "maxMs": 754
+        "medianMs": 473,
+        "minMs": 346,
+        "maxMs": 722
       }
     },
     {
@@ -188,17 +306,2522 @@
       "mixnet": {
         "samples": 9,
         "failed": 0,
-        "medianMs": 609,
-        "minMs": 469,
-        "maxMs": 7090
+        "medianMs": 718,
+        "minMs": 537,
+        "maxMs": 5009
       },
       "direct": {
         "samples": 9,
         "failed": 0,
-        "medianMs": 77,
-        "minMs": 44,
-        "maxMs": 92
+        "medianMs": 72,
+        "minMs": 40,
+        "maxMs": 85
       }
     }
-  ]
+  ],
+  "traces": {
+    "mixnet": [
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 6995,
+        "outcome": "ok",
+        "at": 1798057929976
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 1708,
+        "outcome": "ok",
+        "at": 1798057931692
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 9370,
+        "outcome": "ok",
+        "at": 1798057941063
+      },
+      {
+        "flow": "nonce",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 846,
+        "outcome": "ok",
+        "at": 1798057941927
+      },
+      {
+        "flow": "openInbox",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 5011,
+        "outcome": "ok",
+        "at": 1798057947386
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1052,
+        "outcome": "ok",
+        "at": 1798057948439
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 6486,
+        "outcome": "ok",
+        "at": 1798057953873
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 845,
+        "outcome": "ok",
+        "at": 1798057956219
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1293,
+        "outcome": "ok",
+        "at": 1798057956667
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 602,
+        "outcome": "ok",
+        "at": 1798057957279
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1157,
+        "outcome": "ok",
+        "at": 1798057957834
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1050,
+        "outcome": "ok",
+        "at": 1798057958885
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1966,
+        "outcome": "ok",
+        "at": 1798057959801
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1297,
+        "outcome": "ok",
+        "at": 1798057961099
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1682,
+        "outcome": "ok",
+        "at": 1798057961484
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 1750,
+        "outcome": "ok",
+        "at": 1798057969090
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 517,
+        "outcome": "ok",
+        "at": 1798057969608
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 844,
+        "outcome": "ok",
+        "at": 1798057969935
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 492,
+        "outcome": "ok",
+        "at": 1798057971928
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 640,
+        "outcome": "ok",
+        "at": 1798057972075
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 614,
+        "outcome": "ok",
+        "at": 1798057972690
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 2964,
+        "outcome": "ok",
+        "at": 1798057975040
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 2964,
+        "outcome": "ok",
+        "at": 1798057975040
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 4922,
+        "outcome": "ok",
+        "at": 1798057976998
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 5784,
+        "outcome": "ok",
+        "at": 1798057977860
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 5824,
+        "outcome": "ok",
+        "at": 1798057977899
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 5923,
+        "outcome": "ok",
+        "at": 1798057977999
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 6280,
+        "outcome": "ok",
+        "at": 1798057978356
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 11256,
+        "outcome": "ok",
+        "at": 1798057983332
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 12751,
+        "outcome": "ok",
+        "at": 1798057984827
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 564,
+        "outcome": "ok",
+        "at": 1798057985398
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 643,
+        "outcome": "ok",
+        "at": 1798057985477
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 1706,
+        "outcome": "ok",
+        "at": 1798057987600
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 466,
+        "outcome": "ok",
+        "at": 1798057988067
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 602,
+        "outcome": "ok",
+        "at": 1798057988202
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 650,
+        "outcome": "ok",
+        "at": 1798057990353
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 733,
+        "outcome": "ok",
+        "at": 1798057990436
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 637,
+        "outcome": "ok",
+        "at": 1798057991073
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1178,
+        "outcome": "ok",
+        "at": 1798057991614
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 1832,
+        "outcome": "ok",
+        "at": 1798057993852
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 587,
+        "outcome": "ok",
+        "at": 1798057994440
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 847,
+        "outcome": "ok",
+        "at": 1798057994699
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 512,
+        "outcome": "ok",
+        "at": 1798057996711
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 572,
+        "outcome": "ok",
+        "at": 1798057996771
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 660,
+        "outcome": "ok",
+        "at": 1798057998931
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 770,
+        "outcome": "ok",
+        "at": 1798057999041
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 733,
+        "outcome": "ok",
+        "at": 1798057999774
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1198,
+        "outcome": "ok",
+        "at": 1798058000239
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 622,
+        "outcome": "ok",
+        "at": 1798058000862
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 655,
+        "outcome": "ok",
+        "at": 1798058000895
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 572,
+        "outcome": "ok",
+        "at": 1798058001564
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 696,
+        "outcome": "ok",
+        "at": 1798058001689
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 582,
+        "outcome": "ok",
+        "at": 1798058002369
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 582,
+        "outcome": "ok",
+        "at": 1798058002369
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 5009,
+        "outcome": "ok",
+        "at": 1798058007476
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 692,
+        "outcome": "ok",
+        "at": 1798058008168
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 579,
+        "outcome": "ok",
+        "at": 1798058008747
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 1,
+        "outcome": "failed",
+        "at": 1798058008749
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 4051,
+        "outcome": "ok",
+        "at": 1798058012800
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 2075,
+        "outcome": "ok",
+        "at": 1798058014877
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1036,
+        "outcome": "ok",
+        "at": 1798058015914
+      },
+      {
+        "flow": "nonce",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 523,
+        "outcome": "ok",
+        "at": 1798058016438
+      },
+      {
+        "flow": "openInbox",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 910,
+        "outcome": "ok",
+        "at": 1798058017837
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1667,
+        "outcome": "ok",
+        "at": 1798058019504
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 2226,
+        "outcome": "ok",
+        "at": 1798058020063
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1508,
+        "outcome": "ok",
+        "at": 1798058021577
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 2072,
+        "outcome": "ok",
+        "at": 1798058022141
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1689,
+        "outcome": "ok",
+        "at": 1798058023831
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1695,
+        "outcome": "ok",
+        "at": 1798058023837
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1984,
+        "outcome": "ok",
+        "at": 1798058025822
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 2133,
+        "outcome": "ok",
+        "at": 1798058025971
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 1935,
+        "outcome": "ok",
+        "at": 1798058028959
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 478,
+        "outcome": "ok",
+        "at": 1798058029437
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 629,
+        "outcome": "ok",
+        "at": 1798058029588
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 524,
+        "outcome": "ok",
+        "at": 1798058031614
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 569,
+        "outcome": "ok",
+        "at": 1798058031659
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 614,
+        "outcome": "ok",
+        "at": 1798058033773
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 649,
+        "outcome": "ok",
+        "at": 1798058033808
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 509,
+        "outcome": "ok",
+        "at": 1798058035819
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 628,
+        "outcome": "ok",
+        "at": 1798058035938
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 547,
+        "outcome": "ok",
+        "at": 1798058037986
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 863,
+        "outcome": "ok",
+        "at": 1798058038301
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 535,
+        "outcome": "ok",
+        "at": 1798058040336
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 951,
+        "outcome": "ok",
+        "at": 1798058040753
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 600,
+        "outcome": "ok",
+        "at": 1798058042854
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 669,
+        "outcome": "ok",
+        "at": 1798058042923
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 455,
+        "outcome": "ok",
+        "at": 1798058044880
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 643,
+        "outcome": "ok",
+        "at": 1798058045068
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 478,
+        "outcome": "ok",
+        "at": 1798058047048
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 685,
+        "outcome": "ok",
+        "at": 1798058047256
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 674,
+        "outcome": "ok",
+        "at": 1798058049431
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1026,
+        "outcome": "ok",
+        "at": 1798058049783
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 614,
+        "outcome": "ok",
+        "at": 1798058051896
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 700,
+        "outcome": "ok",
+        "at": 1798058051983
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 866,
+        "outcome": "ok",
+        "at": 1798058052849
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1847,
+        "outcome": "ok",
+        "at": 1798058053830
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 464,
+        "outcome": "ok",
+        "at": 1798058054294
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 643,
+        "outcome": "ok",
+        "at": 1798058054474
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 1762,
+        "outcome": "ok",
+        "at": 1798058057111
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 640,
+        "outcome": "ok",
+        "at": 1798058057751
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1013,
+        "outcome": "ok",
+        "at": 1798058058124
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 483,
+        "outcome": "ok",
+        "at": 1798058060112
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 703,
+        "outcome": "ok",
+        "at": 1798058060331
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 534,
+        "outcome": "ok",
+        "at": 1798058062366
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 813,
+        "outcome": "ok",
+        "at": 1798058062645
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 822,
+        "outcome": "ok",
+        "at": 1798058063467
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1810,
+        "outcome": "ok",
+        "at": 1798058064456
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 1866,
+        "outcome": "ok",
+        "at": 1798058068039
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 468,
+        "outcome": "ok",
+        "at": 1798058068508
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 720,
+        "outcome": "ok",
+        "at": 1798058068759
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 512,
+        "outcome": "ok",
+        "at": 1798058070771
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 638,
+        "outcome": "ok",
+        "at": 1798058070897
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 651,
+        "outcome": "ok",
+        "at": 1798058073048
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 651,
+        "outcome": "ok",
+        "at": 1798058073048
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 808,
+        "outcome": "ok",
+        "at": 1798058073857
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1513,
+        "outcome": "ok",
+        "at": 1798058074561
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 711,
+        "outcome": "ok",
+        "at": 1798058075273
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1062,
+        "outcome": "ok",
+        "at": 1798058075623
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 730,
+        "outcome": "ok",
+        "at": 1798058076465
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 765,
+        "outcome": "ok",
+        "at": 1798058076500
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 528,
+        "outcome": "ok",
+        "at": 1798058077127
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 649,
+        "outcome": "ok",
+        "at": 1798058077248
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 718,
+        "outcome": "ok",
+        "at": 1798058078075
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 655,
+        "outcome": "ok",
+        "at": 1798058078730
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 762,
+        "outcome": "ok",
+        "at": 1798058079492
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 0,
+        "outcome": "failed",
+        "at": 1798058079493
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 3995,
+        "outcome": "ok",
+        "at": 1798058083488
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 1777,
+        "outcome": "ok",
+        "at": 1798058085267
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 635,
+        "outcome": "ok",
+        "at": 1798058085902
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1342,
+        "outcome": "ok",
+        "at": 1798058088744
+      },
+      {
+        "flow": "nonce",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 726,
+        "outcome": "ok",
+        "at": 1798058089472
+      },
+      {
+        "flow": "openInbox",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 824,
+        "outcome": "ok",
+        "at": 1798058090636
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1958,
+        "outcome": "ok",
+        "at": 1798058092595
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 2782,
+        "outcome": "ok",
+        "at": 1798058093419
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1961,
+        "outcome": "ok",
+        "at": 1798058095382
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 2108,
+        "outcome": "ok",
+        "at": 1798058095529
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 2095,
+        "outcome": "ok",
+        "at": 1798058097624
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 2304,
+        "outcome": "ok",
+        "at": 1798058097833
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 1830,
+        "outcome": "ok",
+        "at": 1798058099664
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1943,
+        "outcome": "ok",
+        "at": 1798058099777
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 2084,
+        "outcome": "ok",
+        "at": 1798058103022
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 563,
+        "outcome": "ok",
+        "at": 1798058103586
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 936,
+        "outcome": "ok",
+        "at": 1798058103958
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 909,
+        "outcome": "ok",
+        "at": 1798058106367
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 937,
+        "outcome": "ok",
+        "at": 1798058106395
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 744,
+        "outcome": "ok",
+        "at": 1798058108639
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 798,
+        "outcome": "ok",
+        "at": 1798058108693
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 937,
+        "outcome": "ok",
+        "at": 1798058109631
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1918,
+        "outcome": "ok",
+        "at": 1798058110611
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 691,
+        "outcome": "ok",
+        "at": 1798058111303
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1678,
+        "outcome": "ok",
+        "at": 1798058112290
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 2930,
+        "outcome": "ok",
+        "at": 1798058117543
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 546,
+        "outcome": "ok",
+        "at": 1798058118089
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 693,
+        "outcome": "ok",
+        "at": 1798058118236
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 564,
+        "outcome": "ok",
+        "at": 1798058120299
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 784,
+        "outcome": "ok",
+        "at": 1798058120520
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 822,
+        "outcome": "ok",
+        "at": 1798058122842
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 823,
+        "outcome": "ok",
+        "at": 1798058122843
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 659,
+        "outcome": "ok",
+        "at": 1798058123502
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1576,
+        "outcome": "ok",
+        "at": 1798058124419
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 3030,
+        "outcome": "ok",
+        "at": 1798058127490
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 733,
+        "outcome": "ok",
+        "at": 1798058128223
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 772,
+        "outcome": "ok",
+        "at": 1798058128263
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 556,
+        "outcome": "ok",
+        "at": 1798058130318
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 723,
+        "outcome": "ok",
+        "at": 1798058130486
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 559,
+        "outcome": "ok",
+        "at": 1798058132545
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 2728,
+        "outcome": "ok",
+        "at": 1798058134714
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 664,
+        "outcome": "ok",
+        "at": 1798058135379
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 1767,
+        "outcome": "ok",
+        "at": 1798058136482
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 728,
+        "outcome": "ok",
+        "at": 1798058137210
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 786,
+        "outcome": "ok",
+        "at": 1798058137269
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 541,
+        "outcome": "ok",
+        "at": 1798058137927
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 790,
+        "outcome": "ok",
+        "at": 1798058138176
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 508,
+        "outcome": "ok",
+        "at": 1798058138788
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 733,
+        "outcome": "ok",
+        "at": 1798058139013
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 757,
+        "outcome": "ok",
+        "at": 1798058139889
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 781,
+        "outcome": "ok",
+        "at": 1798058140670
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 537,
+        "outcome": "ok",
+        "at": 1798058141207
+      }
+    ],
+    "direct": [
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 722,
+        "outcome": "ok",
+        "at": 1798058141930
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 346,
+        "outcome": "ok",
+        "at": 1798058142277
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 134,
+        "outcome": "ok",
+        "at": 1798058142412
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 60,
+        "outcome": "ok",
+        "at": 1798058143972
+      },
+      {
+        "flow": "nonce",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 66,
+        "outcome": "ok",
+        "at": 1798058144039
+      },
+      {
+        "flow": "openInbox",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 524,
+        "outcome": "ok",
+        "at": 1798058149228
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 115,
+        "outcome": "ok",
+        "at": 1798058149343
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 279,
+        "outcome": "ok",
+        "at": 1798058149508
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058151051
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 79,
+        "outcome": "ok",
+        "at": 1798058151091
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 43,
+        "outcome": "ok",
+        "at": 1798058152633
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 64,
+        "outcome": "ok",
+        "at": 1798058152654
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058152694
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 54,
+        "outcome": "ok",
+        "at": 1798058152709
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058152748
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 75,
+        "outcome": "ok",
+        "at": 1798058152785
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058152824
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 58,
+        "outcome": "ok",
+        "at": 1798058152843
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 334,
+        "outcome": "ok",
+        "at": 1798058155329
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 47,
+        "outcome": "ok",
+        "at": 1798058155377
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 64,
+        "outcome": "ok",
+        "at": 1798058155393
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 59,
+        "outcome": "ok",
+        "at": 1798058155453
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 178,
+        "outcome": "ok",
+        "at": 1798058155571
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 190,
+        "outcome": "ok",
+        "at": 1798058155583
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 198,
+        "outcome": "ok",
+        "at": 1798058155591
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 209,
+        "outcome": "ok",
+        "at": 1798058155603
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 224,
+        "outcome": "ok",
+        "at": 1798058155618
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 229,
+        "outcome": "ok",
+        "at": 1798058155623
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 247,
+        "outcome": "ok",
+        "at": 1798058155641
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 254,
+        "outcome": "ok",
+        "at": 1798058155648
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 259,
+        "outcome": "ok",
+        "at": 1798058155653
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 263,
+        "outcome": "ok",
+        "at": 1798058155656
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 286,
+        "outcome": "ok",
+        "at": 1798058155680
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058157224
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 89,
+        "outcome": "ok",
+        "at": 1798058157275
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 40,
+        "outcome": "ok",
+        "at": 1798058158816
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 53,
+        "outcome": "ok",
+        "at": 1798058158829
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 40,
+        "outcome": "ok",
+        "at": 1798058158869
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 60,
+        "outcome": "ok",
+        "at": 1798058158889
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058158929
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 62,
+        "outcome": "ok",
+        "at": 1798058158952
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 320,
+        "outcome": "ok",
+        "at": 1798058159389
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 40,
+        "outcome": "ok",
+        "at": 1798058159430
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 53,
+        "outcome": "ok",
+        "at": 1798058159442
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058160981
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 68,
+        "outcome": "ok",
+        "at": 1798058161010
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 40,
+        "outcome": "ok",
+        "at": 1798058162550
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 68,
+        "outcome": "ok",
+        "at": 1798058162578
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 40,
+        "outcome": "ok",
+        "at": 1798058162618
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 57,
+        "outcome": "ok",
+        "at": 1798058162635
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 317,
+        "outcome": "ok",
+        "at": 1798058163050
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058163089
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 52,
+        "outcome": "ok",
+        "at": 1798058163102
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058164642
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 54,
+        "outcome": "ok",
+        "at": 1798058164657
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058166196
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 66,
+        "outcome": "ok",
+        "at": 1798058166223
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 40,
+        "outcome": "ok",
+        "at": 1798058166264
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 61,
+        "outcome": "ok",
+        "at": 1798058166285
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058166324
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 70,
+        "outcome": "ok",
+        "at": 1798058166355
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 41,
+        "outcome": "ok",
+        "at": 1798058166509
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 58,
+        "outcome": "ok",
+        "at": 1798058166525
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 43,
+        "outcome": "ok",
+        "at": 1798058166675
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 61,
+        "outcome": "ok",
+        "at": 1798058166693
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 71,
+        "outcome": "ok",
+        "at": 1798058166881
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 72,
+        "outcome": "ok",
+        "at": 1798058166953
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 40,
+        "outcome": "ok",
+        "at": 1798058166993
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 616,
+        "outcome": "ok",
+        "at": 1798058167610
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 347,
+        "outcome": "ok",
+        "at": 1798058167958
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 61,
+        "outcome": "ok",
+        "at": 1798058168019
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 59,
+        "outcome": "ok",
+        "at": 1798058169578
+      },
+      {
+        "flow": "nonce",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 55,
+        "outcome": "ok",
+        "at": 1798058169635
+      },
+      {
+        "flow": "openInbox",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 389,
+        "outcome": "ok",
+        "at": 1798058170145
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058170185
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 54,
+        "outcome": "ok",
+        "at": 1798058170199
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058171740
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 53,
+        "outcome": "ok",
+        "at": 1798058171753
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 47,
+        "outcome": "ok",
+        "at": 1798058173301
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 67,
+        "outcome": "ok",
+        "at": 1798058173321
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058173362
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 71,
+        "outcome": "ok",
+        "at": 1798058173394
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058173433
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 57,
+        "outcome": "ok",
+        "at": 1798058173451
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058173491
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 79,
+        "outcome": "ok",
+        "at": 1798058173531
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 306,
+        "outcome": "ok",
+        "at": 1798058173941
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 42,
+        "outcome": "ok",
+        "at": 1798058173984
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 74,
+        "outcome": "ok",
+        "at": 1798058174015
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058175553
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 78,
+        "outcome": "ok",
+        "at": 1798058175592
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 52,
+        "outcome": "ok",
+        "at": 1798058177143
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 65,
+        "outcome": "ok",
+        "at": 1798058177156
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 40,
+        "outcome": "ok",
+        "at": 1798058177196
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 66,
+        "outcome": "ok",
+        "at": 1798058177222
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 41,
+        "outcome": "ok",
+        "at": 1798058177264
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 62,
+        "outcome": "ok",
+        "at": 1798058177285
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 3486,
+        "outcome": "ok",
+        "at": 1798058181453
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 86,
+        "outcome": "ok",
+        "at": 1798058181539
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 213,
+        "outcome": "ok",
+        "at": 1798058181667
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 31,
+        "outcome": "ok",
+        "at": 1798058183200
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 62,
+        "outcome": "ok",
+        "at": 1798058183231
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 33,
+        "outcome": "ok",
+        "at": 1798058184764
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 65,
+        "outcome": "ok",
+        "at": 1798058184796
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 36,
+        "outcome": "ok",
+        "at": 1798058184832
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 66,
+        "outcome": "ok",
+        "at": 1798058184862
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 318,
+        "outcome": "ok",
+        "at": 1798058187551
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 34,
+        "outcome": "ok",
+        "at": 1798058187586
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 72,
+        "outcome": "ok",
+        "at": 1798058187623
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 33,
+        "outcome": "ok",
+        "at": 1798058189159
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 54,
+        "outcome": "ok",
+        "at": 1798058189180
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 38,
+        "outcome": "ok",
+        "at": 1798058189218
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 75,
+        "outcome": "ok",
+        "at": 1798058189255
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 31,
+        "outcome": "ok",
+        "at": 1798058189287
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 57,
+        "outcome": "ok",
+        "at": 1798058189312
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 31,
+        "outcome": "ok",
+        "at": 1798058189460
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 72,
+        "outcome": "ok",
+        "at": 1798058189500
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 31,
+        "outcome": "ok",
+        "at": 1798058189651
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 57,
+        "outcome": "ok",
+        "at": 1798058189677
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 72,
+        "outcome": "ok",
+        "at": 1798058189861
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 74,
+        "outcome": "ok",
+        "at": 1798058189935
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 47,
+        "outcome": "ok",
+        "at": 1798058189981
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 599,
+        "outcome": "ok",
+        "at": 1798058190582
+      },
+      {
+        "flow": "sponsor",
+        "host": "bsc-megafuel-testnet.nodereal.io",
+        "ms": 347,
+        "outcome": "ok",
+        "at": 1798058190929
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 74,
+        "outcome": "ok",
+        "at": 1798058191004
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 54,
+        "outcome": "ok",
+        "at": 1798058192558
+      },
+      {
+        "flow": "receipt",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 108,
+        "outcome": "ok",
+        "at": 1798058194166
+      },
+      {
+        "flow": "nonce",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 64,
+        "outcome": "ok",
+        "at": 1798058194232
+      },
+      {
+        "flow": "openInbox",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 3534,
+        "outcome": "ok",
+        "at": 1798058198149
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 60,
+        "outcome": "ok",
+        "at": 1798058198209
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 240,
+        "outcome": "ok",
+        "at": 1798058198390
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 33,
+        "outcome": "ok",
+        "at": 1798058199924
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 61,
+        "outcome": "ok",
+        "at": 1798058199951
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 35,
+        "outcome": "ok",
+        "at": 1798058201487
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 71,
+        "outcome": "ok",
+        "at": 1798058201522
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 34,
+        "outcome": "ok",
+        "at": 1798058201558
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 64,
+        "outcome": "ok",
+        "at": 1798058201588
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 33,
+        "outcome": "ok",
+        "at": 1798058201621
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 64,
+        "outcome": "ok",
+        "at": 1798058201652
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 32,
+        "outcome": "ok",
+        "at": 1798058201685
+      },
+      {
+        "flow": "directory",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 67,
+        "outcome": "ok",
+        "at": 1798058201720
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 295,
+        "outcome": "ok",
+        "at": 1798058202619
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 33,
+        "outcome": "ok",
+        "at": 1798058202652
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 66,
+        "outcome": "ok",
+        "at": 1798058202684
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 34,
+        "outcome": "ok",
+        "at": 1798058204218
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 64,
+        "outcome": "ok",
+        "at": 1798058204248
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 34,
+        "outcome": "ok",
+        "at": 1798058205783
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 64,
+        "outcome": "ok",
+        "at": 1798058205813
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 56,
+        "outcome": "ok",
+        "at": 1798058205868
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 60,
+        "outcome": "ok",
+        "at": 1798058205873
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 33,
+        "outcome": "ok",
+        "at": 1798058205908
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 57,
+        "outcome": "ok",
+        "at": 1798058205931
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 339,
+        "outcome": "ok",
+        "at": 1798058206542
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 34,
+        "outcome": "ok",
+        "at": 1798058206577
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 63,
+        "outcome": "ok",
+        "at": 1798058206605
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 33,
+        "outcome": "ok",
+        "at": 1798058208141
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 82,
+        "outcome": "ok",
+        "at": 1798058208189
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 35,
+        "outcome": "ok",
+        "at": 1798058209725
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 59,
+        "outcome": "ok",
+        "at": 1798058209749
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 35,
+        "outcome": "ok",
+        "at": 1798058209784
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 78,
+        "outcome": "ok",
+        "at": 1798058209827
+      },
+      {
+        "flow": "drop",
+        "host": "underdoor-relay.adoranto737.workers.dev",
+        "ms": 285,
+        "outcome": "ok",
+        "at": 1798058213859
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 158,
+        "outcome": "ok",
+        "at": 1798058214018
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 175,
+        "outcome": "ok",
+        "at": 1798058214035
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 31,
+        "outcome": "ok",
+        "at": 1798058215569
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 62,
+        "outcome": "ok",
+        "at": 1798058215600
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 32,
+        "outcome": "ok",
+        "at": 1798058217132
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 68,
+        "outcome": "ok",
+        "at": 1798058217168
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 34,
+        "outcome": "ok",
+        "at": 1798058217202
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 75,
+        "outcome": "ok",
+        "at": 1798058217243
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 31,
+        "outcome": "ok",
+        "at": 1798058217275
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 67,
+        "outcome": "ok",
+        "at": 1798058217311
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 39,
+        "outcome": "ok",
+        "at": 1798058217476
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 79,
+        "outcome": "ok",
+        "at": 1798058217516
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-dataseed.bnbchain.org",
+        "ms": 31,
+        "outcome": "ok",
+        "at": 1798058217667
+      },
+      {
+        "flow": "envelopes",
+        "host": "bsc-testnet-rpc.publicnode.com",
+        "ms": 62,
+        "outcome": "ok",
+        "at": 1798058217698
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 72,
+        "outcome": "ok",
+        "at": 1798058217894
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 85,
+        "outcome": "ok",
+        "at": 1798058217980
+      },
+      {
+        "flow": "echo",
+        "host": "api.ipify.org",
+        "ms": 48,
+        "outcome": "ok",
+        "at": 1798058218028
+      }
+    ]
+  }
 }

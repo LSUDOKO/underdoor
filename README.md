@@ -49,15 +49,15 @@ sequenceDiagram
 
 ## On BNB Chain
 
-The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xAbb11F689FE030bb5797Fa84e4DD0827eC99aA81). This story ran through Nym on a GitHub machine and took 81 seconds, tunnel start excluded:
+The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xAbb11F689FE030bb5797Fa84e4DD0827eC99aA81). This is the first story of the [routing report](docs/ROUTING-REPORT.md). It ran through Nym on a GitHub machine and took 80 seconds, tunnel start excluded:
 
 | Step                                                                             | Transaction                                                                                                      |
 | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| An empty account registers ERC-8004 agent 3387. Gas price zero, paid by MegaFuel | [0x4e18…cf85](https://testnet.bscscan.com/tx/0x4e18ffc22dad7312d12a34baabd3b76501f0ff6fbb19cc513bb3536dbc1fcf85) |
-| The agent's owner opens an inbox                                                 | [0x1d53…2089](https://testnet.bscscan.com/tx/0x1d53fd1a3a4d405a0c07e449fea4f66c2484a9ff2da507f74563b3f543a52089) |
-| A stranger drops a report                                                        | [0x9340…13c6](https://testnet.bscscan.com/tx/0x9340e39f72a0d33ca5b2087595c8d4d5d43965424be938059e0e509d544213c6) |
-| The project answers                                                              | [0x4063…7f8b](https://testnet.bscscan.com/tx/0x406367369faef578c9d373330fe90130af296b005708c94d4ba5584a5d5c7f8b) |
-| The stranger writes back                                                         | [0x428f…076c](https://testnet.bscscan.com/tx/0x428f29f08c10fe40c98a704abd5c1d93bc030d3c81298e660c32c492dce8076c) |
+| An empty account registers ERC-8004 agent 3395. Gas price zero, paid by MegaFuel | [0x2547…dee7](https://testnet.bscscan.com/tx/0x254736ac0fe8c045be9f3ecaade9485a4519bec5aa7c030638df8b09dbfadee7) |
+| The agent's owner opens an inbox                                                 | [0x34b9…ec29](https://testnet.bscscan.com/tx/0x34b9b43582ffbc604572d3fbf4d80b1e7e4e956555e755e0fb455d14a89bec29) |
+| A stranger drops a report                                                        | [0x908b…87e7](https://testnet.bscscan.com/tx/0x908be192ee69559040114cb4ea6c36f460ab2896298a474a9cba937d4d8187e7) |
+| The project answers                                                              | [0x502e…76b0](https://testnet.bscscan.com/tx/0x502e4e2940c150fed073304d627c2faeef8670d772bc043c8175aa65b06976b0) |
+| The stranger writes back                                                         | [0x0117…7c06](https://testnet.bscscan.com/tx/0x0117d5d1e47f74c3ea4ec0dc6c1855c308f3d435df399b06a09051d2f2907c06) |
 
 The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.
 
@@ -88,11 +88,11 @@ These connections do not use the mixnet:
 
 ## Routing report
 
-[docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is the full report. `bun run report` plays the whole story three times through Nym and three times directly, and writes it. A GitHub machine ran it, so nobody's home address is involved.
+[docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is the full report. `bun run report` plays the whole story three times through Nym and three times directly, and writes it.
 
-- **Source IP:** the echo service saw a Nym exit instead of the machine's own address.
+- **Source IP:** through Nym, the echo service saw `62.129.141.244`. Directly, it saw `52.242.219.180`, the machine's own address.
 - **Bypass check:** Node reported every TCP and UDP socket. Until the direct run, the script allows only Nym's directory and gateways, and stops at any other host.
-- **Latency:** the report compares every flow with and without Nym. Over 167 requests, reading envelopes goes from 0.1 s to 0.7 s, and dropping one from 0.3 s to 1.5 s.
+- **Latency:** the report compares every flow with and without Nym. Over 176 requests, reading envelopes goes from 0.1 s to 0.7 s, and dropping one from 0.3 s to 1.9 s.
 
 `bun run report:browser` plays the same story in Chrome on the published page and records every host Chrome contacts: [result](docs/browser-check.json), [screenshot](docs/browser-check.png).
 
