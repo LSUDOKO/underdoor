@@ -1,5 +1,5 @@
 /**
- * Builds src/core/exits.json: Nym exits that carried real requests to every host Underdoor uses.
+ * Builds src/core/exits.json: Nym exits that carried real requests to both BSC servers, MegaFuel and the echo service.
  *
  *   bun run exits            test a random sample and write the ones that pass
  *
@@ -13,6 +13,7 @@ const HOSTS = [
   "https://bsc-testnet-rpc.publicnode.com",
   "https://bsc-testnet-dataseed.bnbchain.org",
   "https://bsc-megafuel-testnet.nodereal.io",
+  "https://api.ipify.org",
 ];
 const SAMPLE = 24;
 const ENOUGH = 8;
@@ -49,7 +50,7 @@ async function probe(exit: string) {
   }
   // Node keeps the tunnel's timers alive, so leave by hand.
   process.stdout.write(
-    `\nRESULT ${JSON.stringify({ setup, first: Math.max(...times.slice(0, 3)), later: Math.max(...times.slice(3)) })}\n`,
+    `\nRESULT ${JSON.stringify({ setup, first: Math.max(...times.slice(0, HOSTS.length)), later: Math.max(...times.slice(HOSTS.length)) })}\n`,
     () => process.exit(0),
   );
 }

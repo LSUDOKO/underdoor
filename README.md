@@ -71,16 +71,18 @@ These connections do not use the mixnet:
 | Loading the page                         | A browser has to fetch it first. A local copy avoids this | That you opened Underdoor             |
 | A project owner's wallet extension       | Extensions run outside the page. Reporters never use one  | That the owner, who is public, signed |
 
+The relay is a server, not a visitor. It talks to a BSC RPC server directly to check and post transactions. That server sees Cloudflare's address and the sealed bytes that become public anyway.
+
 ## Routing report
 
 `bun run report` plays the whole story on BSC testnet twice, through Nym and directly, and writes `docs/ROUTING-REPORT.md` with source addresses, every TCP socket opened, and latency for each flow. It fails if an app host was contacted directly.
 
-`bun run report:browser` opens the built page in Chrome over the real mixnet. In the [saved run](docs/browser-check.json) the echo service saw a Nym exit, and Chrome contacted two hosts only: Nym's directory and an entry gateway.
+`bun run report:browser` opens the built page in Chrome over the real mixnet. In the [saved run](docs/browser-check.json) the echo service saw a Nym exit. The script compares it with the real direct address and saves a stand-in, `203.0.113.7`, so the file does not reveal who ran it. Chrome contacted two hosts only: Nym's directory and an entry gateway.
 
 There is no clearnet fallback. Two things enforce that:
 
 - **In code:** when Nym fails, the request fails. [`test/flow.test.ts`](test/flow.test.ts) checks that nothing else is tried.
-- **In the browser:** the page policy allows only Nym's directory and WebSockets. The Routing view has a "Try to leak" button that sends plain requests to each app host and shows the browser refusing them. [`test/browser/app.test.ts`](test/browser/app.test.ts) checks this in Chrome.
+- **In the browser:** the page policy allows only Nym's directory and WebSockets on port 9001, which Nym gateways use. The Routing view has a "Try to leak" button that sends plain requests to each app host and shows the browser refusing them. [`test/browser/app.test.ts`](test/browser/app.test.ts) checks this in Chrome.
 
 ## Use of the BNB stack
 
