@@ -48,6 +48,12 @@ export class RpcError extends Error {
   }
 }
 
+/** A private key account, or a browser wallet. */
+export type Signer = {
+  address: Address;
+  signTypedData: (data: ReturnType<typeof openInboxTypedData>) => Promise<Hex>;
+};
+
 export type StoredEnvelope = { index: number; droppedAt: number; envelope: Hex };
 
 export function createClient(options: { route: Route; door: Door; rpc?: readonly string[] }) {
@@ -158,6 +164,17 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
       }
     },
 
+    /** One envelope by number, for checking a public proof. */
+    async envelope(index: number): Promise<StoredEnvelope | null> {
+      const data = encodeFunctionData({ abi: doorAbi, functionName: "envelopes", args: [BigInt(index), 1n] });
+      const [item] = decodeFunctionResult({
+        abi: doorAbi,
+        functionName: "envelopes",
+        data: await call("envelopes", primary, data),
+      });
+      return item ? { index, droppedAt: Number(item.droppedAt), envelope: item.data } : null;
+    },
+
     /** Where and when an envelope landed, read from the chain and not from the relay. Null if it did not. */
     async find(envelope: Hex): Promise<{ index: number; droppedAt: number } | null> {
       const data = encodeFunctionData({ abi: doorAbi, functionName: "find", args: [keccak256(envelope)] });
@@ -184,7 +201,12 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
       throw new Error("The relay accepted the envelope, but it is not on chain yet.");
     },
 
-    async openInbox(account: PrivateKeyAccount, inbox: Subject & { key: Hex; name: string }): Promise<void> {
+    /** `stampFor` computes the proof of work the relay asks for before it pays. */
+    async openInbox(
+      account: Signer,
+      inbox: Subject & { key: Hex; name: string },
+      stampFor: (id: Hex) => bigint | Promise<bigint>,
+    ): Promise<void> {
       const owner = account.address;
       const nonces = async () =>
         decodeFunctionResult({
@@ -205,6 +227,7 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
         name: inbox.name,
         owner,
         signature,
+        stamp: (await stampFor(keccak256(signature))).toString(),
       }).then(
         () => null,
         (error: unknown) => error,

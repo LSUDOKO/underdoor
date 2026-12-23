@@ -1,0 +1,255 @@
+import { useRef, useState } from "react";
+import { type Hex, isAddress } from "viem";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
+import type { Signer } from "../../core/client.ts";
+import { newCode, parseCode } from "../../core/code.ts";
+import { IDENTITY_REGISTRY, type Subject } from "../../core/door.ts";
+import { type Keys, keysFrom } from "../../core/envelope.ts";
+import { CodeCard, CodeForm, ProofButton, WriteBack } from "../parts.tsx";
+import {
+  explain,
+  type Letter,
+  lettersFor,
+  type Sealed,
+  type Session,
+  sealOnce,
+  send,
+  stampInWorker,
+  when,
+} from "../session.ts";
+import { browserWallet } from "../wallet.ts";
+
+type State =
+  | { kind: "closed" }
+  | { kind: "opened"; code: string; keys: Keys; name: string }
+  | {
+      kind: "reading";
+      keys: Keys;
+      letters: Letter[];
+      checking: boolean;
+      sent: { replyKey: Hex; body: string }[];
+    };
+
+export function InboxView({ session, onOpened }: { session: Session | null; onOpened: () => Promise<void> }) {
+  const [state, setState] = useState<State>({ kind: "closed" });
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [target, setTarget] = useState("");
+  const [name, setName] = useState("");
+  const sealed = useRef<Sealed | null>(null);
+
+  async function publish(signer: Signer, subject: Subject, label: string) {
+    if (!session) return;
+    const code = newCode();
+    const keys = await keysFrom(parseCode(code) ?? new Uint8Array());
+    setBusy("Publishing the inbox through Nym.");
+    await session.client.openInbox(signer, { ...subject, key: keys.publicKey, name: label }, (id) =>
+      stampInWorker(session.client.door, id),
+    );
+    setState({ kind: "opened", code, keys, name: label });
+    await onOpened();
+  }
+
+  const run = (work: () => Promise<void>) => {
+    setError("");
+    work()
+      .catch((cause: unknown) => setError(explain(cause)))
+      .finally(() => setBusy(""));
+  };
+
+  const practise = () =>
+    run(async () => {
+      if (!session) return;
+      setBusy("Registering a free ERC-8004 identity. BNB Chain's MegaFuel pays the gas.");
+      const account = privateKeyToAccount(generatePrivateKey());
+      const label = "Practice project";
+      const card = `data:application/json,${encodeURIComponent(JSON.stringify({ name: label }))}`;
+      const agentId = await session.client.registerIdentity(account, card);
+      await publish(account, { target: IDENTITY_REGISTRY, agentId }, label);
+    });
+
+  const openForContract = () =>
+    run(async () => {
+      if (!isAddress(target)) throw new Error("That is not a contract address.");
+      setBusy("Waiting for your wallet. It only signs a message.");
+      await publish(await browserWallet(), { target, agentId: 0n }, name.trim());
+    });
+
+  async function read(keys: Keys) {
+    if (!session) throw new Error("Nym is still connecting. Try again in a moment.");
+    const sent = state.kind === "reading" ? state.sent : [];
+    if (state.kind === "reading") setState({ ...state, checking: true });
+    try {
+      setState({
+        kind: "reading",
+        keys,
+        letters: await lettersFor(session.client, keys),
+        checking: false,
+        sent,
+      });
+    } catch (cause) {
+      if (state.kind === "reading") setState({ ...state, checking: false });
+      throw cause;
+    }
+  }
+
+  if (state.kind === "opened") {
+    return (
+      <div className="sheet">
+        <h2>{state.name} has an inbox.</h2>
+        <CodeCard code={state.code} label="Your inbox code">
+          Store it like a private key. Whoever has it can read every report, and it cannot be recovered.
+        </CodeCard>
+        <div className="row">
+          <a className="button" href="#report">
+            Send it a test report
+          </a>
+          <button type="button" className="plain" onClick={() => run(() => read(state.keys))}>
+            Read the inbox
+          </button>
+        </div>
+        {error && (
+          <p className="problem" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (state.kind === "reading") {
+    const reports = state.letters.flatMap((letter) =>
+      letter.message.kind === "report" ? [{ ...letter, message: letter.message }] : [],
+    );
+    return (
+      <div className="stack">
+        <div className="row">
+          <h2>{reports.length === 1 ? "1 report" : `${reports.length} reports`}</h2>
+          <button
+            type="button"
+            className="plain"
+            onClick={() => run(() => read(state.keys))}
+            disabled={state.checking}
+          >
+            {state.checking ? "Looking" : "Look again"}
+          </button>
+        </div>
+        {!reports.length && <p>Nothing has come under the door yet.</p>}
+        {error && (
+          <p className="problem" role="alert">
+            {error}
+          </p>
+        )}
+        {reports.map(({ index, droppedAt, opening, message }) => (
+          <article className="sheet" key={index}>
+            <p className="hint">
+              <strong data-severity={message.severity}>{message.severity}</strong> {when(droppedAt)}, envelope{" "}
+              {index}
+            </p>
+            <h3>{message.title}</h3>
+            <p className="report-body">{message.body}</p>
+            <ol className="letters">
+              {state.letters.map(
+                (letter) =>
+                  letter.message.kind === "followup" &&
+                  letter.message.replyKey === message.replyKey && (
+                    <li key={letter.index}>
+                      <time>{when(letter.droppedAt)}</time>
+                      <p>{letter.message.body}</p>
+                    </li>
+                  ),
+              )}
+              {state.sent
+                .filter((note) => note.replyKey === message.replyKey)
+                .map((note) => (
+                  <li key={note.body} className="mine">
+                    <time>You, just now</time>
+                    <p>{note.body}</p>
+                  </li>
+                ))}
+            </ol>
+            {session && (
+              <WriteBack
+                label="Answer the reporter"
+                onSend={async (body, onStep) => {
+                  const reply = { kind: "reply", inboxKey: state.keys.publicKey, body } as const;
+                  sealed.current = await sealOnce(sealed.current, message.replyKey, reply);
+                  await send(session.client, sealed.current, onStep);
+                  sealed.current = null;
+                  setState({ ...state, sent: [...state.sent, { replyKey: message.replyKey, body }] });
+                }}
+              />
+            )}
+            <ProofButton landed={{ index, droppedAt }} opening={opening} />
+          </article>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="columns">
+      <div className="sheet">
+        <h2>Try it with a practice project</h2>
+        <p>
+          This registers a new ERC-8004 identity on BSC testnet and opens an inbox for it. You need no wallet
+          and no test BNB.
+        </p>
+        <button type="button" onClick={practise} disabled={!session || !!busy}>
+          Open a practice inbox
+        </button>
+      </div>
+      <form
+        className="sheet"
+        onSubmit={(event) => {
+          event.preventDefault();
+          openForContract();
+        }}
+      >
+        <h2>Open one for your contract</h2>
+        <label>
+          Contract address on BSC testnet
+          <input
+            className="code"
+            value={target}
+            onChange={(event) => setTarget(event.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Project name
+          <input value={name} onChange={(event) => setName(event.target.value)} maxLength={40} required />
+        </label>
+        <p className="hint">
+          Sign as the contract's owner or default admin. Underdoor pays the gas. Your wallet extension uses
+          its own connection, outside Nym.
+        </p>
+        <button type="submit" disabled={!session || !!busy}>
+          Sign and open the inbox
+        </button>
+      </form>
+      <div className="sheet">
+        <h2>Read your reports</h2>
+        <CodeForm
+          label="Inbox code"
+          action="Read the inbox"
+          onCode={async (text) => {
+            const code = parseCode(text);
+            if (!code) throw new Error("That is not an inbox code. It has 32 letters and digits.");
+            await read(await keysFrom(code));
+          }}
+        />
+      </div>
+      {busy && (
+        <p className="hint" role="status">
+          {busy} This can take half a minute.
+        </p>
+      )}
+      {error && (
+        <p className="problem" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

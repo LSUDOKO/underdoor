@@ -16,7 +16,7 @@ import {
 import { findStamp, isStamped } from "../src/core/stamp.ts";
 
 const secret = (n: number) => new Uint8Array(32).fill(n);
-const reply = (body: string): Message => ({ kind: "reply", body });
+const reply = (body: string): Message => ({ kind: "reply", inboxKey: `0x${"11".repeat(32)}`, body });
 
 describe("envelope", () => {
   test("only the recipient can open it", async () => {

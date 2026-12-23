@@ -8,6 +8,7 @@ import {
   type Hex,
   http,
   keccak256,
+  zeroHash,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
@@ -61,6 +62,8 @@ function client(
   return createClient({ route, door, rpc });
 }
 
+const stampFor = (id: Hex) => findStamp(door, id);
+
 async function drop(c: Client, envelope: Hex) {
   return c.drop(envelope, findStamp(door, keccak256(envelope)));
 }
@@ -96,7 +99,7 @@ test("a report reaches the project, and the answer reaches the reporter", async 
   const reporterKeys = await keysFrom(new Uint8Array(20).fill(2));
   const c = client();
 
-  await c.openInbox(owner, { target: vault, agentId: 0n, key: inboxKeys.publicKey, name: "Vault" });
+  await c.openInbox(owner, { target: vault, agentId: 0n, key: inboxKeys.publicKey, name: "Vault" }, stampFor);
   const [inbox] = await c.directory();
   expect(inbox).toMatchObject({ target: vault, name: "Vault", owner: owner.address });
 
@@ -117,11 +120,15 @@ test("a report reaches the project, and the answer reaches the reporter", async 
   const received = await open(inboxKeys, stored?.envelope ?? "0x");
   expect(received?.message).toEqual(report);
 
-  const answer = await seal(reporterKeys.publicKey, { kind: "reply", body: "Fixed in v2. Thank you." });
+  const answer = await seal(reporterKeys.publicKey, {
+    kind: "reply",
+    inboxKey: zeroHash,
+    body: "Fixed in v2. Thank you.",
+  });
   await drop(c, answer.envelope);
   const opened = await Promise.all((await readAll(c)).map((e) => open(reporterKeys, e.envelope)));
   expect(opened.filter(Boolean).map((o) => o?.message)).toEqual([
-    { kind: "reply", body: "Fixed in v2. Thank you." },
+    { kind: "reply", inboxKey: zeroHash, body: "Fixed in v2. Thank you." },
   ]);
 
   expect(openCommitment(commitmentOf(stored?.envelope ?? "0x"), sent.opening)?.message).toEqual(report);
@@ -131,7 +138,7 @@ test("more envelopes than fit in one page all come back", async () => {
   const c = client();
   const keys = await keysFrom(new Uint8Array(32).fill(3));
   for (let i = 0; i < 9; i++)
-    await drop(c, (await seal(keys.publicKey, { kind: "reply", body: `${i}` })).envelope);
+    await drop(c, (await seal(keys.publicKey, { kind: "reply", inboxKey: zeroHash, body: `${i}` })).envelope);
   const mine = await Promise.all((await readAll(c)).map((e) => open(keys, e.envelope)));
   expect(mine.filter(Boolean).map((o) => o?.message.body)).toEqual([..."012345678"]);
 });
@@ -149,7 +156,7 @@ test("a repeat after a lost answer still counts as sent once", async () => {
     },
   });
   const before = (await readAll(flaky)).length;
-  const { envelope } = await seal(keys.publicKey, { kind: "reply", body: "once" });
+  const { envelope } = await seal(keys.publicKey, { kind: "reply", inboxKey: zeroHash, body: "once" });
   await drop(flaky, envelope);
   expect(lost).toBe(true);
   expect((await readAll(flaky)).length).toBe(before + 1);
@@ -170,9 +177,9 @@ test("a stranger cannot open an inbox for the project", async () => {
   const thief = privateKeyToAccount(generatePrivateKey());
   const vault = await deploy("Underdoor.t.sol/OwnedProject", [owner.address]);
   const key = (await keysFrom(new Uint8Array(32).fill(9))).publicKey;
-  await expect(client().openInbox(thief, { target: vault, agentId: 0n, key, name: "Vault" })).rejects.toThrow(
-    "does not control",
-  );
+  await expect(
+    client().openInbox(thief, { target: vault, agentId: 0n, key, name: "Vault" }, stampFor),
+  ).rejects.toThrow("does not control");
 });
 
 test("the relay refuses bad input without spending gas", async () => {
@@ -182,6 +189,7 @@ test("the relay refuses bad input without spending gas", async () => {
   const before = await reader.getBalance({ address: relayAddress });
   const { envelope } = await seal((await keysFrom(new Uint8Array(32).fill(5))).publicKey, {
     kind: "reply",
+    inboxKey: zeroHash,
     body: "",
   });
   let bad = 0n;
@@ -190,6 +198,17 @@ test("the relay refuses bad input without spending gas", async () => {
   expect((await post("/drop", JSON.stringify({ envelope: "0x00", stamp: "0" }))).status).toBe(400);
   expect((await post("/drop", JSON.stringify({ envelope, stamp: `${bad}` }))).status).toBe(400);
   expect((await post("/drop", "x".repeat(20_000))).status).toBe(413);
+  const inbox = {
+    target: door.address,
+    agentId: "0",
+    key: zeroHash,
+    name: "x",
+    owner: owner.address,
+    signature: envelope,
+  };
+  expect(await (await post("/inbox", JSON.stringify({ ...inbox, stamp: `${bad}` }))).json()).toEqual({
+    error: "The stamp is not valid.",
+  });
   expect((await post("/other", "{}")).status).toBe(404);
   expect(await reader.getBalance({ address: relayAddress })).toBe(before);
 });

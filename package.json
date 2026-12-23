@@ -13,7 +13,13 @@
     "check": "biome check . && tsc --noEmit",
     "test": "bun test",
     "test:contracts": "forge test",
-    "fix": "biome check --write ."
+    "fix": "biome check --write .",
+    "exits": "node --experimental-strip-types --no-warnings scripts/exits.ts",
+    "build": "bun scripts/build.ts",
+    "deploy:contract": "doppler run --project underdoor --config dev -- bun scripts/deploy.ts",
+    "deploy:relay": "wrangler deploy --config wrangler.relay.jsonc",
+    "deploy:web": "bun run build && wrangler deploy --config wrangler.web.jsonc",
+    "report": "node --experimental-strip-types --no-warnings scripts/report.ts"
   },
   "dependencies": {
     "@hpke/chacha20poly1305": "^1.8.1",
@@ -30,6 +36,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.12",
+    "@fontsource-variable/overpass": "^5.3.1",
     "@types/bun": "^1.5.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

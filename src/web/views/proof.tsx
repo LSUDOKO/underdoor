@@ -1,0 +1,91 @@
+import { useState } from "react";
+import * as v from "valibot";
+import { type Hex, isHex } from "viem";
+import { DOOR } from "../../core/config.ts";
+import { commitmentOf, type Opened, openCommitment } from "../../core/envelope.ts";
+import { explain, type Landed, type Session, when } from "../session.ts";
+
+const ProofFile = v.object({
+  door: v.literal(DOOR.address, "This proof belongs to a different Underdoor contract."),
+  chainId: v.literal(DOOR.chainId, "This proof belongs to a different chain."),
+  index: v.pipe(v.number(), v.integer(), v.minValue(0)),
+  opening: v.custom<Hex>((x) => isHex(x), "This is not an Underdoor proof file."),
+});
+
+type State =
+  | { kind: "empty" }
+  | { kind: "checking" }
+  | { kind: "wrong"; reason: string }
+  | ({ kind: "right" } & Landed & Opened);
+
+export function ProofView({ session }: { session: Session | null }) {
+  const [state, setState] = useState<State>({ kind: "empty" });
+
+  async function check(file: File) {
+    if (!session) return;
+    setState({ kind: "checking" });
+    try {
+      const { index, opening } = v.parse(ProofFile, JSON.parse(await file.text()));
+      const stored = await session.client.envelope(index);
+      if (!stored) throw new Error(`There is no envelope ${index} on chain.`);
+      const opened = openCommitment(commitmentOf(stored.envelope), opening);
+      if (!opened) throw new Error(`This text is not what envelope ${index} holds. The proof is false.`);
+      setState({ kind: "right", index, droppedAt: stored.droppedAt, ...opened });
+    } catch (error) {
+      setState({
+        kind: "wrong",
+        reason: error instanceof SyntaxError ? "This is not a proof file." : explain(error),
+      });
+    }
+  }
+
+  return (
+    <div className="sheet">
+      <label>
+        Proof file
+        <input
+          type="file"
+          accept="application/json"
+          disabled={!session}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void check(file);
+          }}
+        />
+      </label>
+      {state.kind === "empty" && (
+        <p className="hint">
+          The file stays on this device. The page asks BNB Chain for the envelope and checks that the text
+          matches it.
+        </p>
+      )}
+      {state.kind === "checking" && (
+        <p className="hint" role="status">
+          Reading the envelope from BNB Chain.
+        </p>
+      )}
+      {state.kind === "wrong" && (
+        <p className="problem" role="alert">
+          {state.reason}
+        </p>
+      )}
+      {state.kind === "right" && (
+        <div role="status">
+          <h2>
+            Genuine. Envelope {state.index} was on BNB Chain on {when(state.droppedAt)}.
+          </h2>
+          {state.message.kind === "report" && (
+            <>
+              <h3>{state.message.title}</h3>
+              <p className="hint">
+                {state.message.severity}, about <code>{state.message.target}</code>
+              </p>
+            </>
+          )}
+          <p className="report-body">{state.message.body}</p>
+          <p className="hint">This shows the text existed by that time. It does not show who wrote it.</p>
+        </div>
+      )}
+    </div>
+  );
+}

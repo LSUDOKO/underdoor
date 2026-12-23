@@ -1,0 +1,149 @@
+import { type ReactNode, useState } from "react";
+import type { Hex } from "viem";
+import { DOOR } from "../core/config.ts";
+import type { Landed, Step } from "./session.ts";
+
+export function SendState({ step }: { step: Step }) {
+  return (
+    <p className="hint" role="status">
+      {step === "stamping"
+        ? "Computing a stamp. It keeps spam out without asking for money or a name."
+        : "Sending through Nym, then checking BNB Chain. This can take half a minute."}
+    </p>
+  );
+}
+
+export function CodeCard({ code, label, children }: { code: string; label: string; children: ReactNode }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="code-card">
+      <h3>{label}</h3>
+      <output>{code}</output>
+      <button
+        type="button"
+        className="plain"
+        onClick={() =>
+          void navigator.clipboard.writeText(code).then(
+            () => setCopied(true),
+            () => setCopied(false),
+          )
+        }
+      >
+        {copied ? "Copied" : "Copy code"}
+      </button>
+      <p>{children}</p>
+    </div>
+  );
+}
+
+export function ProofButton({ landed, opening }: { landed: Landed; opening: Hex }) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        const file = JSON.stringify(
+          { door: DOOR.address, chainId: DOOR.chainId, index: landed.index, opening },
+          null,
+          2,
+        );
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([file], { type: "application/json" }));
+        link.download = `underdoor-proof-${landed.index}.json`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      }}
+    >
+      Save proof file
+    </button>
+  );
+}
+
+/** Asks for a return code or an inbox code. Nothing is stored in the browser. */
+export function CodeForm({
+  label,
+  action,
+  onCode,
+}: {
+  label: string;
+  action: string;
+  onCode: (code: string) => Promise<void>;
+}) {
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        setError("");
+        onCode(text).catch((cause: Error) => setError(cause.message));
+      }}
+    >
+      <label>
+        {label}
+        <input
+          className="code"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+          required
+        />
+      </label>
+      {error && (
+        <p className="problem" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit">{action}</button>
+    </form>
+  );
+}
+
+export function WriteBack({
+  label,
+  onSend,
+}: {
+  label: string;
+  onSend: (body: string, onStep: (step: Step) => void) => Promise<void>;
+}) {
+  const [body, setBody] = useState("");
+  const [step, setStep] = useState<Step | null>(null);
+  const [error, setError] = useState("");
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setError("");
+        setStep("stamping");
+        try {
+          await onSend(body.trim(), setStep);
+          setBody("");
+        } catch (cause) {
+          setError(cause instanceof Error ? cause.message : "It was not sent.");
+        }
+        setStep(null);
+      }}
+    >
+      <label>
+        {label}
+        <textarea
+          rows={4}
+          value={body}
+          onChange={(event) => setBody(event.target.value)}
+          disabled={!!step}
+          required
+        />
+      </label>
+      {error && (
+        <p className="problem" role="alert">
+          {error}
+        </p>
+      )}
+      <button type="submit" disabled={!!step || !body.trim()}>
+        Send
+      </button>
+      {step && <SendState step={step} />}
+    </form>
+  );
+}

@@ -19,8 +19,15 @@ contract RoleProject is AccessControl {
 }
 
 contract Agents is ERC721("AgentIdentity", "AGENT") {
+    uint256 private last;
+
     function mint(address to, uint256 id) external {
         _mint(to, id);
+    }
+
+    function register(string calldata) external returns (uint256 id) {
+        id = ++last;
+        _mint(msg.sender, id);
     }
 }
 

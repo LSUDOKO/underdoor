@@ -1,0 +1,150 @@
+import { useState } from "react";
+import { RELAY } from "../../core/config.ts";
+import { ECHO, FLOWS, type Flow, RPC_HOSTS, SPONSOR, type Trace } from "../../core/route.ts";
+import { explain, type Session } from "../session.ts";
+
+const CLEARNET = [
+  {
+    what: "Loading this page",
+    host: "The web host",
+    why: "The browser must fetch the page before Nym can start. Run a local copy to avoid it.",
+  },
+  {
+    what: "Nym's network directory",
+    host: "validator.nymtech.net",
+    why: "The tunnel needs a map of the mixnet before it can use it.",
+  },
+  {
+    what: "Entry gateway",
+    host: "A Nym node, over a WebSocket",
+    why: "It carries the encrypted packets. It sees your IP address but not where the packets go.",
+  },
+  {
+    what: "Wallet extension, only when a project signs with one",
+    host: "Chosen by the wallet",
+    why: "Extensions run outside the page. Reporters never use one.",
+  },
+];
+
+const HOSTS: Record<(typeof FLOWS)[Flow]["to"], string> = {
+  rpc: RPC_HOSTS.map((url) => new URL(url).host).join(", "),
+  relay: new URL(RELAY).host,
+  sponsor: new URL(SPONSOR).host,
+  echo: new URL(ECHO).host,
+};
+
+const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
+
+type Attempt = { host: string; result: "blocked" | "leaked" };
+
+/** Tries plain fetch on purpose. The page policy has to refuse, and the browser has to say that is why. */
+async function tryToLeak(): Promise<Attempt[]> {
+  const blocked = new Set<string>();
+  const onViolation = (event: SecurityPolicyViolationEvent) => {
+    if (URL.canParse(event.blockedURI)) blocked.add(new URL(event.blockedURI).host);
+  };
+  addEventListener("securitypolicyviolation", onViolation);
+  const urls = [...RPC_HOSTS, RELAY, SPONSOR, ECHO];
+  await Promise.allSettled(urls.map((url) => fetch(url, { mode: "no-cors" })));
+  await new Promise((done) => setTimeout(done, 100));
+  removeEventListener("securitypolicyviolation", onViolation);
+  return urls.map((url) => {
+    const { host } = new URL(url);
+    return { host, result: blocked.has(host) ? "blocked" : "leaked" };
+  });
+}
+
+export function RoutingView({ session, traces }: { session: Session | null; traces: Trace[] }) {
+  const [ip, setIp] = useState("");
+  const [attempts, setAttempts] = useState<Attempt[]>([]);
+
+  async function askEcho() {
+    if (!session) return;
+    setIp("Asking through Nym.");
+    try {
+      const response = await session.route.request("echo", ECHO);
+      setIp(`api.ipify.org saw ${await response.text()}. Compare it with your own address.`);
+    } catch (error) {
+      setIp(explain(error));
+    }
+  }
+
+  return (
+    <div className="stack">
+      <div className="columns">
+        <div className="sheet">
+          <h2>Which address do servers see?</h2>
+          <button type="button" onClick={() => void askEcho()} disabled={!session}>
+            Ask an echo service
+          </button>
+          {ip && <p role="status">{ip}</p>}
+        </div>
+        <div className="sheet">
+          <h2>Can this page go around Nym?</h2>
+          <button type="button" onClick={() => void tryToLeak().then(setAttempts)}>
+            Try to leak
+          </button>
+          {attempts.length > 0 && (
+            <ul className="attempts" role="status">
+              {attempts.map(({ host, result }) => (
+                <li key={host} data-result={result}>
+                  {host}: {result === "blocked" ? "blocked by the page policy" : "LEAKED"}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+      <div className="sheet table">
+        <h2>Through the mixnet</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Request</th>
+              <th>Allowed hosts</th>
+              <th>Sent</th>
+              <th>Failed</th>
+              <th>Median time</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(FLOWS).map(([flow, { label, to }]) => {
+              const mine = traces.filter((trace) => trace.flow === flow);
+              const time = median(mine.filter((trace) => trace.outcome === "ok").map((trace) => trace.ms));
+              return (
+                <tr key={flow}>
+                  <td>{label}</td>
+                  <td>{HOSTS[to]}</td>
+                  <td>{mine.length}</td>
+                  <td>{mine.filter((trace) => trace.outcome === "failed").length}</td>
+                  <td>{time === undefined ? "Not used yet" : `${(time / 1000).toFixed(1)} s`}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <div className="sheet table">
+        <h2>Not through the mixnet</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Connection</th>
+              <th>Host</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CLEARNET.map(({ what, host, why }) => (
+              <tr key={what}>
+                <td>{what}</td>
+                <td>{host}</td>
+                <td>{why}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
