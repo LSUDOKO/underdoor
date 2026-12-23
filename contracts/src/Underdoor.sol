@@ -20,6 +20,16 @@ contract Underdoor is EIP712 {
         string name;
     }
 
+    /// @dev What the owner signs, together with their nonce.
+    struct Opening {
+        address target;
+        uint256 agentId;
+        bytes32 key;
+        string name;
+        address owner;
+        uint256 deadline;
+    }
+
     struct Envelope {
         uint64 droppedAt;
         bytes data;
@@ -33,11 +43,12 @@ contract Underdoor is EIP712 {
     uint256 public constant ENVELOPE_SIZE = 4096;
     uint256 public constant MAX_NAME = 64;
     uint256 private constant PROBE_GAS = 100_000;
-    bytes32 private constant OPEN_TYPEHASH =
-        keccak256("OpenInbox(address target,uint256 agentId,bytes32 key,string name,address owner,uint256 nonce)");
+    bytes32 private constant OPEN_TYPEHASH = keccak256(
+        "OpenInbox(address target,uint256 agentId,bytes32 key,string name,address owner,uint256 nonce,uint256 deadline)"
+    );
 
     address public immutable IDENTITY_REGISTRY;
-    /// @notice Leading zero bits a stamp hash needs. The stamp is the only spam cost, so the reporter needs no funds.
+    /// @notice Leading zero bits a stamp hash needs. The stamp is the only spam cost, so nobody needs funds.
     uint256 public immutable STAMP_BITS;
 
     mapping(address owner => uint256) public nonces;
@@ -52,10 +63,10 @@ contract Underdoor is EIP712 {
     error NotOwner();
     error BadSignature();
     error BadName();
+    error Expired();
     error BadSize();
     error BadStamp();
     error AlreadyDropped(uint256 index);
-    error NotDropped();
     error StoreFailed();
 
     constructor(address identityRegistry, uint256 stampBits) EIP712("Underdoor", "1") {
@@ -63,26 +74,45 @@ contract Underdoor is EIP712 {
         STAMP_BITS = stampBits;
     }
 
-    /// @notice Publish the key reports about `target` are sealed to. The newest entry for a target replaces older ones,
+    /// @notice Publish the key reports about a target are sealed to. The newest entry for a target replaces older ones,
     /// and a zero key closes the inbox. The owner signs, anyone may submit, so the project needs no gas.
-    function openInbox(
-        address target,
-        uint256 agentId,
-        bytes32 key,
-        string calldata name,
-        address owner,
-        bytes calldata signature
-    ) external returns (uint256 index) {
-        if (bytes(name).length == 0 || bytes(name).length > MAX_NAME) revert BadName();
-        bytes32 digest = _hashTypedDataV4(
-            keccak256(abi.encode(OPEN_TYPEHASH, target, agentId, key, keccak256(bytes(name)), owner, nonces[owner]++))
-        );
-        if (!SignatureChecker.isValidSignatureNow(owner, digest, signature)) revert BadSignature();
-        if (!controls(owner, target, agentId)) revert NotOwner();
+    /// The deadline keeps a signature that was held back from restoring an old key later.
+    function openInbox(Opening calldata opening, uint256 stamp, bytes calldata signature)
+        external
+        returns (uint256 index)
+    {
+        uint256 length = bytes(opening.name).length;
+        if (length == 0 || length > MAX_NAME) revert BadName();
+        if (block.timestamp > opening.deadline) revert Expired();
+        bytes32 digest = openingDigest(opening);
+        if (!isStamped(digest, stamp)) revert BadStamp();
+        ++nonces[opening.owner];
+        if (!SignatureChecker.isValidSignatureNow(opening.owner, digest, signature)) revert BadSignature();
+        if (!controls(opening.owner, opening.target, opening.agentId)) revert NotOwner();
 
         index = _inboxes.length;
-        _inboxes.push(Inbox(target, uint64(block.timestamp), agentId, key, owner, name));
-        emit InboxOpened(index, target, agentId, key);
+        _inboxes.push(
+            Inbox(opening.target, uint64(block.timestamp), opening.agentId, opening.key, opening.owner, opening.name)
+        );
+        emit InboxOpened(index, opening.target, opening.agentId, opening.key);
+    }
+
+    /// @notice The EIP-712 hash the owner signs and the stamp covers. It includes the nonce, so both work once.
+    function openingDigest(Opening calldata opening) public view returns (bytes32) {
+        return _hashTypedDataV4(
+            keccak256(
+                abi.encode(
+                    OPEN_TYPEHASH,
+                    opening.target,
+                    opening.agentId,
+                    opening.key,
+                    keccak256(bytes(opening.name)),
+                    opening.owner,
+                    nonces[opening.owner],
+                    opening.deadline
+                )
+            )
+        );
     }
 
     /// @notice Drop a sealed envelope. Reports, replies and follow-ups all use this one function.
@@ -140,7 +170,7 @@ contract Underdoor is EIP712 {
     }
 
     /// @notice Up to `count` envelopes starting at `from`.
-    function envelopes(uint256 from, uint256 count) external view returns (Envelope[] memory list) {
+    function envelopes(uint256 from, uint256 count) public view returns (Envelope[] memory list) {
         list = new Envelope[](_span(from, count, _slots.length));
         for (uint256 i; i < list.length; ++i) {
             Slot memory slot = _slots[from + i];
@@ -153,15 +183,10 @@ contract Underdoor is EIP712 {
         }
     }
 
-    /// @notice When an envelope was dropped. A reporter uses this to show what they knew and by when.
-    function find(bytes32 id) external view returns (uint256 index, uint64 droppedAt) {
-        if (_indexPlusOne[id] == 0) revert NotDropped();
-        index = _indexPlusOne[id] - 1;
-        droppedAt = _slots[index].droppedAt;
-    }
-
-    function domainSeparator() external view returns (bytes32) {
-        return _domainSeparatorV4();
+    /// @notice Hash of what `envelopes` returns. A client reads a page from one server and checks it against another
+    /// without downloading it twice.
+    function envelopesHash(uint256 from, uint256 count) external view returns (bytes32) {
+        return keccak256(abi.encode(envelopes(from, count)));
     }
 
     function _span(uint256 from, uint256 count, uint256 length) private pure returns (uint256) {

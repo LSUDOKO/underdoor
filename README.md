@@ -43,25 +43,24 @@ sequenceDiagram
 
 1. **Only the real project can open an inbox.** The contract checks that the signer is its `owner()`, holds its default admin role, or owns its ERC-8004 agent. Safe wallets work through ERC-1271. Without this check, a scammer could collect other teams' bugs.
 2. **All envelopes look the same.** Reports, answers and follow-ups are each 4096 bytes and name no recipient. A watcher sees that one more envelope exists.
-3. **Readers download everything.** The page fetches all inboxes and all envelopes and tries its key on each. No server learns which one matters.
-4. **A lying server gets caught.** The page reads inbox keys from two RPC operators and stops if they differ, because a swapped key would let someone else read the report.
-5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check what was reported and when.
+3. **Readers download everything.** The page fetches all inboxes and all envelopes and tries its key on each. Someone sending a report downloads the same list, so a server cannot tell senders from readers.
+4. **A lying server gets caught.** The page reads from two RPC operators and stops if they differ. A swapped key would let someone else read the report, and a hidden envelope would hide an answer.
+5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
 
 ## Network-flow coverage
 
 [`src/core/route.ts`](src/core/route.ts) is the only module that makes requests. Every request names a flow, and each flow lists the hosts it may reach.
 
-| Flow                          | Goes to               | Route |
-| ----------------------------- | --------------------- | ----- |
-| Read project inboxes          | Two BSC RPC operators | Nym   |
-| Read envelopes                | BSC RPC               | Nym   |
-| Confirm an envelope landed    | BSC RPC               | Nym   |
-| Check the signer's nonce      | BSC RPC               | Nym   |
-| Wait for a transaction        | BSC RPC               | Nym   |
-| Drop an envelope              | Our relay             | Nym   |
-| Open an inbox                 | Our relay             | Nym   |
-| Register an ERC-8004 identity | MegaFuel              | Nym   |
-| Ask which IP servers see      | api.ipify.org         | Nym   |
+| Flow                                      | Goes to               | Route |
+| ----------------------------------------- | --------------------- | ----- |
+| Read project inboxes                      | Two BSC RPC operators | Nym   |
+| Read envelopes, and confirm one landed    | Two BSC RPC operators | Nym   |
+| Read the signing nonce of a project owner | BSC RPC               | Nym   |
+| Wait for a transaction                    | BSC RPC               | Nym   |
+| Drop an envelope                          | Our relay             | Nym   |
+| Open an inbox                             | Our relay             | Nym   |
+| Register an ERC-8004 identity             | MegaFuel              | Nym   |
+| Ask which IP servers see                  | api.ipify.org         | Nym   |
 
 These connections do not use the mixnet:
 
@@ -97,7 +96,9 @@ There is no clearnet fallback. Two things enforce that:
 - The relay can refuse to post an envelope. `drop` is open to everyone, so you can post through another account, and the page checks the chain instead of trusting the relay.
 - Underdoor cannot hide what you write. Leave out details only you would know.
 - Envelopes stay on chain for good. Their X25519 encryption is not safe against a future quantum computer.
-- Reading downloads every envelope since your last visit. That is fine for thousands, not for millions.
+- Each visit downloads every envelope ever sent. That suits thousands, not millions.
+- Reports sent in one page session leave through the same Nym exit, so the relay could link them. Reload between reports.
+- A proof shows the text and the date. It does not show who wrote it, or that the project could open it.
 - The stamp slows spam down. It does not stop someone with a lot of hardware.
 - A contract with no owner or admin cannot open an inbox.
 - A bounty paid to a public address can be traced like any other payment.

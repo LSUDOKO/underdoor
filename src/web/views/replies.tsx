@@ -62,13 +62,11 @@ export function RepliesView({ session }: { session: Session | null }) {
   const replies = state.letters.flatMap((letter) =>
     letter.message.kind === "reply" ? [{ ...letter, message: letter.message }] : [],
   );
-  const inboxKey = replies.at(-1)?.message.inboxKey;
+  const inboxKey = replies.at(-1)?.returnKey;
   return (
     <div className="sheet">
       <h2>{replies.length ? "The project wrote back." : "No reply yet."}</h2>
-      {!replies.length && (
-        <p>Keep your code and look again later. Replies stay on BNB Chain, so you cannot miss one.</p>
-      )}
+      {!replies.length && <p>Keep your code and look again later. Replies stay on BNB Chain.</p>}
       <ol className="letters">
         {replies.map((letter) => (
           <li key={letter.index}>
@@ -95,8 +93,8 @@ export function RepliesView({ session }: { session: Session | null }) {
         <WriteBack
           label="Write back"
           onSend={async (body, onStep) => {
-            const message = { kind: "followup", replyKey: state.keys.publicKey, body } as const;
-            sealed.current = await sealOnce(sealed.current, inboxKey, message);
+            const message = { kind: "followup", body } as const;
+            sealed.current = await sealOnce(sealed.current, inboxKey, message, state.keys.publicKey);
             await send(session.client, sealed.current, onStep);
             sealed.current = null;
             setState({ ...state, sent: [...state.sent, body] });
