@@ -25,6 +25,8 @@ let server: ReturnType<typeof Bun.serve>;
 let browser: Browser;
 let page: Page;
 const outside: string[] = [];
+/** Requests to the web host itself. After the page has loaded there must be none, or it could tell who is sending. */
+const toWebHost: string[] = [];
 
 const artifact = async (path: string): Promise<{ abi: Abi; bytecode: Hex; deployed: Hex }> => {
   const json = await Bun.file(`contracts/out/${path}.json`).json();
@@ -78,6 +80,8 @@ beforeAll(async () => {
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.setDefaultTimeout(15_000);
   page.on("request", (request) => {
+    const { origin, pathname } = new URL(request.url());
+    if (origin === server.url.origin && pathname !== "/proxy") toWebHost.push(pathname);
     if (!request.url().startsWith(server.url.href) && !/^(blob|data):/.test(request.url()))
       outside.push(request.url());
   });
@@ -101,6 +105,7 @@ const view = () => page.locator("section:not([hidden])");
 
 test("a report goes from a stranger to the project and back", async () => {
   await page.getByText("Connected through Nym").waitFor();
+  const loaded = toWebHost.length;
   await tab("Project inbox");
   await shot("inbox");
   await button("Open a practice inbox").click();
@@ -156,6 +161,7 @@ test("a report goes from a stranger to the project and back", async () => {
     buffer: Buffer.from(JSON.stringify(forged)),
   });
   await page.getByText("The proof is false.").waitFor();
+  expect(toWebHost.slice(loaded)).toEqual([]);
 }, 60_000);
 
 test("the page policy blocks every direct request", async () => {

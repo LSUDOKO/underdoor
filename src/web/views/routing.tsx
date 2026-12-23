@@ -20,6 +20,11 @@ const CLEARNET = [
     why: "It carries the encrypted packets. It sees your IP address but not where the packets go.",
   },
   {
+    what: "Our relay posting to BNB Chain",
+    host: "bsc-testnet-rpc.publicnode.com",
+    why: "The relay is a server. BNB Chain sees Cloudflare's address there, not yours.",
+  },
+  {
     what: "Wallet extension, only when a project signs with one",
     host: "Chosen by the wallet",
     why: "Extensions run outside the page. Reporters never use one.",

@@ -116,7 +116,11 @@ const direct = party(fetch);
 const directIp = await story(direct.client, direct.route);
 if (mixedIp === directIp) throw new Error("The echo service saw the same address with and without Nym.");
 
-const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
+const median = (values: number[]) => {
+  const sorted = values.toSorted((a, b) => a - b);
+  const middle = sorted.slice(Math.ceil(sorted.length / 2) - 1, Math.floor(sorted.length / 2) + 1);
+  return Math.round(middle.reduce((sum, value) => sum + value, 0) / middle.length);
+};
 const timing = (traces: Trace[], flow: Flow) => {
   const ok = traces.filter((trace) => trace.flow === flow && trace.outcome === "ok").map((trace) => trace.ms);
   const failed = traces.filter((trace) => trace.flow === flow && trace.outcome === "failed").length;
@@ -174,6 +178,7 @@ On the clearnet:
 | \`validator.nymtech.net\` | The tunnel needs the map of the mixnet before it can use it. | That you use Nym |
 | The Nym entry gateway, over a WebSocket | It carries the encrypted packets into the mixnet. | Your IP address and packet timing, not the destination |
 | The web host, when the page loads | A browser has to fetch the page first. A local copy avoids it. | That you opened Underdoor |
+| The relay's own link to \`bsc-testnet-rpc.publicnode.com\` | The relay is a server. It checks and posts transactions there. | Cloudflare's address, and sealed bytes that become public anyway |
 | A project owner's wallet extension | Extensions run outside the page. Reporters never use one. | That the owner, who is public, signed |
 
 ## 2. Source IP
@@ -217,6 +222,8 @@ ${flows
       `| ${label} | ${seconds(mixnet.medianMs)} | ${seconds(mixnet.minMs)} to ${seconds(mixnet.maxMs)} | ${mixnet.samples} | ${mixnet.failed} | ${seconds(direct.medianMs)} |`,
   )
   .join("\n")}
+
+The first request to a host is slower, because Nym has to open a new connection to it.
 
 A failed try is repeated through Nym, up to three times. It is never repeated directly.
 `,

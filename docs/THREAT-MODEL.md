@@ -37,6 +37,8 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A held-back signature restores an old key.** A signature is valid for 15 minutes.
 
+**The web host notices when a visitor sends something.** The page loads everything it needs at the start and does not contact the web host again. Both browser checks fail if it does.
+
 **The relay links two actions of one visitor.** One page session uses one Nym exit. The page warns a visitor who opened an inbox and then writes a report in the same tab.
 
 ## Trust in other systems

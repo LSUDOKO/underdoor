@@ -42,6 +42,8 @@ const tab = async (name: string) => {
 await page.goto(PAGE);
 await page.getByText("Connected through Nym").waitFor();
 done("connected to Nym");
+const toWebHost = () => contacted.get(PAGE) ?? 0;
+const toLoad = toWebHost();
 
 await tab("Project inbox");
 await button("Open a practice inbox").click();
@@ -78,6 +80,7 @@ const answer = await view()
   .getByText(/api\.ipify\.org saw/)
   .innerText();
 const contactedByApp = Object.fromEntries(contacted);
+const toWebHostAfterLoading = toWebHost() - toLoad;
 
 await button("Try to leak").click();
 await view().locator(".attempts li").first().waitFor();
@@ -94,6 +97,7 @@ const result = {
   steps,
   sourceIp: { mixnet, direct: "203.0.113.7", directIsRedacted: true, different: mixnet !== direct },
   contacted: contactedByApp,
+  toWebHostAfterLoading,
   attempts,
 };
 writeFileSync("docs/browser-check.json", `${JSON.stringify(result, null, 2)}\n`);
@@ -102,6 +106,7 @@ console.log(JSON.stringify(result, null, 2));
 const app = [...RPC_HOSTS, RELAY, SPONSOR, ECHO].map((url) => new URL(url).host);
 const leaked = Object.keys(contactedByApp).filter((url) => app.includes(new URL(url).host));
 if (!mixnet || mixnet === direct) throw new Error("The echo service did not see a different address.");
+if (toWebHostAfterLoading) throw new Error("The page contacted the web host while in use.");
 if (leaked.length) throw new Error(`Contacted directly: ${leaked.join(", ")}`);
 if (attempts.some((line) => !line.endsWith("blocked by the page policy")))
   throw new Error("A request leaked.");

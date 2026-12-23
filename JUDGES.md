@@ -1,5 +1,7 @@
 # For judges
 
+Live page: <https://underdoor.adoranto737.workers.dev>. Contract and transactions: [README](README.md#on-bnb-chain). Routing report: [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md).
+
 Each row is a claim, the code that makes it true, and the command that checks it. Run `bun install && forge build` first.
 
 | Criterion               | Claim                                                               | Code                                           | Check                                                 |
@@ -17,11 +19,9 @@ Each row is a claim, the code that makes it true, and the command that checks it
 | End to end on BNB Chain | One stamp pays for one request per relay instance                   | [`src/relay/worker.ts`](src/relay/worker.ts)   | `bun test test/flow.test.ts -t "one stamp"`           |
 | Use of the BNB stack    | An empty account registers an ERC-8004 agent, paid by MegaFuel      | [`src/core/client.ts`](src/core/client.ts)     | `bun run report`                                      |
 
-The real page over the real mixnet: `bun run report:browser`. Saved result: [docs/browser-check.json](docs/browser-check.json), [screenshot](docs/browser-check.png).
-
 ## What is not proven
 
 - No independent audit has been done.
-- The page test replaces Nym with a local stand-in. The live Nym run is `bun run report`.
+- `test/browser` replaces Nym with a local stand-in, so that CI does not depend on a live network. `bun run report:browser` uses the real one.
 - Anonymity depends on Nym's own guarantees. We test routing, not the mixnet itself.
 - No outside project uses Underdoor yet.

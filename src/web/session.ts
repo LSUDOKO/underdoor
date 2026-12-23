@@ -16,19 +16,26 @@ export async function connect(onTrace: (trace: Trace) => void): Promise<Session>
   return { route, client: createClient({ route, door: DOOR }) };
 }
 
+/**
+ * Started with the page and kept. Loading it when a report is sent would tell the web host, over a normal connection,
+ * that this visitor is sending something right now.
+ */
+const stamper = new Worker("./stamp.worker.js", { type: "module" });
+const stamperBroke = new Promise<never>((_, reject) => {
+  stamper.onerror = () => reject(new Error("The stamp could not be computed in this browser."));
+});
+stamperBroke.catch(() => {});
+
 export function stampInWorker(door: Door, id: Hex): Promise<bigint> {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker("./stamp.worker.js", { type: "module" });
-    worker.onmessage = ({ data }: MessageEvent<bigint>) => {
-      worker.terminate();
+  const { port1, port2 } = new MessageChannel();
+  const stamp = new Promise<bigint>((resolve) => {
+    port1.onmessage = ({ data }: MessageEvent<bigint>) => {
+      port1.close();
       resolve(data);
     };
-    worker.onerror = () => {
-      worker.terminate();
-      reject(new Error("The stamp could not be computed in this browser."));
-    };
-    worker.postMessage({ door, id });
   });
+  stamper.postMessage({ door, id }, [port2]);
+  return Promise.race([stamp, stamperBroke]);
 }
 
 export type Sealed = { to: Hex; text: string; envelope: Hex; opening: Hex };

@@ -6,9 +6,9 @@ You found a bug that lets anyone empty a contract. Telling the team is the right
 
 With Underdoor you write the report, and the page seals it, sends it through the [Nym mixnet](https://nym.com/docs) and drops it on BNB Chain. The project reads it with its key. You come back with a code and read the answer. You need no account, no wallet and no BNB.
 
-> Status: the contract, relay and app are built and tested on a local chain. The BSC testnet deployment and the live routing report are the next step, and this page will link to both.
+**[Open Underdoor](https://underdoor.adoranto737.workers.dev)** on BSC testnet. Go to Project inbox, open a practice inbox, and send yourself a report. It is free.
 
-## Try it
+## Run it yourself
 
 ```sh
 bun install
@@ -47,6 +47,20 @@ sequenceDiagram
 4. **A lying server gets caught.** The page reads from two RPC operators and stops if they differ. A swapped key would let someone else read the report, and a hidden envelope would hide an answer.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
 
+## On BNB Chain
+
+The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet. This story ran through Nym on a GitHub machine and took 90 seconds, tunnel start excluded:
+
+| Step                                                                             | Transaction                                                                                                      |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| An empty account registers ERC-8004 agent 3378. Gas price zero, paid by MegaFuel | [0x7135…be71](https://testnet.bscscan.com/tx/0x7135c242369d3c86d84f376ed4f5a97d1c4bccbc1d472d626c99740bda1abe71) |
+| The agent's owner opens an inbox                                                 | [0x32dd…a605](https://testnet.bscscan.com/tx/0x32ddf85cc86da203ab9a1c30b641a204ffe7e7d58a8487992289b9c4771ea605) |
+| A stranger drops a report                                                        | [0x7ef7…cc6e](https://testnet.bscscan.com/tx/0x7ef7be0f31e2c074f72ae4dc862ae2de4312770bdf8ee4c64f856117db74cc6e) |
+| The project answers                                                              | [0x2108…55bc](https://testnet.bscscan.com/tx/0x210810bfc21ed4b6b2337c9ad24c174fe54ccf0f81c0c14878938b43a17f55bc) |
+| The stranger writes back                                                         | [0x5210…4fd6](https://testnet.bscscan.com/tx/0x5210d85f12284e9098062a2b21321e2f5b8180fe732de5c8bda9bda6e8a34fd6) |
+
+The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.
+
 ## Network-flow coverage
 
 [`src/core/route.ts`](src/core/route.ts) is the only module that makes requests. Every request names a flow, and each flow lists the hosts it may reach.
@@ -75,9 +89,15 @@ The relay is a server, not a visitor. It talks to a BSC RPC server directly to c
 
 ## Routing report
 
-`bun run report` plays the whole story on BSC testnet twice, through Nym and directly, and writes `docs/ROUTING-REPORT.md` with source addresses, every TCP socket opened, and latency for each flow. It fails if an app host was contacted directly.
+[docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is the full report. `bun run report` plays the whole story twice, through Nym and directly, and writes it. A GitHub machine ran it, so nobody's home address is involved.
 
-`bun run report:browser` opens the built page in Chrome over the real mixnet. In the [saved run](docs/browser-check.json) the echo service saw a Nym exit. The script compares it with the real direct address and saves a stand-in, `203.0.113.7`, so the file does not reveal who ran it. Chrome contacted two hosts only: Nym's directory and an entry gateway.
+- **Source IP:** the echo service saw a Nym exit instead of the machine's own address.
+- **Bypass check:** Node reported every TCP socket. While the app ran through Nym, it opened none. The script fails if it finds one to an app host.
+- **Latency:** the report compares every flow with and without Nym. Typical requests go from 0.1 s to under 1 s. Dropping an envelope goes from 0.4 s to 1.8 s.
+
+`bun run report:browser` plays the same story in Chrome on the published page and records every host Chrome contacts: [result](docs/browser-check.json), [screenshot](docs/browser-check.png).
+
+The saved files show `203.0.113.7` in place of the direct address. The scripts compare the real one.
 
 There is no clearnet fallback. Two things enforce that:
 
