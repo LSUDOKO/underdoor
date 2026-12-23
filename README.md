@@ -76,6 +76,8 @@ These connections do not use the mixnet:
 
 `bun run report` plays the whole story on BSC testnet twice, through Nym and directly, and writes `docs/ROUTING-REPORT.md` with source addresses, every TCP socket opened, and latency for each flow. It fails if an app host was contacted directly.
 
+`bun run report:browser` opens the built page in Chrome over the real mixnet. In the [saved run](docs/browser-check.json) the echo service saw a Nym exit, and Chrome contacted two hosts only: Nym's directory and an entry gateway.
+
 There is no clearnet fallback. Two things enforce that:
 
 - **In code:** when Nym fails, the request fails. [`test/flow.test.ts`](test/flow.test.ts) checks that nothing else is tried.

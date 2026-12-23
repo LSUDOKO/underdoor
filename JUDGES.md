@@ -15,6 +15,8 @@ Each row is a claim, the code that makes it true, and the command that checks it
 | End to end on BNB Chain | One lying RPC server cannot swap an inbox key                       | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "swaps"`               |
 | Use of the BNB stack    | An empty account registers an ERC-8004 agent, paid by MegaFuel      | [`src/core/client.ts`](src/core/client.ts)     | `bun run report`                                      |
 
+The real page over the real mixnet: `bun run report:browser`. Saved result: [docs/browser-check.json](docs/browser-check.json), [screenshot](docs/browser-check.png).
+
 ## What is not proven
 
 - No independent audit has been done.
