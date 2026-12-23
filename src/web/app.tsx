@@ -114,7 +114,7 @@ function App() {
           <p className="link-state" role="status">
             {connection.kind === "connecting" &&
               (slow
-                ? "Still connecting to Nym. If this takes more than a minute, reload to try another exit."
+                ? "Still connecting to Nym. If this exit does not answer, the page tries another one."
                 : "Connecting to Nym. You can start writing now.")}
             {connection.kind === "ready" && "Connected through Nym. Servers see a Nym exit, not you."}
             {connection.kind === "failed" && (

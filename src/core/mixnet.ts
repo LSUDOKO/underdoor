@@ -18,7 +18,8 @@ function shuffled<T>(items: T[]): T[] {
  *
  * Left alone, the tunnel first downloads the whole node directory to choose an exit, which took 40 seconds in our
  * tests. Instead it picks at random from a list that `bun run exits` built by sending real requests through each one.
- * When an exit does not answer, it tries another one.
+ * When an exit does not answer, it tries another one. A tunnel that did connect cannot be started again in the same
+ * page or process.
  */
 export async function connectMixnet(): Promise<Transport> {
   if (typeof document !== "undefined") allowOnly(await gatewayOrigins());
