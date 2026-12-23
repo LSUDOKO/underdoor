@@ -1,20 +1,23 @@
 {
-  "createdAt": "2026-12-23T19:00:42.933Z",
-  "setupMs": 19299,
+  "createdAt": "2026-12-23T19:20:43.030Z",
+  "setupMs": 7806,
   "sourceIp": {
-    "mixnet": "162.247.153.65",
+    "mixnet": "74.82.202.253",
     "direct": "203.0.113.7",
+    "directIsRedacted": true,
     "different": true
   },
   "contacted": [
     "https://validator.nymtech.net",
-    "wss://silentrelay20.testnet25.capetown:9001"
+    "wss://ma1.oceanus-nym-vpn-exit.ch:9001"
   ],
   "attempts": [
     "bsc-testnet-rpc.publicnode.com: blocked by the page policy",
     "bsc-testnet-dataseed.bnbchain.org: blocked by the page policy",
     "underdoor-relay.workers.dev: blocked by the page policy",
     "bsc-megafuel-testnet.nodereal.io: blocked by the page policy",
-    "api.ipify.org: blocked by the page policy"
+    "api.ipify.org: blocked by the page policy",
+    "bsc-testnet-rpc.publicnode.com by WebSocket: blocked by the page policy",
+    "bsc-testnet-dataseed.bnbchain.org by WebSocket: blocked by the page policy"
   ]
 }
