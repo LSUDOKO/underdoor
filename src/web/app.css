@@ -296,6 +296,9 @@ button:disabled {
   color: #51645f;
   cursor: not-allowed;
 }
+button + p {
+  margin-top: 1rem;
+}
 button.plain {
   padding-inline: 0;
   background: none;

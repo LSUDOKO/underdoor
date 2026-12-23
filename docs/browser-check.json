@@ -1,0 +1,20 @@
+{
+  "createdAt": "2026-12-23T19:00:42.933Z",
+  "setupMs": 19299,
+  "sourceIp": {
+    "mixnet": "162.247.153.65",
+    "direct": "203.0.113.7",
+    "different": true
+  },
+  "contacted": [
+    "https://validator.nymtech.net",
+    "wss://silentrelay20.testnet25.capetown:9001"
+  ],
+  "attempts": [
+    "bsc-testnet-rpc.publicnode.com: blocked by the page policy",
+    "bsc-testnet-dataseed.bnbchain.org: blocked by the page policy",
+    "underdoor-relay.workers.dev: blocked by the page policy",
+    "bsc-megafuel-testnet.nodereal.io: blocked by the page policy",
+    "api.ipify.org: blocked by the page policy"
+  ]
+}

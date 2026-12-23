@@ -19,7 +19,8 @@
     "deploy:contract": "doppler run --project underdoor --config dev -- bun scripts/deploy.ts",
     "deploy:relay": "wrangler deploy --config wrangler.relay.jsonc",
     "deploy:web": "bun run build && wrangler deploy --config wrangler.web.jsonc",
-    "report": "node --experimental-strip-types --no-warnings scripts/report.ts"
+    "report": "node --experimental-strip-types --no-warnings scripts/report.ts",
+    "report:browser": "bun run build && bun scripts/browser-check.ts"
   },
   "dependencies": {
     "@hpke/chacha20poly1305": "^1.8.1",
