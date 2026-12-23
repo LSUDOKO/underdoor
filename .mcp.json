@@ -1,0 +1,6 @@
+{
+  "mcpServers": {
+    "nym-docs": { "type": "http", "url": "https://nym.com/docs/api/mcp" },
+    "bnbchain": { "command": "npx", "args": ["-y", "@bnb-chain/mcp@latest"] }
+  }
+}
