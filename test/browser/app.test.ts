@@ -6,7 +6,7 @@ import { privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 import { IDENTITY_REGISTRY } from "../../src/core/door.ts";
 import { SPONSOR } from "../../src/core/route.ts";
-import { handle } from "../../src/relay/worker.ts";
+import { Payer } from "../../src/relay/worker.ts";
 import { DOOR, RELAY } from "./config.local.ts";
 
 /** Drives the built page in Chromium: open an inbox, report, answer, read the answer, prove it. */
@@ -19,12 +19,19 @@ const env = {
   RPC_URL: RPC,
   CHAIN_ID: `${DOOR.chainId}`,
 } as const;
+const kept = new Map<string, unknown>();
+const relay = new Payer(
+  { storage: { kv: { get: (key) => kept.get(key), put: (key, value) => void kept.set(key, value) } } },
+  env,
+);
 
 let chain: ReturnType<typeof Bun.spawn>;
 let server: ReturnType<typeof Bun.serve>;
 let browser: Browser;
 let page: Page;
 const outside: string[] = [];
+/** Requests to the web host itself. After the page has loaded there must be none, or it could tell who is sending. */
+const toWebHost: string[] = [];
 
 const artifact = async (path: string): Promise<{ abi: Abi; bytecode: Hex; deployed: Hex }> => {
   const json = await Bun.file(`contracts/out/${path}.json`).json();
@@ -35,7 +42,7 @@ const artifact = async (path: string): Promise<{ abi: Abi; bytecode: Hex; deploy
 async function proxy(request: Request): Promise<Response> {
   const url = new URL(request.url).searchParams.get("url") ?? "";
   const body = await request.text();
-  if (url.startsWith(RELAY)) return handle(new Request(url, { method: "POST", body }), env);
+  if (url.startsWith(RELAY)) return relay.fetch(new Request(url, { method: "POST", body }));
   if (url.startsWith(SPONSOR) && body.includes("pm_isSponsorable")) {
     return Response.json({ jsonrpc: "2.0", id: 1, result: { sponsorable: true } });
   }
@@ -78,6 +85,8 @@ beforeAll(async () => {
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.setDefaultTimeout(15_000);
   page.on("request", (request) => {
+    const { origin, pathname } = new URL(request.url());
+    if (origin === server.url.origin && pathname !== "/proxy") toWebHost.push(pathname);
     if (!request.url().startsWith(server.url.href) && !/^(blob|data):/.test(request.url()))
       outside.push(request.url());
   });
@@ -101,6 +110,7 @@ const view = () => page.locator("section:not([hidden])");
 
 test("a report goes from a stranger to the project and back", async () => {
   await page.getByText("Connected through Nym").waitFor();
+  const loaded = toWebHost.length;
   await tab("Project inbox");
   await shot("inbox");
   await button("Open a practice inbox").click();
@@ -156,6 +166,7 @@ test("a report goes from a stranger to the project and back", async () => {
     buffer: Buffer.from(JSON.stringify(forged)),
   });
   await page.getByText("The proof is false.").waitFor();
+  expect(toWebHost.slice(loaded)).toEqual([]);
 }, 60_000);
 
 test("the page policy blocks every direct request", async () => {

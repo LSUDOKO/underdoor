@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import {
   type Abi,
   type Address,
@@ -19,7 +19,7 @@ import { type Door, openInboxTypedData } from "../src/core/door.ts";
 import { commitmentOf, keysFrom, type Message, open, openCommitment, seal } from "../src/core/envelope.ts";
 import { createRoute } from "../src/core/route.ts";
 import { findStamp, isStamped } from "../src/core/stamp.ts";
-import { type Env, handle } from "../src/relay/worker.ts";
+import { type Env, Payer } from "../src/relay/worker.ts";
 
 /** Runs the real contract on a local chain, the real relay code and the real client. Only the mixnet is missing. */
 const PORT = 8599;
@@ -28,9 +28,23 @@ const RELAY = "https://relay.test";
 const deployer = privateKeyToAccount("0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80");
 const owner = privateKeyToAccount(generatePrivateKey());
 
+// When a test runs out of time, Bun also kills the local chain, and every later test fails with it.
+setDefaultTimeout(60_000);
+
 let chain: ReturnType<typeof Bun.spawn>;
 let door: Door;
 let env: Env;
+/** What Cloudflare keeps for the relay. A second `Payer` on the same map is the relay after a restart. */
+const kept = new Map<string, unknown>();
+const memory = (map: Map<string, unknown>) => ({
+  storage: {
+    kv: {
+      get: (key: string) => map.get(key),
+      put: (key: string, value: unknown) => void map.set(key, value),
+    },
+  },
+});
+let relay: Payer;
 
 const reader = createPublicClient({ chain: foundry, transport: http(RPC), pollingInterval: 50 });
 const wallet = createWalletClient({ account: deployer, chain: foundry, transport: http(RPC) });
@@ -58,7 +72,7 @@ function client(
   const transport = async (url: string, init?: RequestInit) => {
     let response: Response;
     if (url.startsWith(RELAY)) {
-      response = beforeRelay?.() === false ? new Response() : await handle(new Request(url, init), env);
+      response = beforeRelay?.() === false ? new Response() : await relay.fetch(new Request(url, init));
     } else {
       const body = atBlock ? `${init?.body}`.replace('"latest"', `"${atBlock(url)}"`) : init?.body;
       response = await fetch(url.replace("other.test", "127.0.0.1"), { ...init, body: body ?? null });
@@ -90,6 +104,7 @@ beforeAll(async () => {
     RPC_URL: RPC,
     CHAIN_ID: `${foundry.id}`,
   };
+  relay = new Payer(memory(kept), env);
 });
 afterAll(() => chain.kill());
 
@@ -99,7 +114,7 @@ const reply = (body: string) => ({ kind: "reply", body }) as const;
 const openFor = async (target: Address, key: Hex) =>
   client().openInbox(owner, { target, agentId: 0n, key, name: "Vault" }, stampFor);
 const post = (path: string, body: unknown) =>
-  handle(new Request(`${RELAY}${path}`, { method: "POST", body: JSON.stringify(body) }), env);
+  relay.fetch(new Request(`${RELAY}${path}`, { method: "POST", body: JSON.stringify(body) }));
 const relayBalance = () => reader.getBalance({ address: privateKeyToAccount(env.RELAY_KEY).address });
 
 /** A second server under another name, whose answers the test can change. */
@@ -150,7 +165,7 @@ test("more envelopes than fit in one page all come back", async () => {
   for (let i = 0; i < 9; i++) await drop(c, (await seal(keys.publicKey, reply(`${i}`), zeroHash)).envelope);
   const mine = await Promise.all((await client().envelopes()).map((e) => open(keys, e.envelope)));
   expect(mine.flatMap((o) => o?.message.body ?? [])).toEqual([..."012345678"]);
-}, 20_000);
+});
 
 test("what the relay says does not matter, only what is on chain", async () => {
   const lying = client({
@@ -171,7 +186,7 @@ test("what the relay says does not matter, only what is on chain", async () => {
   });
   const other = await seal((await keysOf(4)).publicKey, reply("never"), zeroHash);
   await expect(drop(refusing, other.envelope)).rejects.toThrow("The relay refused this.");
-}, 20_000);
+});
 
 test("a server that swaps a project's key is caught before anything is sent", async () => {
   const { publicKey } = await keysOf(6);
@@ -210,14 +225,14 @@ test("a stranger cannot open an inbox for the project", async () => {
   await expect(
     client().openInbox(thief, { target, agentId: 0n, key, name: "Vault" }, stampFor),
   ).rejects.toThrow("does not control");
-}, 20_000);
+});
 
 test("the relay refuses bad input without spending gas", async () => {
   const before = await relayBalance();
   const { envelope } = await seal((await keysOf(5)).publicKey, reply(""), zeroHash);
   let bad = 0n;
   while (isStamped(door, keccak256(envelope), bad)) bad++;
-  expect((await handle(new Request(`${RELAY}/drop`, { method: "POST", body: "{" }), env)).status).toBe(400);
+  expect((await relay.fetch(new Request(`${RELAY}/drop`, { method: "POST", body: "{" }))).status).toBe(400);
   expect((await post("/drop", { envelope: "0x00", stamp: "0" })).status).toBe(400);
   expect(await (await post("/drop", { envelope, stamp: `${bad}` })).json()).toEqual({ error: "BadStamp" });
   expect((await post("/drop", "x".repeat(20_000))).status).toBe(413);
@@ -254,9 +269,102 @@ test("one stamp pays for one inbox, and a costly wallet contract gets nothing", 
   expect(await spent(() => post("/inbox", twoFaced))).toBeGreaterThan(0n);
   expect(await spent(() => post("/inbox", { ...twoFaced, signature: "0x01" }))).toBe(0n);
 
+  relay = new Payer(memory(kept), env);
+  expect(await spent(() => post("/inbox", { ...twoFaced, signature: "0x01" }))).toBe(0n);
+
   const costly = await attempt("BurnsGas");
   expect(await spent(() => post("/inbox", costly))).toBe(0n);
-}, 20_000);
+});
+
+test("two reports sent in the same moment both land", async () => {
+  // Public servers share the load, and one that has not heard of the last transaction gives its number out again.
+  let first: string | undefined;
+  const behind = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      const body = await request.text();
+      const answer = await (await fetch(RPC, { method: "POST", body, headers: request.headers })).text();
+      if (!body.includes("eth_getTransactionCount")) return new Response(answer);
+      first ??= answer;
+      const { id } = JSON.parse(body);
+      return Response.json({ ...JSON.parse(first), id });
+    },
+  });
+  relay = new Payer(memory(new Map()), { ...env, RPC_URL: behind.url.href });
+  const { publicKey } = await keysOf(12);
+  const reports = await Promise.all(
+    ["one", "two", "three"].map((text) => seal(publicKey, reply(text), zeroHash)),
+  );
+  const landed = await Promise.all(reports.map(({ envelope }) => drop(client(), envelope)));
+  expect(new Set(landed.map(({ index }) => index)).size).toBe(3);
+  relay = new Payer(memory(kept), env);
+  await behind.stop(true);
+});
+
+test("requests that only wait on the chain do not hold up a report", async () => {
+  const slowToAnswer = Bun.serve({
+    port: 0,
+    async fetch(request) {
+      const body = await request.text();
+      if (
+        body.includes(
+          toFunctionSelector(
+            "openInbox((address,uint256,bytes32,string,address,uint256),uint256,bytes)",
+          ).slice(2),
+        )
+      )
+        await Bun.sleep(3_000);
+      return fetch(RPC, { method: "POST", body, headers: request.headers });
+    },
+  });
+  relay = new Payer(memory(new Map()), { ...env, RPC_URL: slowToAnswer.url.href });
+  const junk = {
+    target: owner.address,
+    agentId: "0",
+    key: zeroHash,
+    name: "x",
+    owner: owner.address,
+    deadline: "1",
+    stamp: "0",
+    signature: "0x00",
+  };
+  let junkAnswered = false;
+  const waiting = post("/inbox", junk).then(() => {
+    junkAnswered = true;
+  });
+  const { envelope } = await seal((await keysOf(14)).publicKey, reply("quick"), zeroHash);
+  const stamp = `${stampFor(keccak256(envelope))}`;
+  expect(await (await post("/drop", { envelope, stamp })).json()).toEqual({ ok: true });
+  expect(junkAnswered).toBe(false);
+  await waiting;
+  relay = new Payer(memory(kept), env);
+  await slowToAnswer.stop(true);
+});
+
+test("a report that takes long to get into a block is not called lost", async () => {
+  const automine = (on: boolean) => reader.request({ method: "evm_setAutomine", params: [on] } as never);
+  const { envelope } = await seal((await keysOf(13)).publicKey, reply("slow"), zeroHash);
+  await automine(false);
+  const mined = Bun.sleep(17_000).then(() => automine(true));
+  const landed = drop(client(), envelope);
+  await mined;
+  await reader.request({ method: "evm_mine" } as never);
+  expect((await landed).envelope).toBe(envelope);
+});
+
+test("an RPC error counts as a failed request", async () => {
+  const outcomes: string[] = [];
+  const answers = [{ error: { message: "header not found" } }, { result: "0x1" }];
+  const route = createRoute({
+    relay: RELAY,
+    transport: async () => Response.json(answers.shift()),
+    onTrace: ({ outcome }) => outcomes.push(outcome),
+  });
+  const url = "https://bsc-testnet-rpc.publicnode.com";
+  expect(await (await route.request("directory", url)).json()).toHaveProperty("error");
+  await route.request("directory", url);
+  expect(outcomes).toEqual(["failed", "ok"]);
+});
 
 test("a flow cannot reach a host it does not list", async () => {
   const seen: string[] = [];
@@ -264,7 +372,7 @@ test("a flow cannot reach a host it does not list", async () => {
     relay: RELAY,
     transport: async (url) => {
       seen.push(url);
-      return new Response();
+      return Response.json({});
     },
   });
   await expect(route.request("drop", "https://bsc-testnet-rpc.publicnode.com")).rejects.toThrow(

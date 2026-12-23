@@ -33,7 +33,7 @@ const result = await Bun.build({
 });
 if (!result.success) throw new AggregateError(result.logs, "Build failed");
 
-for (const file of ["app.css", "icon.svg", "_headers"]) await cp(`src/web/${file}`, `${outdir}/${file}`);
+for (const file of ["app.css", "_headers"]) await cp(`src/web/${file}`, `${outdir}/${file}`);
 const page = await Bun.file("src/web/index.html").text();
 await Bun.write(`${outdir}/index.html`, local ? page.replace("connect-src", "connect-src 'self'") : page);
 await cp(

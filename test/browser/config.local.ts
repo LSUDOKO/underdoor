@@ -7,3 +7,4 @@ export const DOOR: Door = {
   stampBits: 8,
 };
 export const RELAY = "https://relay.test";
+export const PAGE = "https://page.test";

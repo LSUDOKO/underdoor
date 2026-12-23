@@ -12,6 +12,7 @@ import {
   keccak256,
   size,
   stringToHex,
+  TransactionReceiptNotFoundError,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
@@ -25,6 +26,7 @@ import { isStamped } from "../core/stamp.ts";
  * anything else: the contract is open to everyone, and the page checks the chain, not this answer.
  */
 export type Env = { RELAY_KEY: Hex; DOOR: Address; STAMP_BITS: string; RPC_URL: string; CHAIN_ID?: string };
+type Bindings = Env & { PAYER: { getByName(name: string): { fetch(request: Request): Promise<Response> } } };
 
 const AddressText = v.custom<Address>((x) => typeof x === "string" && isAddress(x), "expected an address");
 const Uint = v.pipe(
@@ -52,23 +54,52 @@ const MAX_BODY = 16_384;
 const DROP_GAS = 1_500_000n;
 const INBOX_GAS = 600_000n;
 
-/**
- * Requests this instance already paid for. A call that passes the simulation and then reverts on chain leaves its stamp
- * valid, so without this one stamp could be spent again and again.
- *
- * ponytail: memory of one worker instance. Use a Durable Object if someone spreads repeats over many instances.
- */
-const paid = new Set<Hex>();
+/** How long a transaction may stay invisible before the relay stops counting on it. */
+const IN_FLIGHT_MS = 60_000;
 
-// ponytail: one queue per worker instance, because each send needs the next account nonce. Two instances can pick the
-// same nonce, one send then fails and the client retries.
-let queue: Promise<unknown> = Promise.resolve();
+type Sent = { tx: Hex; nonce: number; at: number };
+type State = { storage: { kv: { get(key: string): unknown; put(key: string, value: unknown): void } } };
 
 const json = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { "cache-control": "no-store" } });
 const refuse = (status: number, error: string) => json(status, { error });
 
-export async function handle(request: Request, env: Env): Promise<Response> {
+/**
+ * The relay account. It is one Durable Object, because there is one account: transactions need numbers in order, and a
+ * call that reverts on chain leaves its stamp valid, so the relay must remember what it paid for.
+ *
+ * It keeps the hash of each request, its transaction and when it was sent. The chain shows the same, and none of it
+ * names a visitor.
+ *
+ * Requests are checked side by side, so junk cannot hold up a report. Only paying happens one at a time.
+ *
+ * ponytail: a few payments per second. Use several relay accounts, one object each, if that is too slow.
+ */
+export class Payer {
+  readonly #memory: State["storage"]["kv"];
+  readonly #env: Env;
+  #turn: Promise<unknown> = Promise.resolve();
+
+  constructor(state: State, env: Env) {
+    this.#memory = state.storage.kv;
+    this.#env = env;
+  }
+
+  fetch(request: Request): Promise<Response> {
+    return handle(request, this.#env, this.#memory, (pay) => {
+      const paid = this.#turn.then(pay);
+      this.#turn = paid.catch(() => {});
+      return paid;
+    });
+  }
+}
+
+async function handle(
+  request: Request,
+  env: Env,
+  memory: State["storage"]["kv"],
+  inTurn: (pay: () => Promise<void>) => Promise<void>,
+): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (request.method === "GET" && pathname === "/") return json(200, { door: env.DOOR });
   if (request.method !== "POST" || (pathname !== "/drop" && pathname !== "/inbox")) {
@@ -89,14 +120,15 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     stampBits: Number(env.STAMP_BITS),
   };
   const chain = { ...bscTestnet, id: door.chainId };
-  const transport = http(env.RPC_URL);
+  const transport = http(env.RPC_URL, { timeout: 8_000, retryCount: 1 });
   const reader = createPublicClient({ chain, transport });
   const wallet = createWalletClient({ account: privateKeyToAccount(env.RELAY_KEY), chain, transport });
-  const base = { address: env.DOOR, abi: doorAbi, account: wallet.account } as const;
+  const { account } = wallet;
+  const base = { address: env.DOOR, abi: doorAbi, account } as const;
 
   // Simulating first means the relay never pays for a call the contract already refuses.
   let id: Hex;
-  let prepare: () => Promise<() => Promise<Hex>>;
+  let prepare: () => Promise<(nonce: number) => Promise<Hex>>;
   if (pathname === "/drop") {
     const body = v.safeParse(DropBody, input);
     if (!body.success) return refuse(400, "Malformed");
@@ -106,36 +138,66 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     prepare = async () => {
       const call = { ...base, functionName: "drop", args: [envelope, stamp], gas: DROP_GAS } as const;
       const { request } = await reader.simulateContract(call);
-      return () => wallet.writeContract(request);
+      return (nonce) => wallet.writeContract({ ...request, nonce });
     };
   } else {
     const body = v.safeParse(InboxBody, input);
     if (!body.success) return refuse(400, "Malformed");
     const { signature, stamp, ...opening } = body.output;
-    id = keccak256(stringToHex(Object.values(opening).join("\n").toLowerCase()));
+    const { target, agentId, key, name, owner, deadline } = opening;
+    const parts = [
+      target.toLowerCase(),
+      `${agentId}`,
+      key.toLowerCase(),
+      name,
+      owner.toLowerCase(),
+      `${deadline}`,
+    ];
+    id = keccak256(stringToHex(JSON.stringify(parts)));
     prepare = async () => {
       const args = [opening, stamp, signature] as const;
       const call = { ...base, functionName: "openInbox", args, gas: INBOX_GAS } as const;
       const { request } = await reader.simulateContract(call);
-      return () => wallet.writeContract(request);
+      return (nonce) => wallet.writeContract({ ...request, nonce });
     };
   }
 
-  if (paid.has(id)) return json(200, { ok: true });
-  paid.add(id);
+  const isPaid = async () => {
+    const paid = memory.get(id) as Sent | undefined;
+    return paid !== undefined && (inFlight(paid) || (await isMined(paid.tx)));
+  };
   try {
+    if (await isPaid()) return json(200, { ok: true });
     const send = await prepare();
-    const turn = queue.then(send);
-    queue = turn.catch(() => {});
-    await turn;
+    await inTurn(async () => {
+      if (await isPaid()) return;
+      // A server that has not heard of the last transaction would give its number out again.
+      const last = memory.get("last") as Sent | undefined;
+      const next = await reader.getTransactionCount({ address: account.address, blockTag: "pending" });
+      const nonce = last && inFlight(last) ? Math.max(next, last.nonce + 1) : next;
+      const sent: Sent = { tx: await send(nonce), nonce, at: Date.now() };
+      memory.put(id, sent);
+      memory.put("last", sent);
+    });
     return json(200, { ok: true });
   } catch (error) {
-    paid.delete(id);
     const reason = revertName(error);
     if (reason === "AlreadyDropped") return json(200, { ok: true });
     return reason ? refuse(400, reason) : refuse(503, "Unavailable");
   }
+
+  function isMined(hash: Hex) {
+    return reader.getTransactionReceipt({ hash }).then(
+      () => true,
+      (error: unknown) => {
+        if (error instanceof TransactionReceiptNotFoundError) return false;
+        throw error;
+      },
+    );
+  }
 }
+
+const inFlight = ({ at }: Sent) => Date.now() - at < IN_FLIGHT_MS;
 
 function revertName(error: unknown): string | undefined {
   if (!(error instanceof BaseError)) return undefined;
@@ -143,4 +205,6 @@ function revertName(error: unknown): string | undefined {
   return revert instanceof ContractFunctionRevertedError ? revert.data?.errorName : undefined;
 }
 
-export default { fetch: handle };
+export default {
+  fetch: (request: Request, env: Bindings) => env.PAYER.getByName("payer").fetch(request),
+};

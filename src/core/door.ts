@@ -62,3 +62,18 @@ export function openInboxTypedData(door: Door, message: Opening & { nonce: bigin
     message,
   } as const;
 }
+
+/**
+ * The registration file of an ERC-8004 agent, kept on chain inside its URI. It tells everyone who looks the agent up
+ * where to report a security problem. https://eips.ethereum.org/EIPS/eip-8004
+ */
+export function agentCard(name: string, page: string): string {
+  const card = {
+    type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+    name,
+    description: "Report security problems through Underdoor.",
+    image: "",
+    services: [{ name: "security", endpoint: page }],
+  };
+  return `data:application/json;base64,${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(card))))}`;
+}

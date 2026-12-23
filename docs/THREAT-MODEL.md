@@ -23,7 +23,7 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **The relay censors a report.** The page looks for the envelope on chain, whatever the relay says, and tells you if it is missing. Anyone can call `drop` directly.
 
-**The relay is drained.** Each envelope and each new inbox needs a proof-of-work stamp that works once. The relay simulates every call before it pays, sets a gas limit on each transaction, and does not pay for the same request twice. A determined attacker can still pay for hardware. The relay's balance is the ceiling on the loss.
+**The relay is drained.** Each envelope and each new inbox needs a proof-of-work stamp that works once. The relay simulates every call before it pays, sets a gas limit on each transaction, and does not pay for the same request twice. One Durable Object holds that memory, so a restart does not clear it. It stores the hash of each request, its transaction and when it was sent. The chain shows the same. It stores nothing about the visitor. A determined attacker can still pay for hardware. The relay's balance is the ceiling on the loss.
 
 **Someone copies another person's envelope.** The contract accepts each envelope once. A copy gains nothing.
 
@@ -36,6 +36,8 @@ Underdoor protects one thing first: the link between a report and the person who
 **A server hides that a project changed its key.** An entry that only one server knows is not trusted, but it does cancel older entries for the same project. The project disappears from the list until both servers agree.
 
 **A held-back signature restores an old key.** A signature is valid for 15 minutes.
+
+**The web host notices when a visitor sends something.** The page loads everything it needs at the start and does not contact the web host again. Both browser checks fail if it does.
 
 **The relay links two actions of one visitor.** One page session uses one Nym exit. The page warns a visitor who opened an inbox and then writes a report in the same tab.
 

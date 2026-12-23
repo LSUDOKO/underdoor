@@ -1,0 +1,204 @@
+{
+  "createdAt": "2026-12-23T20:11:04.411Z",
+  "node": "v22.22.2",
+  "door": {
+    "address": "0xabb11f689fe030bb5797fa84e4dd0827ec99aa81",
+    "chainId": 97,
+    "stampBits": 20
+  },
+  "relay": "https://underdoor-relay.adoranto737.workers.dev",
+  "setupMs": 6962,
+  "sourceIp": {
+    "mixnet": "157.173.36.4",
+    "direct": "203.0.113.7",
+    "directIsRedacted": true,
+    "different": true
+  },
+  "sockets": {
+    "setup": {
+      "validator.nymtech.net": 3,
+      "nym-exit.ch-15.spectredao.net": 2
+    },
+    "app": {},
+    "baseline": {
+      "bsc-megafuel-testnet.nodereal.io": 3,
+      "bsc-testnet-rpc.publicnode.com": 1,
+      "underdoor-relay.adoranto737.workers.dev": 3,
+      "bsc-testnet-dataseed.bnbchain.org": 3,
+      "api.ipify.org": 6,
+      "validator.nymtech.net": 3
+    }
+  },
+  "flows": [
+    {
+      "flow": "directory",
+      "label": "Read the list of project inboxes",
+      "hosts": [
+        "bsc-testnet-rpc.publicnode.com",
+        "bsc-testnet-dataseed.bnbchain.org"
+      ],
+      "mixnet": {
+        "samples": 36,
+        "failed": 0,
+        "medianMs": 1691,
+        "minMs": 654,
+        "maxMs": 6277
+      },
+      "direct": {
+        "samples": 36,
+        "failed": 0,
+        "medianMs": 62,
+        "minMs": 31,
+        "maxMs": 304
+      }
+    },
+    {
+      "flow": "envelopes",
+      "label": "Read sealed envelopes, and confirm one landed",
+      "hosts": [
+        "bsc-testnet-rpc.publicnode.com",
+        "bsc-testnet-dataseed.bnbchain.org"
+      ],
+      "mixnet": {
+        "samples": 96,
+        "failed": 0,
+        "medianMs": 729,
+        "minMs": 411,
+        "maxMs": 4757
+      },
+      "direct": {
+        "samples": 96,
+        "failed": 0,
+        "medianMs": 54,
+        "minMs": 31,
+        "maxMs": 252
+      }
+    },
+    {
+      "flow": "nonce",
+      "label": "Read the signing nonce of a project owner",
+      "hosts": [
+        "bsc-testnet-rpc.publicnode.com"
+      ],
+      "mixnet": {
+        "samples": 3,
+        "failed": 0,
+        "medianMs": 727,
+        "minMs": 674,
+        "maxMs": 739
+      },
+      "direct": {
+        "samples": 3,
+        "failed": 0,
+        "medianMs": 88,
+        "minMs": 75,
+        "maxMs": 100
+      }
+    },
+    {
+      "flow": "receipt",
+      "label": "Wait for a transaction",
+      "hosts": [
+        "bsc-testnet-rpc.publicnode.com"
+      ],
+      "mixnet": {
+        "samples": 5,
+        "failed": 0,
+        "medianMs": 1055,
+        "minMs": 622,
+        "maxMs": 14143
+      },
+      "direct": {
+        "samples": 20,
+        "failed": 0,
+        "medianMs": 66,
+        "minMs": 55,
+        "maxMs": 118
+      }
+    },
+    {
+      "flow": "drop",
+      "label": "Drop an envelope",
+      "hosts": [
+        "underdoor-relay.adoranto737.workers.dev"
+      ],
+      "mixnet": {
+        "samples": 9,
+        "failed": 0,
+        "medianMs": 1521,
+        "minMs": 1381,
+        "maxMs": 4248
+      },
+      "direct": {
+        "samples": 9,
+        "failed": 0,
+        "medianMs": 320,
+        "minMs": 299,
+        "maxMs": 504
+      }
+    },
+    {
+      "flow": "openInbox",
+      "label": "Open a project inbox",
+      "hosts": [
+        "underdoor-relay.adoranto737.workers.dev"
+      ],
+      "mixnet": {
+        "samples": 3,
+        "failed": 0,
+        "medianMs": 944,
+        "minMs": 735,
+        "maxMs": 7457
+      },
+      "direct": {
+        "samples": 3,
+        "failed": 0,
+        "medianMs": 477,
+        "minMs": 404,
+        "maxMs": 503
+      }
+    },
+    {
+      "flow": "sponsor",
+      "label": "Register an ERC-8004 identity, gas paid by MegaFuel",
+      "hosts": [
+        "bsc-megafuel-testnet.nodereal.io"
+      ],
+      "mixnet": {
+        "samples": 6,
+        "failed": 2,
+        "medianMs": 3843,
+        "minMs": 1859,
+        "maxMs": 11663
+      },
+      "direct": {
+        "samples": 6,
+        "failed": 0,
+        "medianMs": 494,
+        "minMs": 336,
+        "maxMs": 754
+      }
+    },
+    {
+      "flow": "echo",
+      "label": "Ask an echo service which IP it sees",
+      "hosts": [
+        "api.ipify.org"
+      ],
+      "mixnet": {
+        "samples": 9,
+        "failed": 0,
+        "medianMs": 609,
+        "minMs": 469,
+        "maxMs": 7090
+      },
+      "direct": {
+        "samples": 9,
+        "failed": 0,
+        "medianMs": 77,
+        "minMs": 44,
+        "maxMs": 92
+      }
+    }
+  ]
+}

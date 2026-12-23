@@ -37,6 +37,11 @@ const REFUSALS: Record<string, string> = {
   Unavailable: "The relay could not reach BNB Chain. Try again.",
 };
 
+/** BSC testnet can take half a minute to put a transaction in a block. */
+const LANDING_MS = 90_000;
+/** After a refusal the client looks once more, because a relay can post something and still answer with an error. */
+const REFUSED_MS = 4_000;
+
 const pause = () => new Promise((done) => setTimeout(done, 1500));
 const asError = (error: unknown) => (error instanceof Error ? error : new Error("Something went wrong."));
 
@@ -116,14 +121,30 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
     }
   }
 
-  async function receipt(tx: Hex) {
-    for (let i = 0; i < 20; i++) {
-      const found = v.parse(Receipt, await rpc("receipt", primary, "eth_getTransactionReceipt", [tx]));
+  /** Looks until `look` finds something. */
+  async function landed<T>(
+    look: () => Promise<T | null | undefined>,
+    failure: Error,
+    ms = LANDING_MS,
+  ): Promise<T> {
+    const giveUp = Date.now() + ms;
+    while (true) {
+      const found = await look();
       if (found) return found;
+      if (Date.now() > giveUp) throw failure;
       await pause();
     }
-    throw new Error("The transaction was sent, but it has not been confirmed yet.");
   }
+  const NOT_YET =
+    "It was sent, but BNB Chain has not put it in a block yet. Try again. It cannot land twice.";
+  const landedAfter = <T>(refusal: Error | null, look: () => Promise<T | null | undefined>) =>
+    refusal ? landed(look, refusal, REFUSED_MS) : landed(look, new Error(NOT_YET));
+
+  const receipt = (tx: Hex) =>
+    landed(
+      async () => v.parse(Receipt, await rpc("receipt", primary, "eth_getTransactionReceipt", [tx])),
+      new Error("The transaction was sent, but it has not been confirmed yet."),
+    );
 
   /** Two servers rarely answer at the same block. Waits until each knows about everything the other mentioned. */
   async function envelopeCount(): Promise<number> {
@@ -222,13 +243,8 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
     /** Resolves once the envelope is on chain. The relay's answer does not count, not even a refusal. */
     async drop(envelope: Hex, stamp: bigint): Promise<StoredEnvelope> {
       const refusal = await relay("drop", "/drop", { envelope, stamp: `${stamp}` }).then(() => null, asError);
-      for (let i = 0; i < (refusal ? 3 : 10); i++) {
-        const landed = (await envelopes()).find((stored) => stored.envelope === envelope);
-        if (landed) return landed;
-        await pause();
-      }
-      throw (
-        refusal ?? new Error("The relay accepted the envelope, but it is not on chain yet. Send it again.")
+      return landedAfter(refusal, async () =>
+        (await envelopes()).find((stored) => stored.envelope === envelope),
       );
     },
 
@@ -262,18 +278,16 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
         stamp: `${stamp}`,
         signature: await account.signTypedData(typed),
       }).then(() => null, asError);
-      for (let i = 0; i < (refusal ? 3 : 10); i++) {
+      await landedAfter(refusal, async () => {
         const found = (await directory()).find((entry) => sameSubject(entry, inbox));
-        if (found?.key === inbox.key.toLowerCase()) return;
-        await pause();
-      }
-      throw refusal ?? new Error("The relay accepted the inbox, but it is not on chain yet.");
+        return found?.key === inbox.key.toLowerCase();
+      });
     },
 
     /** Registers a new ERC-8004 identity from an empty account. MegaFuel, BNB Chain's gas sponsor, pays. */
     async registerIdentity(account: PrivateKeyAccount, uri: string): Promise<bigint> {
       const data = encodeFunctionData({ abi: registryAbi, functionName: "register", args: [uri] });
-      const gas = 400_000n;
+      const gas = 700_000n;
       const query = {
         from: account.address,
         to: IDENTITY_REGISTRY,
