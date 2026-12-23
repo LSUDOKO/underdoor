@@ -8,6 +8,7 @@ import {
   type Hex,
   http,
   keccak256,
+  zeroHash,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
@@ -117,11 +118,15 @@ test("a report reaches the project, and the answer reaches the reporter", async 
   const received = await open(inboxKeys, stored?.envelope ?? "0x");
   expect(received?.message).toEqual(report);
 
-  const answer = await seal(reporterKeys.publicKey, { kind: "reply", body: "Fixed in v2. Thank you." });
+  const answer = await seal(reporterKeys.publicKey, {
+    kind: "reply",
+    inboxKey: zeroHash,
+    body: "Fixed in v2. Thank you.",
+  });
   await drop(c, answer.envelope);
   const opened = await Promise.all((await readAll(c)).map((e) => open(reporterKeys, e.envelope)));
   expect(opened.filter(Boolean).map((o) => o?.message)).toEqual([
-    { kind: "reply", body: "Fixed in v2. Thank you." },
+    { kind: "reply", inboxKey: zeroHash, body: "Fixed in v2. Thank you." },
   ]);
 
   expect(openCommitment(commitmentOf(stored?.envelope ?? "0x"), sent.opening)?.message).toEqual(report);
@@ -131,7 +136,7 @@ test("more envelopes than fit in one page all come back", async () => {
   const c = client();
   const keys = await keysFrom(new Uint8Array(32).fill(3));
   for (let i = 0; i < 9; i++)
-    await drop(c, (await seal(keys.publicKey, { kind: "reply", body: `${i}` })).envelope);
+    await drop(c, (await seal(keys.publicKey, { kind: "reply", inboxKey: zeroHash, body: `${i}` })).envelope);
   const mine = await Promise.all((await readAll(c)).map((e) => open(keys, e.envelope)));
   expect(mine.filter(Boolean).map((o) => o?.message.body)).toEqual([..."012345678"]);
 });
@@ -149,7 +154,7 @@ test("a repeat after a lost answer still counts as sent once", async () => {
     },
   });
   const before = (await readAll(flaky)).length;
-  const { envelope } = await seal(keys.publicKey, { kind: "reply", body: "once" });
+  const { envelope } = await seal(keys.publicKey, { kind: "reply", inboxKey: zeroHash, body: "once" });
   await drop(flaky, envelope);
   expect(lost).toBe(true);
   expect((await readAll(flaky)).length).toBe(before + 1);
@@ -182,6 +187,7 @@ test("the relay refuses bad input without spending gas", async () => {
   const before = await reader.getBalance({ address: relayAddress });
   const { envelope } = await seal((await keysFrom(new Uint8Array(32).fill(5))).publicKey, {
     kind: "reply",
+    inboxKey: zeroHash,
     body: "",
   });
   let bad = 0n;

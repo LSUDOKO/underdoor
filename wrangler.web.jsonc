@@ -1,0 +1,7 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "underdoor",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": false },
+  "assets": { "directory": "dist" }
+}

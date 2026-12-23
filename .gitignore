@@ -11,3 +11,6 @@ broadcast/
 private/
 .jury/
 graphify-out/
+dist/
+dist-local/
+test/browser/shots/

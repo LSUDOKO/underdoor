@@ -48,19 +48,23 @@ const Message = v.variant("kind", [
     replyKey: Bytes32,
   }),
   v.object({ kind: v.literal("followup"), replyKey: Bytes32, body: v.string() }),
-  v.object({ kind: v.literal("reply"), body: v.string() }),
+  /** `inboxKey` is where the reporter sends follow-ups, so the return code alone is enough to continue. */
+  v.object({ kind: v.literal("reply"), inboxKey: Bytes32, body: v.string() }),
 ]);
 export type Message = v.InferOutput<typeof Message>;
 
 /** An opened envelope. `opening` is the exact byte string behind the commitment. */
 export type Opened = { message: Message; opening: Hex };
 
-export type Keys = { publicKey: Hex; secret: Uint8Array };
+export type Keys = { publicKey: Hex; privateKey: CryptoKey };
 
 /** Derives an X25519 key pair from a secret, so one short code can restore everything. */
 export async function keysFrom(secret: Uint8Array): Promise<Keys> {
   const pair = await kem.deriveKeyPair(new Uint8Array(secret).buffer);
-  return { publicKey: bytesToHex(new Uint8Array(await kem.serializePublicKey(pair.publicKey))), secret };
+  return {
+    publicKey: bytesToHex(new Uint8Array(await kem.serializePublicKey(pair.publicKey))),
+    privateKey: pair.privateKey,
+  };
 }
 
 export class MessageTooLong extends Error {
@@ -98,11 +102,10 @@ export async function open(keys: Keys, envelope: Hex): Promise<Opened | null> {
   const bytes = hexToBytes(envelope);
   if (bytes.length !== ENVELOPE_SIZE) return null;
   const commitment = bytes.slice(0, COMMITMENT);
-  const { privateKey } = await kem.deriveKeyPair(new Uint8Array(keys.secret).buffer);
   let plaintext: Uint8Array;
   try {
     const recipient = await suite.createRecipientContext({
-      recipientKey: privateKey,
+      recipientKey: keys.privateKey,
       enc: bytes.slice(COMMITMENT, COMMITMENT + ENCAPSULATED),
       info: INFO,
     });
