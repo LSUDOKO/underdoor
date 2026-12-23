@@ -61,6 +61,8 @@ The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testne
 
 The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.
 
+Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xbd96c4ae87a945941a42548adf076fbe7c14eb8d) opened [its inbox](https://testnet.bscscan.com/tx/0x00364fdc078b413d990604add5c06ad777aef67eb17d65c50e06df7ff9e46e76) on the live page. A scripted wallet signed, using the same calls a browser extension answers.
+
 ## Network-flow coverage
 
 The page sends everything with Nym's [`mix-fetch`](https://www.npmjs.com/package/@nymproject/mix-fetch), and [`src/core/route.ts`](src/core/route.ts) is the only module that calls it. Every request names a flow, and each flow lists the hosts it may reach.
