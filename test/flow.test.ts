@@ -163,8 +163,11 @@ test("a repeat after a lost answer still counts as sent once", async () => {
 });
 
 test("a server that swaps a project's key is caught before anything is sent", async () => {
+  const vault = await deploy("Underdoor.t.sol/OwnedProject", [owner.address]);
+  const { publicKey } = await keysFrom(new Uint8Array(32).fill(6));
+  await client().openInbox(owner, { target: vault, agentId: 0n, key: publicKey, name: "Vault" }, stampFor);
   const evil = "ee".repeat(32);
-  const real = (await keysFrom(new Uint8Array(32).fill(1))).publicKey.slice(2);
+  const real = publicKey.slice(2);
   const c = client({
     rpc: [RPC, `http://other.test:${PORT}`],
     tamper: async (url, response) =>

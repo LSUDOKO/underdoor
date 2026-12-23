@@ -1,0 +1,23 @@
+# For judges
+
+Each row is a claim, the code that makes it true, and the command that checks it. Run `bun install && forge build` first.
+
+| Criterion               | Claim                                                               | Code                                           | Check                                                 |
+| ----------------------- | ------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| Network-flow coverage   | One module makes every request, and each flow has a fixed host list | [`src/core/route.ts`](src/core/route.ts)       | `bun test test/flow.test.ts -t "does not list"`       |
+| Network-flow coverage   | If Nym fails, the request fails                                     | [`src/core/route.ts`](src/core/route.ts)       | `bun test test/flow.test.ts -t "transport fails"`     |
+| Network-flow coverage   | Each clearnet connection is listed with its reason                  | [README](README.md#network-flow-coverage)      | Read it, or open the Routing view                     |
+| Routing report          | The browser refuses direct requests to every app host               | [`src/web/index.html`](src/web/index.html)     | `bun test test/browser -t "page policy"`              |
+| Routing report          | Source address, socket list and latency come from real runs         | [`scripts/report.ts`](scripts/report.ts)       | `bun run report`                                      |
+| End to end on BNB Chain | A report reaches the project and the answer comes back              | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "reaches the project"` |
+| End to end on BNB Chain | The same in a real browser, with proof and a rejected forgery       | [`src/web/`](src/web)                          | `bun test test/browser -t "stranger"`                 |
+| End to end on BNB Chain | Only the owner of a contract or agent can open its inbox            | [`Underdoor.sol`](contracts/src/Underdoor.sol) | `forge test`                                          |
+| End to end on BNB Chain | One lying RPC server cannot swap an inbox key                       | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "swaps"`               |
+| Use of the BNB stack    | An empty account registers an ERC-8004 agent, paid by MegaFuel      | [`src/core/client.ts`](src/core/client.ts)     | `bun run report`                                      |
+
+## What is not proven
+
+- No independent audit has been done.
+- The page test replaces Nym with a local stand-in. The live Nym run is `bun run report`.
+- Anonymity depends on Nym's own guarantees. We test routing, not the mixnet itself.
+- No outside project uses Underdoor yet.
