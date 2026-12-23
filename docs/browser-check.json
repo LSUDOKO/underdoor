@@ -1,30 +1,30 @@
 {
-  "createdAt": "2026-12-23T20:04:10.969Z",
+  "createdAt": "2026-12-23T20:15:34.924Z",
   "page": "https://underdoor.adoranto737.workers.dev",
   "steps": [
     {
       "step": "connected to Nym",
-      "atSecond": 7
+      "atSecond": 10
     },
     {
       "step": "registered an ERC-8004 agent and opened its inbox",
-      "atSecond": 52
+      "atSecond": 48
     },
     {
       "step": "dropped a report",
-      "atSecond": 68
+      "atSecond": 76
     },
     {
       "step": "the project read it and answered",
-      "atSecond": 83
+      "atSecond": 96
     },
     {
       "step": "the reporter read the answer",
-      "atSecond": 84
+      "atSecond": 97
     }
   ],
   "sourceIp": {
-    "mixnet": "213.183.63.103",
+    "mixnet": "185.100.86.124",
     "direct": "203.0.113.7",
     "directIsRedacted": true,
     "different": true
@@ -32,7 +32,7 @@
   "contacted": {
     "https://underdoor.adoranto737.workers.dev": 8,
     "https://validator.nymtech.net": 6,
-    "wss://bwnymalpha.gutss.website:9001": 2
+    "wss://nym-exit-cygnus.bwnym.xyz:9001": 2
   },
   "toWebHostAfterLoading": 0,
   "flows": [
@@ -41,56 +41,56 @@
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
       "sent": "6",
       "failed": "0",
-      "median": "2.8 s"
+      "median": "4.9 s"
     },
     {
       "flow": "Read sealed envelopes, and confirm one landed",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
-      "sent": "22",
+      "sent": "28",
       "failed": "0",
-      "median": "0.8 s"
+      "median": "1.0 s"
     },
     {
       "flow": "Read the signing nonce of a project owner",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
       "sent": "1",
       "failed": "0",
-      "median": "0.8 s"
+      "median": "1.1 s"
     },
     {
       "flow": "Wait for a transaction",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
       "sent": "2",
       "failed": "0",
-      "median": "2.3 s"
+      "median": "0.9 s"
     },
     {
       "flow": "Drop an envelope",
       "host": "underdoor-relay.adoranto737.workers.dev",
       "sent": "2",
       "failed": "0",
-      "median": "3.3 s"
+      "median": "2.1 s"
     },
     {
       "flow": "Open a project inbox",
       "host": "underdoor-relay.adoranto737.workers.dev",
       "sent": "1",
       "failed": "0",
-      "median": "10.5 s"
+      "median": "6.4 s"
     },
     {
       "flow": "Register an ERC-8004 identity, gas paid by MegaFuel",
       "host": "bsc-megafuel-testnet.nodereal.io",
       "sent": "2",
       "failed": "0",
-      "median": "21.7 s"
+      "median": "20.5 s"
     },
     {
       "flow": "Ask an echo service which IP it sees",
       "host": "api.ipify.org",
       "sent": "1",
       "failed": "0",
-      "median": "7.3 s"
+      "median": "7.9 s"
     }
   ],
   "attempts": [
