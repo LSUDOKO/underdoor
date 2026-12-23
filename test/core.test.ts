@@ -1,0 +1,108 @@
+import { describe, expect, test } from "bun:test";
+import { type Hex, hexToBytes, keccak256, size } from "viem";
+import { formatCode, newCode, parseCode } from "../src/core/code.ts";
+import type { Door } from "../src/core/door.ts";
+import {
+  commitmentOf,
+  keysFrom,
+  MAX_MESSAGE_BYTES,
+  type Message,
+  MessageTooLong,
+  messageBytes,
+  open,
+  openCommitment,
+  seal,
+} from "../src/core/envelope.ts";
+import { findStamp, isStamped } from "../src/core/stamp.ts";
+
+const secret = (n: number) => new Uint8Array(32).fill(n);
+const reply = (body: string): Message => ({ kind: "reply", body });
+
+describe("envelope", () => {
+  test("only the recipient can open it", async () => {
+    const project = await keysFrom(secret(1));
+    const other = await keysFrom(secret(2));
+    const { envelope } = await seal(project.publicKey, reply("drain() has no access check"));
+    expect((await open(project, envelope))?.message).toEqual(reply("drain() has no access check"));
+    expect(await open(other, envelope)).toBeNull();
+  });
+
+  test("a short reply and a full report look the same from outside", async () => {
+    const a = await keysFrom(secret(1));
+    const b = await keysFrom(secret(2));
+    const report: Message = {
+      kind: "report",
+      target: "0x000000000000000000000000000000000000dEaD",
+      agentId: "0",
+      severity: "critical",
+      title: "Anyone can drain the vault",
+      body: "x".repeat(3000),
+      replyKey: a.publicKey,
+    };
+    const envelopes = [
+      (await seal(a.publicKey, reply("ok"))).envelope,
+      (await seal(b.publicKey, report)).envelope,
+      (await seal(a.publicKey, reply("ok"))).envelope,
+    ];
+    for (const e of envelopes) {
+      expect(size(e)).toBe(4096);
+      expect(e).not.toContain(a.publicKey.slice(2));
+      expect(e).not.toContain(b.publicKey.slice(2));
+    }
+    expect(envelopes[0]).not.toBe(envelopes[2]);
+  });
+
+  test("a changed byte anywhere makes it unreadable", async () => {
+    const keys = await keysFrom(secret(1));
+    const { envelope } = await seal(keys.publicKey, reply("ok"));
+    for (const at of [0, 40, 70, 4095]) {
+      const bytes = hexToBytes(envelope);
+      bytes[at] = (bytes[at] ?? 0) ^ 1;
+      const changed = `0x${Buffer.from(bytes).toString("hex")}` as Hex;
+      expect(await open(keys, changed)).toBeNull();
+    }
+  });
+
+  test("the reporter can prove the content later, and cannot swap it", async () => {
+    const keys = await keysFrom(secret(1));
+    const { envelope, opening } = await seal(keys.publicKey, reply("found on Monday"));
+    expect(openCommitment(commitmentOf(envelope), opening)?.message).toEqual(reply("found on Monday"));
+    const other = await seal(keys.publicKey, reply("found on Tuesday"));
+    expect(openCommitment(commitmentOf(envelope), other.opening)).toBeNull();
+  });
+
+  test("a message that fills the envelope fits, one byte more is refused", async () => {
+    const keys = await keysFrom(secret(1));
+    const room = MAX_MESSAGE_BYTES - messageBytes(reply(""));
+    const { envelope } = await seal(keys.publicKey, reply("a".repeat(room)));
+    expect((await open(keys, envelope))?.message).toEqual(reply("a".repeat(room)));
+    await expect(seal(keys.publicKey, reply("a".repeat(room + 1)))).rejects.toBeInstanceOf(MessageTooLong);
+  });
+});
+
+describe("return code", () => {
+  test("survives being retyped by hand", () => {
+    const code = newCode();
+    const bytes = parseCode(code);
+    expect(bytes && formatCode(bytes)).toBe(code);
+    expect(parseCode(` ${code.toLowerCase().replaceAll("-", " ")} `)).toEqual(bytes);
+    expect(parseCode(code.replaceAll("0", "o").replaceAll("1", "l"))).toEqual(bytes);
+  });
+
+  test("rejects what is not a code", () => {
+    for (const bad of ["", "ABCD", `${newCode()}X`, "U".repeat(32)]) expect(parseCode(bad)).toBeNull();
+  });
+});
+
+describe("stamp", () => {
+  const door: Door = { address: "0x000000000000000000000000000000000000bEEF", chainId: 97, stampBits: 10 };
+  test("fits one envelope, one contract and one chain", () => {
+    const id = keccak256("0x01");
+    const strict = { ...door, stampBits: 14 };
+    const stamp = findStamp(strict, id);
+    expect(isStamped(strict, id, stamp)).toBe(true);
+    expect(isStamped(strict, keccak256("0x02"), stamp)).toBe(false);
+    expect(isStamped({ ...strict, chainId: 56 }, id, stamp)).toBe(false);
+    expect(isStamped(strict, id, -1n)).toBe(false);
+  });
+});
