@@ -41,10 +41,10 @@ sequenceDiagram
     R->>N: Download every envelope, open the answer
 ```
 
-1. **Only the real project can open an inbox.** The contract checks that the signer is its `owner()`, holds its default admin role, or owns its ERC-8004 agent. Safe wallets work through ERC-1271. Without this check, a scammer could collect other teams' bugs.
+1. **Only the real project can open an inbox.** The contract checks that the signer is its `owner()`, holds its default admin role, or owns its ERC-8004 agent. Contract wallets can sign through ERC-1271. That is tested with a one-signer stand-in, not with a real Safe. Without this check, a scammer could collect other teams' bugs.
 2. **All envelopes look the same.** Reports, answers and follow-ups are each 4096 bytes and name no recipient. A watcher sees that one more envelope exists.
 3. **Readers download everything.** The page fetches all inboxes and all envelopes and tries its key on each. Someone sending a report downloads the same list, so a server cannot tell senders from readers.
-4. **A lying server gets caught.** The page reads from two RPC operators and stops if they differ. A swapped key would let someone else read the report, and a hidden envelope would hide an answer.
+4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
 
 ## On BNB Chain
@@ -63,7 +63,7 @@ The last three transactions have the same sender, size and shape. Nothing in the
 
 ## Network-flow coverage
 
-[`src/core/route.ts`](src/core/route.ts) is the only module that makes requests. Every request names a flow, and each flow lists the hosts it may reach.
+The page sends everything with Nym's [`mix-fetch`](https://www.npmjs.com/package/@nymproject/mix-fetch), and [`src/core/route.ts`](src/core/route.ts) is the only module that calls it. Every request names a flow, and each flow lists the hosts it may reach.
 
 | Flow                                      | Goes to               | Route |
 | ----------------------------------------- | --------------------- | ----- |
@@ -78,38 +78,38 @@ The last three transactions have the same sender, size and shape. Nothing in the
 
 These connections do not use the mixnet:
 
-| Connection                                    | Why                                                       | What it reveals                                                  |
-| --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
-| Nym's directory, `validator.nymtech.net`      | The tunnel needs a map before it can start                | That you use Nym                                                 |
-| The Nym entry gateway                         | It carries your encrypted packets in                      | Your IP address, not the destination                             |
-| Loading the page                              | A browser has to fetch it first. A local copy avoids this | That you opened Underdoor                                        |
-| A project owner's wallet extension            | Extensions run outside the page. Reporters never use one  | That the owner, who is public, signed                            |
-| Our relay to `bsc-testnet-rpc.publicnode.com` | It is a server. It checks and posts transactions there    | Cloudflare's address, and sealed bytes that become public anyway |
+| Connection                                    | Why                                                                                        | What it reveals                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Nym's directory, `validator.nymtech.net`      | The tunnel needs a map, and refreshes it now and then. The page reads which gateways exist | That you use Nym                                                 |
+| The Nym entry gateway                         | It carries your encrypted packets in                                                       | Your IP address, not the destination                             |
+| Loading the page                              | A browser has to fetch it first. A local copy avoids this                                  | That you opened Underdoor                                        |
+| A project owner's wallet extension            | Extensions run outside the page. Reporters never use one                                   | That the owner, who is public, signed                            |
+| Our relay to `bsc-testnet-rpc.publicnode.com` | It is a server. It checks and posts transactions there                                     | Cloudflare's address, and sealed bytes that become public anyway |
 
 ## Routing report
 
 [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is the full report. `bun run report` plays the whole story three times through Nym and three times directly, and writes it. A GitHub machine ran it, so nobody's home address is involved.
 
 - **Source IP:** the echo service saw a Nym exit instead of the machine's own address.
-- **Bypass check:** Node reported every TCP socket. While the app ran through Nym, it opened none. The script fails if it finds one to an app host.
+- **Bypass check:** Node reported every TCP and UDP socket. Until the direct run, the script allows only Nym's directory and gateways, and stops at any other host.
 - **Latency:** the report compares every flow with and without Nym. Over 167 requests, reading envelopes goes from 0.1 s to 0.7 s, and dropping one from 0.3 s to 1.5 s.
 
 `bun run report:browser` plays the same story in Chrome on the published page and records every host Chrome contacts: [result](docs/browser-check.json), [screenshot](docs/browser-check.png).
 
-The saved files show `203.0.113.7` in place of the direct address. The scripts compare the real one.
+Both ran on GitHub machines, which are thrown away afterwards, so the files show both addresses. On your own computer the scripts replace yours.
 
 There is no clearnet fallback. Two things enforce that:
 
 - **In code:** when Nym fails, the request fails. [`test/flow.test.ts`](test/flow.test.ts) checks that nothing else is tried.
-- **In the browser:** the page policy allows only Nym's directory and WebSockets on port 9001, which Nym gateways use. The Routing view has a "Try to leak" button that sends plain requests to each app host and shows the browser refusing them. [`test/browser/app.test.ts`](test/browser/app.test.ts) checks this in Chrome.
+- **In the browser:** before Nym starts, the page reads the list of gateways from Nym's directory and limits its own security policy to those hosts. The browser refuses everything else, and the page cannot undo it. The "Try to leak" button in the Routing view shows that for every app host, including a WebSocket on the port gateways use. [`test/browser/app.test.ts`](test/browser/app.test.ts) checks this in Chrome.
 
 ## Use of the BNB stack
 
-| Part                       | What it does here                                                                                          | Without it                                        |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                          | The relay could drop or reorder reports in secret |
-| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service | Agents have no `owner()` to check                 |
-| MegaFuel                   | Pays for an identity from an empty account                                                                 | Trying Underdoor would need test BNB              |
+| Part                       | What it does here                                                                                                          | Without it                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                                          | The relay could drop or reorder reports in secret |
+| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service                 | Agents have no `owner()` to check                 |
+| MegaFuel                   | Pays for an identity from an empty account. It sponsors only chosen contracts, so our relay pays for inboxes and envelopes | Trying Underdoor would need test BNB              |
 
 ## Limits
 

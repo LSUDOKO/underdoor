@@ -2,10 +2,13 @@ import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { type Browser, chromium, type Page } from "playwright";
 import { type Abi, createPublicClient, createTestClient, createWalletClient, type Hex, http } from "viem";
-import { privateKeyToAccount } from "viem/accounts";
+import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
+import { createClient } from "../../src/core/client.ts";
 import { IDENTITY_REGISTRY } from "../../src/core/door.ts";
-import { SPONSOR } from "../../src/core/route.ts";
+import { keysFrom } from "../../src/core/envelope.ts";
+import { createRoute, SPONSOR } from "../../src/core/route.ts";
+import { findStamp } from "../../src/core/stamp.ts";
 import { Payer } from "../../src/relay/worker.ts";
 import { DOOR, RELAY } from "./config.local.ts";
 
@@ -25,6 +28,9 @@ const relay = new Payer(
   env,
 );
 
+const owner = privateKeyToAccount(generatePrivateKey());
+let vault: Hex;
+
 let chain: ReturnType<typeof Bun.spawn>;
 let server: ReturnType<typeof Bun.serve>;
 let browser: Browser;
@@ -39,9 +45,7 @@ const artifact = async (path: string): Promise<{ abi: Abi; bytecode: Hex; deploy
 };
 
 /** Plays every remote host the page talks to. */
-async function proxy(request: Request): Promise<Response> {
-  const url = new URL(request.url).searchParams.get("url") ?? "";
-  const body = await request.text();
+async function proxy(url: string, body: string): Promise<Response> {
   if (url.startsWith(RELAY)) return relay.fetch(new Request(url, { method: "POST", body }));
   if (url.startsWith(SPONSOR) && body.includes("pm_isSponsorable")) {
     return Response.json({ jsonrpc: "2.0", id: 1, result: { sponsorable: true } });
@@ -72,12 +76,15 @@ beforeAll(async () => {
     bytecode: (await artifact("Underdoor.t.sol/Agents")).deployed,
   });
 
+  const project = await artifact("Underdoor.t.sol/OwnedProject");
+  const deployed = await wallet.deployContract({ ...project, args: [owner.address] });
+  vault = (await reader.waitForTransactionReceipt({ hash: deployed })).contractAddress ?? "0x";
+
   expect(await Bun.spawn(["bun", "scripts/build.ts", "--local"], { stdout: "ignore" }).exited).toBe(0);
   server = Bun.serve({
     port: 0,
     fetch(request) {
       const { pathname } = new URL(request.url);
-      if (pathname === "/proxy") return proxy(request);
       return new Response(Bun.file(`dist-local${pathname === "/" ? "/index.html" : pathname}`));
     },
   });
@@ -86,10 +93,25 @@ beforeAll(async () => {
   page.setDefaultTimeout(15_000);
   page.on("request", (request) => {
     const { origin, pathname } = new URL(request.url());
-    if (origin === server.url.origin && pathname !== "/proxy") toWebHost.push(pathname);
+    if (origin === server.url.origin) toWebHost.push(pathname);
     if (!request.url().startsWith(server.url.href) && !/^(blob|data):/.test(request.url()))
       outside.push(request.url());
   });
+  await page.exposeFunction("throughTheTest", async (url: string, body: string) =>
+    (await proxy(url, body)).text(),
+  );
+  // A wallet that signs the JSON it is given and nothing else, like a browser extension.
+  await page.exposeFunction("walletSigns", (json: string) => owner.signTypedData(JSON.parse(json)));
+  await page.addInitScript((address) => {
+    const signs = (window as unknown as { walletSigns: (json: string) => Promise<string> }).walletSigns;
+    const request = async ({ method, params }: { method: string; params?: string[] }) =>
+      method === "eth_requestAccounts"
+        ? [address]
+        : method === "eth_signTypedData_v4"
+          ? signs(params?.[1] ?? "")
+          : null;
+    Object.assign(window, { ethereum: { request } });
+  }, owner.address);
   await page.goto(server.url.href);
 }, 40_000);
 
@@ -169,13 +191,65 @@ test("a report goes from a stranger to the project and back", async () => {
   expect(toWebHost.slice(loaded)).toEqual([]);
 }, 60_000);
 
+test("the owner of a contract opens its inbox with a browser wallet", async () => {
+  await page.reload();
+  await page.getByText("Connected through Nym").waitFor();
+  await tab("Project inbox");
+  await page.getByLabel("Contract address on BSC testnet").fill(vault);
+  await page.getByLabel("Project name").fill("Vault");
+  await button("Sign and open the inbox").click();
+  await page.getByText("Vault has an inbox.").waitFor();
+}, 60_000);
+
+/** The same client the page uses, acting for the project from somewhere else. */
+const elsewhere = createClient({
+  door: DOOR,
+  rpc: [RPC],
+  route: createRoute({
+    relay: RELAY,
+    rpc: [RPC],
+    transport: async (url, init) => proxy(url, `${init?.body}`),
+  }),
+});
+
+test("a report is not sealed with a key the project has just replaced", async () => {
+  await tab("Report a hole");
+  const projects = page.getByRole("combobox");
+  await projects.locator("option", { hasText: "Vault" }).waitFor({ state: "attached" });
+  await projects.selectOption({
+    label: (await projects.locator("option", { hasText: "Vault" }).innerText()).trim(),
+  });
+  await page.getByLabel("What is wrong, in one line").fill("Written slowly");
+  await page.getByLabel("How to reproduce it").fill("Slowly.");
+  const { publicKey } = await keysFrom(new Uint8Array(32).fill(5));
+  const before = (await elsewhere.envelopes()).length;
+  await elsewhere.openInbox(owner, { target: vault, agentId: 0n, key: publicKey, name: "Vault" }, (id) =>
+    findStamp(DOOR, id),
+  );
+  await button("Slide it under the door").click();
+  await page.getByText("just changed or closed its inbox").waitFor();
+  expect(await elsewhere.envelopes()).toHaveLength(before);
+}, 60_000);
+
+test("the owner of an existing agent opens its inbox with a browser wallet", async () => {
+  const agentId = await elsewhere.registerIdentity(owner, "data:,");
+  await page.reload();
+  await page.getByText("Connected through Nym").waitFor();
+  await tab("Project inbox");
+  await page.getByLabel("An ERC-8004 agent").check();
+  await page.getByLabel("Agent number on BSC testnet").fill(`${agentId}`);
+  await page.getByLabel("Project name").fill("My agent");
+  await button("Sign and open the inbox").click();
+  await page.getByText("My agent has an inbox.").waitFor();
+}, 60_000);
+
 test("the page policy blocks every direct request", async () => {
   await tab("Routing");
   await button("Try to leak").click();
   await page.locator(".attempts li").first().waitFor();
   const results = await page.locator(".attempts li").allInnerTexts();
   await shot("routing");
-  expect(results).toHaveLength(7);
+  expect(results).toHaveLength(8);
   expect(results.filter((line) => !line.endsWith("blocked by the page policy"))).toEqual([]);
   expect(outside).toEqual([]);
 }, 30_000);

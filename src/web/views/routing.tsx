@@ -12,7 +12,7 @@ const CLEARNET = [
   {
     what: "Nym's network directory",
     host: "validator.nymtech.net",
-    why: "The tunnel needs a map of the mixnet before it can use it.",
+    why: "The tunnel needs a map of the mixnet, and refreshes it now and then. The page also reads which gateways exist.",
   },
   {
     what: "Entry gateway",
@@ -50,7 +50,8 @@ async function tryToLeak(): Promise<Attempt[]> {
   };
   addEventListener("securitypolicyviolation", onViolation);
   const urls = [...RPC_HOSTS, RELAY, SPONSOR, ECHO];
-  const sockets = RPC_HOSTS.map((url) => url.replace("https:", "wss:"));
+  // The last one uses the port of Nym gateways, on a host that is not one.
+  const sockets = [...RPC_HOSTS, `${RPC_HOSTS[0]}:9001`].map((url) => url.replace("https:", "wss:"));
   await Promise.allSettled(urls.map((url) => fetch(url, { mode: "no-cors" })));
   for (const url of sockets) {
     try {

@@ -16,6 +16,8 @@ export const doorAbi = parseAbi([
   "function inboxes(uint256 from, uint256 count) view returns (Inbox[] list)",
   "function envelopes(uint256 from, uint256 count) view returns (Envelope[] list)",
   "function envelopesHash(uint256 from, uint256 count) view returns (bytes32)",
+  "event InboxOpened(uint256 indexed index, address indexed target, uint256 agentId, bytes32 key)",
+  "event Dropped(uint256 indexed index, bytes32 indexed id)",
   "error NotOwner()",
   "error BadSignature()",
   "error BadName()",

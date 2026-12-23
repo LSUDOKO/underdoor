@@ -43,6 +43,7 @@ Underdoor protects one thing first: the link between a report and the person who
 
 ## Trust in other systems
 
+- The browser may reach every gateway in Nym's directory, several hundred hosts run by different people. Whoever controls that directory could add one. Nothing the page sends there is readable without the rest of the mixnet.
 - The ERC-8004 registry can be upgraded by its administrators. They could reassign an agent, and its new owner could replace the inbox.
 - If the web host and the relay belong to the same operator, that operator could compare when a visitor loaded the page with when an envelope arrived. A local copy of the page avoids this.
 

@@ -14,6 +14,7 @@ Each row is a claim, the code that makes it true, and the command that checks it
 | End to end on BNB Chain | A report reaches the project and the answer comes back              | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "reaches the project"` |
 | End to end on BNB Chain | The same in a real browser, with proof and a rejected forgery       | [`src/web/`](src/web)                          | `bun test test/browser -t "stranger"`                 |
 | End to end on BNB Chain | Only the owner of a contract or agent can open its inbox            | [`Underdoor.sol`](contracts/src/Underdoor.sol) | `forge test`                                          |
+| End to end on BNB Chain | Contract and agent owners open an inbox with a browser wallet       | [`src/web/wallet.ts`](src/web/wallet.ts)       | `bun test test/browser -t "browser wallet"`           |
 | End to end on BNB Chain | One lying RPC server cannot swap an inbox key                       | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "swaps"`               |
 | End to end on BNB Chain | A server cannot hide a key change or alter an envelope              | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "a server"`            |
 | End to end on BNB Chain | One stamp pays for one request, even after a restart                | [`src/relay/worker.ts`](src/relay/worker.ts)   | `bun test test/flow.test.ts -t "one stamp"`           |
@@ -23,5 +24,6 @@ Each row is a claim, the code that makes it true, and the command that checks it
 
 - No independent audit has been done.
 - `test/browser` replaces Nym with a local stand-in, so that CI does not depend on a live network. `bun run report:browser` uses the real one.
+- Contract wallets are tested with a one-signer stand-in, not with a real Safe. Browser wallets are tested with one that signs the exact JSON it gets, not with each product.
 - Anonymity depends on Nym's own guarantees. We test routing, not the mixnet itself.
 - No outside project uses Underdoor yet.

@@ -63,6 +63,12 @@ export function ReportView({
     if (!session || !inbox) return;
     setPhase({ kind: "sending", step: "stamping" });
     try {
+      // The project may have changed its key while this was being written.
+      const now = (await session.client.directory()).find((entry) => idOf(entry) === idOf(inbox));
+      if (now?.key !== inbox.key) {
+        reload();
+        throw new Error("This project just changed or closed its inbox. Check it and send again.");
+      }
       const { publicKey } = await keysFrom(parseCode(code.current) ?? new Uint8Array());
       const message = { ...draft, target: inbox.target, agentId: `${inbox.agentId}` };
       sealed.current = await sealOnce(sealed.current, inbox.key, message, publicKey);
