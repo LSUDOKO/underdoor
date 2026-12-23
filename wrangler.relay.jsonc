@@ -6,7 +6,7 @@
   // A relay for anonymous reports must not keep request logs.
   "observability": { "enabled": false },
   "vars": {
-    "DOOR": "0x0000000000000000000000000000000000000000",
+    "DOOR": "0xabb11f689fe030bb5797fa84e4dd0827ec99aa81",
     "STAMP_BITS": "20",
     "RPC_URL": "https://bsc-testnet-rpc.publicnode.com"
   }
