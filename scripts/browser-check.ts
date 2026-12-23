@@ -8,10 +8,9 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
-import { RELAY } from "../src/core/config.ts";
+import { PAGE, RELAY } from "../src/core/config.ts";
 import { ECHO, RPC_HOSTS, SPONSOR } from "../src/core/route.ts";
 
-const PAGE = "https://underdoor.adoranto737.workers.dev";
 const browser = await chromium.launch({ channel: "chrome" });
 const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 page.setDefaultTimeout(240_000);

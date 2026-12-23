@@ -287,7 +287,7 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
     /** Registers a new ERC-8004 identity from an empty account. MegaFuel, BNB Chain's gas sponsor, pays. */
     async registerIdentity(account: PrivateKeyAccount, uri: string): Promise<bigint> {
       const data = encodeFunctionData({ abi: registryAbi, functionName: "register", args: [uri] });
-      const gas = 400_000n;
+      const gas = 700_000n;
       const query = {
         from: account.address,
         to: IDENTITY_REGISTRY,

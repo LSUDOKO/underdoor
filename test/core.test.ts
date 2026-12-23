@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { type Hex, hexToBytes, keccak256, size } from "viem";
 import { formatCode, newCode, parseCode } from "../src/core/code.ts";
-import type { Door } from "../src/core/door.ts";
+import { agentCard, type Door } from "../src/core/door.ts";
 import {
   commitmentOf,
   keysFrom,
@@ -108,5 +108,14 @@ describe("stamp", () => {
     expect(isStamped(strict, keccak256("0x02"), stamp)).toBe(false);
     expect(isStamped({ ...strict, chainId: 56 }, id, stamp)).toBe(false);
     expect(isStamped(strict, id, -1n)).toBe(false);
+  });
+});
+
+test("an agent card follows ERC-8004 and says where to report", async () => {
+  const card = await (await fetch(agentCard("Tür & Töchter 门", "https://page.test"))).json();
+  expect(card).toMatchObject({
+    type: "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+    name: "Tür & Töchter 门",
+    services: [{ name: "security", endpoint: "https://page.test" }],
   });
 });

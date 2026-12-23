@@ -7,3 +7,4 @@ export const DOOR: Door = {
   stampBits: 20,
 };
 export const RELAY = "https://underdoor-relay.adoranto737.workers.dev";
+export const PAGE = "https://underdoor.adoranto737.workers.dev";

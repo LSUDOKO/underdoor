@@ -68,7 +68,8 @@ const refuse = (status: number, error: string) => json(status, { error });
  * The relay account. It is one Durable Object, because there is one account: transactions need numbers in order, and a
  * call that reverts on chain leaves its stamp valid, so the relay must remember what it paid for.
  *
- * It keeps the hash of each request and its transaction. Both are public on chain, and neither names a sender.
+ * It keeps the hash of each request, its transaction and when it was sent. The chain shows the same, and none of it
+ * names a visitor.
  *
  * ponytail: one request at a time, a few per second. Use several relay accounts, one object each, if that is too slow.
  */

@@ -13,8 +13,8 @@ import { keccak256 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { type Client, createClient } from "../src/core/client.ts";
 import { newCode, parseCode } from "../src/core/code.ts";
-import { DOOR, RELAY } from "../src/core/config.ts";
-import { IDENTITY_REGISTRY } from "../src/core/door.ts";
+import { DOOR, PAGE, RELAY } from "../src/core/config.ts";
+import { agentCard, IDENTITY_REGISTRY } from "../src/core/door.ts";
 import { keysFrom, open, seal } from "../src/core/envelope.ts";
 import { connectMixnet } from "../src/core/mixnet.ts";
 import { createRoute, ECHO, FLOWS, type Flow, type Route, type Trace } from "../src/core/route.ts";
@@ -54,8 +54,7 @@ async function story(client: Client, route: Route) {
   const started = performance.now();
 
   const account = privateKeyToAccount(generatePrivateKey());
-  const card = `data:application/json,${encodeURIComponent('{"name":"Routing report"}')}`;
-  const agentId = await client.registerIdentity(account, card);
+  const agentId = await client.registerIdentity(account, agentCard("Routing report", PAGE));
   step(`registered ERC-8004 agent ${agentId}`);
 
   const inboxKeys = await keysFrom(parseCode(newCode()) ?? new Uint8Array());

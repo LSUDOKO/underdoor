@@ -3,7 +3,8 @@ import { type Hex, isAddress } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Signer } from "../../core/client.ts";
 import { newCode, parseCode } from "../../core/code.ts";
-import { IDENTITY_REGISTRY, type Subject } from "../../core/door.ts";
+import { PAGE } from "../../core/config.ts";
+import { agentCard, IDENTITY_REGISTRY, type Subject } from "../../core/door.ts";
 import { type Keys, keysFrom } from "../../core/envelope.ts";
 import { CodeCard, CodeForm, ProofButton, WriteBack } from "../parts.tsx";
 import {
@@ -67,10 +68,12 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
       if (!session) return;
       setBusy("Registering a free ERC-8004 identity. BNB Chain's MegaFuel pays the gas.");
       const label = "Practice project";
-      const card = `data:application/json,${encodeURIComponent(JSON.stringify({ name: label }))}`;
       if (!practice.current) {
         const account = privateKeyToAccount(generatePrivateKey());
-        practice.current = { account, agentId: await session.client.registerIdentity(account, card) };
+        practice.current = {
+          account,
+          agentId: await session.client.registerIdentity(account, agentCard(label, PAGE)),
+        };
       }
       const { account, agentId } = practice.current;
       await publish(account, { target: IDENTITY_REGISTRY, agentId }, label);
