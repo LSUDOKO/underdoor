@@ -4,6 +4,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
+import { RELAY } from "../src/core/config.ts";
 import { ECHO, RPC_HOSTS, SPONSOR } from "../src/core/route.ts";
 
 const server = Bun.serve({
@@ -43,12 +44,12 @@ await server.stop(true);
 
 const direct = (await (await fetch(ECHO)).text()).trim();
 const mixnet = /saw (\S+)\. /.exec(answer)?.[1] ?? "";
-const app = [...RPC_HOSTS, SPONSOR, ECHO].map((url) => new URL(url).host);
+const app = [...RPC_HOSTS, RELAY, SPONSOR, ECHO].map((url) => new URL(url).host);
 const leaked = throughNym.filter((url) => app.includes(new URL(url).host));
 const result = {
   createdAt: new Date().toISOString(),
   setupMs,
-  sourceIp: { mixnet, direct: "203.0.113.7", different: mixnet !== direct },
+  sourceIp: { mixnet, direct: "203.0.113.7", directIsRedacted: true, different: mixnet !== direct },
   contacted: throughNym,
   attempts,
 };

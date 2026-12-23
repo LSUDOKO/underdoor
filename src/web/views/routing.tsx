@@ -41,16 +41,25 @@ type Attempt = { host: string; result: "blocked" | "leaked" };
 async function tryToLeak(): Promise<Attempt[]> {
   const blocked = new Set<string>();
   const onViolation = (event: SecurityPolicyViolationEvent) => {
-    if (URL.canParse(event.blockedURI)) blocked.add(new URL(event.blockedURI).host);
+    if (URL.canParse(event.blockedURI)) blocked.add(new URL(event.blockedURI).href);
   };
   addEventListener("securitypolicyviolation", onViolation);
   const urls = [...RPC_HOSTS, RELAY, SPONSOR, ECHO];
+  const sockets = RPC_HOSTS.map((url) => url.replace("https:", "wss:"));
   await Promise.allSettled(urls.map((url) => fetch(url, { mode: "no-cors" })));
+  for (const url of sockets) {
+    try {
+      new WebSocket(url).close();
+    } catch {
+      // Some browsers throw here, others only report the violation.
+    }
+  }
   await new Promise((done) => setTimeout(done, 100));
   removeEventListener("securitypolicyviolation", onViolation);
-  return urls.map((url) => {
-    const { host } = new URL(url);
-    return { host, result: blocked.has(host) ? "blocked" : "leaked" };
+  return [...urls, ...sockets].map((url) => {
+    const { host, href, protocol } = new URL(url);
+    const name = protocol === "wss:" ? `${host} by WebSocket` : host;
+    return { host: name, result: blocked.has(href) ? "blocked" : "leaked" };
   });
 }
 

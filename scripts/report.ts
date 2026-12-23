@@ -130,7 +130,7 @@ const flows = (Object.keys(FLOWS) as Flow[]).map((flow) => ({
   direct: timing(direct.traces, flow),
 }));
 const appHosts = new Set(flows.flatMap((flow) => flow.hosts));
-const leaks = [...sockets.app.keys()].filter((host) => appHosts.has(host));
+const leaks = [...sockets.setup.keys(), ...sockets.app.keys()].filter((host) => appHosts.has(host));
 if (leaks.length) throw new Error(`These hosts were contacted directly: ${leaks.join(", ")}`);
 
 const report = {
@@ -140,7 +140,7 @@ const report = {
   relay: RELAY,
   setupMs,
   // 203.0.113.7 is a documentation address. The real one stays out of the repository.
-  sourceIp: { mixnet: mixedIp, direct: "203.0.113.7", different: true },
+  sourceIp: { mixnet: mixedIp, direct: "203.0.113.7", directIsRedacted: true, different: true },
   sockets: Object.fromEntries(
     Object.entries(sockets).map(([name, hosts]) => [name, Object.fromEntries(hosts)]),
   ),
