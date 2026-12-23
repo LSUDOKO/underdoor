@@ -10,33 +10,33 @@ It ran on a GitHub machine: [log](https://github.com/LSUDOKO/underdoor/actions/r
 
 Through the mixnet:
 
-| Flow | Host |
-| --- | --- |
-| Read the list of project inboxes | `bsc-testnet-rpc.publicnode.com`, `bsc-testnet-dataseed.bnbchain.org` |
-| Read sealed envelopes, and confirm one landed | `bsc-testnet-rpc.publicnode.com`, `bsc-testnet-dataseed.bnbchain.org` |
-| Read the signing nonce of a project owner | `bsc-testnet-rpc.publicnode.com` |
-| Wait for a transaction | `bsc-testnet-rpc.publicnode.com` |
-| Drop an envelope | `underdoor-relay.adoranto737.workers.dev` |
-| Open a project inbox | `underdoor-relay.adoranto737.workers.dev` |
-| Register an ERC-8004 identity, gas paid by MegaFuel | `bsc-megafuel-testnet.nodereal.io` |
-| Ask an echo service which IP it sees | `api.ipify.org` |
+| Flow                                                | Host                                                                  |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| Read the list of project inboxes                    | `bsc-testnet-rpc.publicnode.com`, `bsc-testnet-dataseed.bnbchain.org` |
+| Read sealed envelopes, and confirm one landed       | `bsc-testnet-rpc.publicnode.com`, `bsc-testnet-dataseed.bnbchain.org` |
+| Read the signing nonce of a project owner           | `bsc-testnet-rpc.publicnode.com`                                      |
+| Wait for a transaction                              | `bsc-testnet-rpc.publicnode.com`                                      |
+| Drop an envelope                                    | `underdoor-relay.adoranto737.workers.dev`                             |
+| Open a project inbox                                | `underdoor-relay.adoranto737.workers.dev`                             |
+| Register an ERC-8004 identity, gas paid by MegaFuel | `bsc-megafuel-testnet.nodereal.io`                                    |
+| Ask an echo service which IP it sees                | `api.ipify.org`                                                       |
 
 On the clearnet:
 
-| Connection | Why | What it reveals |
-| --- | --- | --- |
-| `validator.nymtech.net` | The tunnel needs the map of the mixnet, and refreshes it now and then. | That you use Nym |
-| The Nym entry gateway, over a WebSocket | It carries the encrypted packets into the mixnet. | Your IP address and packet timing, not the destination |
-| The web host, when the page loads | A browser has to fetch the page first. A local copy avoids it. | That you opened Underdoor |
-| The relay's own link to `bsc-testnet-rpc.publicnode.com` | The relay is a server. It checks and posts transactions there. | Cloudflare's address, and sealed bytes that become public anyway |
-| A project owner's wallet extension | Extensions run outside the page. Reporters never use one. | That the owner, who is public, signed |
+| Connection                                               | Why                                                                    | What it reveals                                                  |
+| -------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `validator.nymtech.net`                                  | The tunnel needs the map of the mixnet, and refreshes it now and then. | That you use Nym                                                 |
+| The Nym entry gateway, over a WebSocket                  | It carries the encrypted packets into the mixnet.                      | Your IP address and packet timing, not the destination           |
+| The web host, when the page loads                        | A browser has to fetch the page first. A local copy avoids it.         | That you opened Underdoor                                        |
+| The relay's own link to `bsc-testnet-rpc.publicnode.com` | The relay is a server. It checks and posts transactions there.         | Cloudflare's address, and sealed bytes that become public anyway |
+| A project owner's wallet extension                       | Extensions run outside the page. Reporters never use one.              | That the owner, who is public, signed                            |
 
 ## 2. Source IP
 
-| Path | Address the echo service saw |
-| --- | --- |
-| Through Nym | `62.129.141.244` |
-| Direct | `52.242.219.180` (the GitHub machine) |
+| Path        | Address the echo service saw          |
+| ----------- | ------------------------------------- |
+| Through Nym | `62.129.141.244`                      |
+| Direct      | `52.242.219.180` (the GitHub machine) |
 
 The service was asked 3 times in every story. The script stops if an address appears on both sides.
 
@@ -71,16 +71,16 @@ In the browser, the page limits its own security policy to the directory and the
 
 Starting the tunnel took 5.7 s, once per session. Times are per request.
 
-| Flow | Nym median | Nym range | Samples | Failed tries | Direct median |
-| --- | --- | --- | --- | --- | --- |
-| Read the list of project inboxes | 1.9 s | 0.6 s to 6.5 s | 26 | 0 | 0.1 s |
-| Read sealed envelopes, and confirm one landed | 0.7 s | 0.5 s to 12.8 s | 116 | 0 | 0.1 s |
-| Read the signing nonce of a project owner | 0.7 s | 0.5 s to 0.8 s | 3 | 0 | 0.1 s |
-| Wait for a transaction | 1.2 s | 0.6 s to 9.4 s | 4 | 0 | 0.1 s |
-| Drop an envelope | 1.9 s | 1.7 s to 3.0 s | 9 | 0 | 0.3 s |
-| Open a project inbox | 0.9 s | 0.8 s to 5.0 s | 3 | 0 | 0.5 s |
-| Register an ERC-8004 identity, gas paid by MegaFuel | 3.0 s | 1.7 s to 7.0 s | 6 | 2 | 0.5 s |
-| Ask an echo service which IP it sees | 0.7 s | 0.5 s to 5.0 s | 9 | 0 | 0.1 s |
+| Flow                                                | Nym median | Nym range       | Samples | Failed tries | Direct median |
+| --------------------------------------------------- | ---------- | --------------- | ------- | ------------ | ------------- |
+| Read the list of project inboxes                    | 1.9 s      | 0.6 s to 6.5 s  | 26      | 0            | 0.1 s         |
+| Read sealed envelopes, and confirm one landed       | 0.7 s      | 0.5 s to 12.8 s | 116     | 0            | 0.1 s         |
+| Read the signing nonce of a project owner           | 0.7 s      | 0.5 s to 0.8 s  | 3       | 0            | 0.1 s         |
+| Wait for a transaction                              | 1.2 s      | 0.6 s to 9.4 s  | 4       | 0            | 0.1 s         |
+| Drop an envelope                                    | 1.9 s      | 1.7 s to 3.0 s  | 9       | 0            | 0.3 s         |
+| Open a project inbox                                | 0.9 s      | 0.8 s to 5.0 s  | 3       | 0            | 0.5 s         |
+| Register an ERC-8004 identity, gas paid by MegaFuel | 3.0 s      | 1.7 s to 7.0 s  | 6       | 2            | 0.5 s         |
+| Ask an echo service which IP it sees                | 0.7 s      | 0.5 s to 5.0 s  | 9       | 0            | 0.1 s         |
 
 The first request to a host is slower, because Nym has to open a new connection to it.
 
@@ -88,11 +88,11 @@ A try fails when no answer comes in time or the server reports an error. Underdo
 
 ## 5. Transactions
 
-| Story | Agent | Time | Register, paid by MegaFuel | Open inbox | Report, answer, thanks |
-| --- | --- | --- | --- | --- | --- |
-| Nym 1 | 3395 | 80 s | [0x2547…dee7](https://testnet.bscscan.com/tx/0x254736ac0fe8c045be9f3ecaade9485a4519bec5aa7c030638df8b09dbfadee7) | [0x34b9…ec29](https://testnet.bscscan.com/tx/0x34b9b43582ffbc604572d3fbf4d80b1e7e4e956555e755e0fb455d14a89bec29) | [0x908b…87e7](https://testnet.bscscan.com/tx/0x908be192ee69559040114cb4ea6c36f460ab2896298a474a9cba937d4d8187e7), [0x502e…76b0](https://testnet.bscscan.com/tx/0x502e4e2940c150fed073304d627c2faeef8670d772bc043c8175aa65b06976b0), [0x0117…7c06](https://testnet.bscscan.com/tx/0x0117d5d1e47f74c3ea4ec0dc6c1855c308f3d435df399b06a09051d2f2907c06) |
-| Nym 2 | 3396 | 69 s | [0x29a2…b3c1](https://testnet.bscscan.com/tx/0x29a21608258d2c45c949514da116d6f8b898565d746a9416e269a3865ba2b3c1) | [0x2b93…63ff](https://testnet.bscscan.com/tx/0x2b93e9a8897ebde32db69b74a83d0cf8b40c3734f566fcd21b348d474f2c63ff) | [0x373f…5b87](https://testnet.bscscan.com/tx/0x373f92400c535f984ff3879e4e48ff9b29bb370d6fc1507cdb2ed289d1205b87), [0x1c76…7077](https://testnet.bscscan.com/tx/0x1c76565660ba71d7538fe7969ff4639b0676310b476cece80079dc6ae05c7077), [0xa51c…cdb5](https://testnet.bscscan.com/tx/0xa51cc2fb0ea57ccacdfe2b3123574ee0ac4ca9e8ecfaf307a21d07e729bbcdb5) |
-| Nym 3 | 3397 | 60 s | [0xeb31…ecb1](https://testnet.bscscan.com/tx/0xeb31ad74f0ca344a7b4fd0249733090bdb0184ae7a517b77d1ff6b457a5becb1) | [0x121d…3c51](https://testnet.bscscan.com/tx/0x121d050ad41a2baa5c75f7b4dd4d6ca428e9d45ba5fc5494c30c61f3d6613c51) | [0x4047…5b8f](https://testnet.bscscan.com/tx/0x40476094c95e619034d33380f7e78bb0e8da0b6ef83d3782ef4af0457e6e5b8f), [0xc20a…7bfe](https://testnet.bscscan.com/tx/0xc20a51866336d9ad9031e3818cb51d8f6270da692c17793fade76b7f914b7bfe), [0xde57…b073](https://testnet.bscscan.com/tx/0xde5761127b3c63ab5a2c6a6a125ce986987afa26d8b690b20188e123bf78b073) |
-| Direct 1 | 3398 | 26 s | [0x501e…9a50](https://testnet.bscscan.com/tx/0x501e7dfe4e2e5fac5fda68e5441fde31231d161edf97e004a07032336c139a50) | [0x420c…4465](https://testnet.bscscan.com/tx/0x420cd2d49581cc8272ca8f364a04e4c09dfef6fd449af85e31110c2ca75e4465) | [0x4f0b…71e8](https://testnet.bscscan.com/tx/0x4f0b360998aaad075ba12a6053aa4a10f4aca34423747206dda69125c13d71e8), [0x013f…9eea](https://testnet.bscscan.com/tx/0x013f3a32af7d743f3ff50a4359df87c5dfefc5d59fc3c50cc73b073ac2359eea), [0x72c2…27fc](https://testnet.bscscan.com/tx/0x72c2246fba9d94f627432c74196554fa4ed15a4d4c0e22385a5413be78e627fc) |
-| Direct 2 | 3399 | 23 s | [0x2d22…7032](https://testnet.bscscan.com/tx/0x2d224575339f5fb59a5ecd1849b9cbb4b6bff2543118d717361a449e757a7032) | [0xd8ad…f229](https://testnet.bscscan.com/tx/0xd8adc283b22dfdbf60bf42667fa0c472b9ec663139f5948bfbd31f4ff6eef229) | [0x422a…fa86](https://testnet.bscscan.com/tx/0x422a68994ff585548bb5a4b1bcf4ff64611ba8fdb4a2f9ec81f1374d121dfa86), [0x2d14…74d1](https://testnet.bscscan.com/tx/0x2d1493e5380e16d3714ed5ac8669be4b1381a6f0a87e896f83cb5efc0ca674d1), [0xb5ae…1410](https://testnet.bscscan.com/tx/0xb5aeab32819c1d06525afe47c75ba295b512d914cfffc14b2258079543f41410) |
-| Direct 3 | 3400 | 28 s | [0x28d2…dcb0](https://testnet.bscscan.com/tx/0x28d267ed73057229c0a8c178de0c35e4b60d29b19f0ae375e8d36d71d7b0dcb0) | [0xb57b…7cb1](https://testnet.bscscan.com/tx/0xb57b3cf7e3ba094ca802eb922e3e6db1c343039d24a6613fb715cd8b06297cb1) | [0x0d0e…7dc5](https://testnet.bscscan.com/tx/0x0d0e425e0b7ac7b6b6f1fcb4ede8018d91940b60f10e4c6ff04db9c668b67dc5), [0x486b…f4e7](https://testnet.bscscan.com/tx/0x486be28038a123411bfeaecabb1469711e78cb966c095c14a35d6befac94f4e7), [0xafab…b1a3](https://testnet.bscscan.com/tx/0xafab90ccc56f73c596d97d1d39fd102257901e764a1a3f403351b5995646b1a3) |
+| Story    | Agent | Time | Register, paid by MegaFuel                                                                                       | Open inbox                                                                                                       | Report, answer, thanks                                                                                                                                                                                                                                                                                                                               |
+| -------- | ----- | ---- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nym 1    | 3395  | 80 s | [0x2547…dee7](https://testnet.bscscan.com/tx/0x254736ac0fe8c045be9f3ecaade9485a4519bec5aa7c030638df8b09dbfadee7) | [0x34b9…ec29](https://testnet.bscscan.com/tx/0x34b9b43582ffbc604572d3fbf4d80b1e7e4e956555e755e0fb455d14a89bec29) | [0x908b…87e7](https://testnet.bscscan.com/tx/0x908be192ee69559040114cb4ea6c36f460ab2896298a474a9cba937d4d8187e7), [0x502e…76b0](https://testnet.bscscan.com/tx/0x502e4e2940c150fed073304d627c2faeef8670d772bc043c8175aa65b06976b0), [0x0117…7c06](https://testnet.bscscan.com/tx/0x0117d5d1e47f74c3ea4ec0dc6c1855c308f3d435df399b06a09051d2f2907c06) |
+| Nym 2    | 3396  | 69 s | [0x29a2…b3c1](https://testnet.bscscan.com/tx/0x29a21608258d2c45c949514da116d6f8b898565d746a9416e269a3865ba2b3c1) | [0x2b93…63ff](https://testnet.bscscan.com/tx/0x2b93e9a8897ebde32db69b74a83d0cf8b40c3734f566fcd21b348d474f2c63ff) | [0x373f…5b87](https://testnet.bscscan.com/tx/0x373f92400c535f984ff3879e4e48ff9b29bb370d6fc1507cdb2ed289d1205b87), [0x1c76…7077](https://testnet.bscscan.com/tx/0x1c76565660ba71d7538fe7969ff4639b0676310b476cece80079dc6ae05c7077), [0xa51c…cdb5](https://testnet.bscscan.com/tx/0xa51cc2fb0ea57ccacdfe2b3123574ee0ac4ca9e8ecfaf307a21d07e729bbcdb5) |
+| Nym 3    | 3397  | 60 s | [0xeb31…ecb1](https://testnet.bscscan.com/tx/0xeb31ad74f0ca344a7b4fd0249733090bdb0184ae7a517b77d1ff6b457a5becb1) | [0x121d…3c51](https://testnet.bscscan.com/tx/0x121d050ad41a2baa5c75f7b4dd4d6ca428e9d45ba5fc5494c30c61f3d6613c51) | [0x4047…5b8f](https://testnet.bscscan.com/tx/0x40476094c95e619034d33380f7e78bb0e8da0b6ef83d3782ef4af0457e6e5b8f), [0xc20a…7bfe](https://testnet.bscscan.com/tx/0xc20a51866336d9ad9031e3818cb51d8f6270da692c17793fade76b7f914b7bfe), [0xde57…b073](https://testnet.bscscan.com/tx/0xde5761127b3c63ab5a2c6a6a125ce986987afa26d8b690b20188e123bf78b073) |
+| Direct 1 | 3398  | 26 s | [0x501e…9a50](https://testnet.bscscan.com/tx/0x501e7dfe4e2e5fac5fda68e5441fde31231d161edf97e004a07032336c139a50) | [0x420c…4465](https://testnet.bscscan.com/tx/0x420cd2d49581cc8272ca8f364a04e4c09dfef6fd449af85e31110c2ca75e4465) | [0x4f0b…71e8](https://testnet.bscscan.com/tx/0x4f0b360998aaad075ba12a6053aa4a10f4aca34423747206dda69125c13d71e8), [0x013f…9eea](https://testnet.bscscan.com/tx/0x013f3a32af7d743f3ff50a4359df87c5dfefc5d59fc3c50cc73b073ac2359eea), [0x72c2…27fc](https://testnet.bscscan.com/tx/0x72c2246fba9d94f627432c74196554fa4ed15a4d4c0e22385a5413be78e627fc) |
+| Direct 2 | 3399  | 23 s | [0x2d22…7032](https://testnet.bscscan.com/tx/0x2d224575339f5fb59a5ecd1849b9cbb4b6bff2543118d717361a449e757a7032) | [0xd8ad…f229](https://testnet.bscscan.com/tx/0xd8adc283b22dfdbf60bf42667fa0c472b9ec663139f5948bfbd31f4ff6eef229) | [0x422a…fa86](https://testnet.bscscan.com/tx/0x422a68994ff585548bb5a4b1bcf4ff64611ba8fdb4a2f9ec81f1374d121dfa86), [0x2d14…74d1](https://testnet.bscscan.com/tx/0x2d1493e5380e16d3714ed5ac8669be4b1381a6f0a87e896f83cb5efc0ca674d1), [0xb5ae…1410](https://testnet.bscscan.com/tx/0xb5aeab32819c1d06525afe47c75ba295b512d914cfffc14b2258079543f41410) |
+| Direct 3 | 3400  | 28 s | [0x28d2…dcb0](https://testnet.bscscan.com/tx/0x28d267ed73057229c0a8c178de0c35e4b60d29b19f0ae375e8d36d71d7b0dcb0) | [0xb57b…7cb1](https://testnet.bscscan.com/tx/0xb57b3cf7e3ba094ca802eb922e3e6db1c343039d24a6613fb715cd8b06297cb1) | [0x0d0e…7dc5](https://testnet.bscscan.com/tx/0x0d0e425e0b7ac7b6b6f1fcb4ede8018d91940b60f10e4c6ff04db9c668b67dc5), [0x486b…f4e7](https://testnet.bscscan.com/tx/0x486be28038a123411bfeaecabb1469711e78cb966c095c14a35d6befac94f4e7), [0xafab…b1a3](https://testnet.bscscan.com/tx/0xafab90ccc56f73c596d97d1d39fd102257901e764a1a3f403351b5995646b1a3) |
