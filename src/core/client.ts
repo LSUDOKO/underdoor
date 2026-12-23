@@ -272,6 +272,7 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
         name: inbox.name,
         owner,
         deadline: `${deadline}`,
+        nonce: `${nonce}`,
         stamp: `${stamp}`,
         signature: await account.signTypedData(typed),
       }).then(() => null, asError);

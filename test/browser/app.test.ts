@@ -249,8 +249,8 @@ test("the page policy blocks every direct request", async () => {
   await page.locator(".attempts li").first().waitFor();
   const results = await page.locator(".attempts li").allInnerTexts();
   await shot("routing");
-  expect(results).toHaveLength(8);
-  expect(results.filter((line) => !line.endsWith("blocked by the page policy"))).toEqual([]);
+  expect(results).toHaveLength(9);
+  expect(results.filter((line) => !line.endsWith("blocked by the page"))).toEqual([]);
   expect(outside).toEqual([]);
 }, 30_000);
 

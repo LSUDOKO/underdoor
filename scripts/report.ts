@@ -4,12 +4,13 @@
  *   bun run report
  *
  * Node reports every TCP socket it opens on `net.client.socket` and every UDP socket on `udp.socket`. The listeners are
- * attached before the tunnel starts. Until the direct run begins, only Nym's directory and its gateways are allowed.
+ * attached before the tunnel starts. Outside the direct stories, only Nym's directory and its gateways are allowed.
  * Any other host or bare address stops the script.
  */
 import { channel } from "node:diagnostics_channel";
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { Socket } from "node:net";
+import { disconnectMixTunnel } from "@nymproject/mix-fetch";
 import { createPublicClient, http, keccak256, parseAbi } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
@@ -23,7 +24,7 @@ import { connectMixnet } from "../src/core/mixnet.ts";
 import { createRoute, ECHO, FLOWS, type Flow, type Route, RPC_HOSTS, type Trace } from "../src/core/route.ts";
 import { findStamp } from "../src/core/stamp.ts";
 
-/** Whole stories per side, and extra reads inside each story. */
+/** Stories per side, each through a new tunnel and exit, and extra reads inside each story. */
 const STORIES = 3;
 const REPEATS = 3;
 type Phase = "setup" | "app" | "baseline" | "after";
@@ -54,10 +55,9 @@ channel("udp.socket").subscribe(() => {
   if (phase === "setup" || phase === "app") udpSockets++;
 });
 
-function party(transport: Parameters<typeof createRoute>[0]["transport"]) {
-  const traces: Trace[] = [];
+function party(transport: Parameters<typeof createRoute>[0]["transport"], traces: Trace[]) {
   const route = createRoute({ transport, relay: RELAY, onTrace: (trace) => traces.push(trace) });
-  return { traces, route, client: createClient({ route, door: DOOR }) };
+  return { route, client: createClient({ route, door: DOOR }) };
 }
 
 type Story = { agentId: string; envelopes: number[]; seconds: number; sourceIps: string[] };
@@ -129,20 +129,25 @@ async function story(client: Client, route: Route): Promise<Story> {
   return { agentId: `${agentId}`, envelopes, seconds, sourceIps };
 }
 
-const setupStarted = performance.now();
-const transport = await connectMixnet();
-const setupMs = Math.round(performance.now() - setupStarted);
-console.log(`Tunnel ready after ${(setupMs / 1000).toFixed(1)} s`);
-
-phase = "app";
-const mixed = party(transport);
-const mixedStories: Story[] = [];
-for (let i = 0; i < STORIES; i++) mixedStories.push(await story(mixed.client, mixed.route));
-
-phase = "baseline";
-const direct = party(fetch);
+const traces: { mixnet: Trace[]; direct: Trace[] } = { mixnet: [], direct: [] };
+const mixedStories: (Story & { setupMs: number })[] = [];
 const directStories: Story[] = [];
-for (let i = 0; i < STORIES; i++) directStories.push(await story(direct.client, direct.route));
+for (let i = 0; i < STORIES; i++) {
+  phase = "setup";
+  if (i) await disconnectMixTunnel();
+  const started = performance.now();
+  const transport = await connectMixnet();
+  const setupMs = Math.round(performance.now() - started);
+  console.log(`Tunnel ready after ${(setupMs / 1000).toFixed(1)} s`);
+
+  phase = "app";
+  const mixed = party(transport, traces.mixnet);
+  mixedStories.push({ ...(await story(mixed.client, mixed.route)), setupMs });
+
+  phase = "baseline";
+  const direct = party(fetch, traces.direct);
+  directStories.push(await story(direct.client, direct.route));
+}
 
 phase = "after";
 const addresses = (stories: Story[]) => [...new Set(stories.flatMap(({ sourceIps }) => sourceIps))];
@@ -181,9 +186,9 @@ const timing = (traces: Trace[], flow: Flow) => {
 const flows = (Object.keys(FLOWS) as Flow[]).map((flow) => ({
   flow,
   label: FLOWS[flow].label,
-  hosts: [...new Set(mixed.traces.filter((trace) => trace.flow === flow).map((trace) => trace.host))],
-  mixnet: timing(mixed.traces, flow),
-  direct: timing(direct.traces, flow),
+  hosts: [...new Set(traces.mixnet.filter((trace) => trace.flow === flow).map((trace) => trace.host))],
+  mixnet: timing(traces.mixnet, flow),
+  direct: timing(traces.direct, flow),
 }));
 const mined = <T extends { transactionHash: `0x${string}` }>(log: T | undefined) => {
   if (!log) throw new Error("A transaction of this run was not found.");
@@ -215,7 +220,7 @@ const report = {
   node: process.version,
   door: DOOR,
   relay: RELAY,
-  setupMs,
+  setupMs: mixedStories.map((story) => story.setupMs),
   run,
   sourceIp: { mixnet: mixedIps, direct: shown(directIps), directIsRedacted: !run },
   stories,
@@ -226,11 +231,14 @@ const report = {
       .map(([name, hosts]) => [name, Object.fromEntries(hosts)]),
   ),
   flows,
-  traces: { mixnet: mixed.traces, direct: direct.traces },
+  traces,
 };
 mkdirSync("docs", { recursive: true });
 writeFileSync("docs/routing-report.json", `${JSON.stringify(report, null, 2)}\n`);
 
+const failures = traces.mixnet
+  .filter(({ outcome }) => outcome === "failed")
+  .map(({ flow, ms, reason }) => `- ${FLOWS[flow].label}, after ${ms} ms: ${reason}`);
 const link = (tx: string) => `[${tx.slice(0, 6)}…${tx.slice(-4)}](https://testnet.bscscan.com/tx/${tx})`;
 const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
 const list = (hosts: Map<string, number>) => [...hosts].map(([host, n]) => `- \`${host}\` (${n})`).join("\n");
@@ -240,7 +248,7 @@ writeFileSync(
 
 Generated by \`bun run report\` on ${report.createdAt.slice(0, 10)} with Node ${process.version}. Raw data: [routing-report.json](routing-report.json).
 
-The script plays a whole story on BSC testnet, ${STORIES} times through Nym and then ${STORIES} times directly: a project registers and opens an inbox, a stranger reports, the project finds and opens the report with its key and answers, the stranger reads the answer.
+The script plays a whole story on BSC testnet, ${STORIES} times through Nym and ${STORIES} times directly, taking turns. Each Nym story starts a new tunnel through another exit. In a story, a project registers and opens an inbox, a stranger reports, the project finds and opens the report with its key and answers, the stranger reads the answer.
 ${run ? `\nIt ran on a GitHub machine: [log](${run}).\n` : ""}
 ## 1. Network flows
 
@@ -287,15 +295,15 @@ In the direct run, for contrast:
 
 ${list(sockets.baseline)}
 
-The first two lists may hold only Nym's directory and gateways from that directory. The script stops at any other host or bare address, and at any UDP socket. It opened ${udpSockets}. The tunnel stays open during the direct run, so its map refreshes show up there too.
+The first two lists may hold only Nym's directory and gateways from that directory. The script stops at any other host or bare address, and at any UDP socket. It opened ${udpSockets}. A tunnel stays open during the direct story that follows it, so Nym hosts can show up in the third list.
 
 This check sees sockets. It does not see the system's own name lookups for the hosts above.
 
-In the browser, the page limits its own security policy to the directory and the gateways it lists, before Nym starts. The browser then refuses everything else. The Routing page has a button that tries, and \`test/browser/app.test.ts\` checks the result.
+In the browser, the page limits its own security policy to the directory and the gateways it lists, before Nym starts, and removes WebRTC, which that policy does not cover. The Routing page has a button that tries, and \`test/browser/app.test.ts\` checks the result.
 
 ## 4. Latency
 
-Starting the tunnel took ${seconds(setupMs)}, once per session. Times are per request.
+Starting the three tunnels took ${report.setupMs.map(seconds).join(", ")}. A visitor waits for one. Times are per request.
 
 | Flow | Nym median | Nym range | Samples | Failed tries | Direct median |
 | --- | --- | --- | --- | --- | --- |
@@ -308,7 +316,7 @@ ${flows
 
 The first request to a host is slower, because Nym has to open a new connection to it.
 
-A try fails when no answer comes in time or the server reports an error. Underdoor tries again through Nym, never directly.
+${failures.length ? `These tries failed. Underdoor tried again through Nym, never directly:\n\n${failures.join("\n")}` : "No try failed."}
 
 ## 5. Transactions
 

@@ -103,18 +103,19 @@ Both ran on GitHub machines, which are thrown away afterwards, so the files show
 There is no clearnet fallback. Two things enforce that:
 
 - **In code:** when Nym fails, the request fails. [`test/flow.test.ts`](test/flow.test.ts) checks that nothing else is tried.
-- **In the browser:** before Nym starts, the page reads the list of gateways from Nym's directory and limits its own security policy to those hosts. The browser refuses everything else, and the page cannot undo it. The "Try to leak" button in the Routing view shows that for every app host, including a WebSocket on the port gateways use. [`test/browser/app.test.ts`](test/browser/app.test.ts) checks this in Chrome.
+- **In the browser:** before Nym starts, the page reads the list of gateways from Nym's directory and limits its own security policy to those hosts. The page cannot undo it. It also removes WebRTC, which that policy does not cover and which would show your address. The "Try to leak" button in the Routing view tries every app host with plain requests and WebSockets, and checks that WebRTC is gone. [`test/browser/app.test.ts`](test/browser/app.test.ts) checks this in Chrome.
 
 ## Use of the BNB stack
 
-| Part                       | What it does here                                                                                                          | Without it                                        |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                                          | The relay could drop or reorder reports in secret |
-| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service                 | Agents have no `owner()` to check                 |
-| MegaFuel                   | Pays for an identity from an empty account. It sponsors only chosen contracts, so our relay pays for inboxes and envelopes | Trying Underdoor would need test BNB              |
+| Part                       | What it does here                                                                                                                                                                               | Without it                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                                                                                                               | The relay could drop or reorder reports in secret |
+| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service                                                                                      | Agents have no `owner()` to check                 |
+| MegaFuel                   | Pays for an identity from an empty account. It sponsors only contracts with a registered policy. Asked about ours, it answers `sponsorable: false`, so our relay pays for inboxes and envelopes | Trying Underdoor would need test BNB              |
 
 ## Limits
 
+- The page leaves Nym through one of 8 exits that we tested, at random. Anyone can read the list. `bun run exits` tests a new sample and rewrites it.
 - Loading the page is a normal connection. Your provider can see that you opened it.
 - The relay can refuse to post an envelope. `drop` is open to everyone, so you can post through another account, and the page checks the chain instead of trusting the relay.
 - Underdoor cannot hide what you write. Leave out details only you would know.

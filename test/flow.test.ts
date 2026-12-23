@@ -249,6 +249,7 @@ test("one stamp pays for one inbox, and a costly wallet contract gets nothing", 
       ...opening,
       agentId: "0",
       deadline: `${opening.deadline}`,
+      nonce: "0",
       stamp: `${stamp}`,
       signature: "0x00",
     };
@@ -318,16 +319,19 @@ test("requests that only wait on the chain do not hold up a report", async () =>
     },
   });
   relay = new Payer(memory(new Map()), { ...env, RPC_URL: slowToAnswer.url.href });
+  const opening = { target: owner.address, key: zeroHash, name: "x", owner: owner.address };
+  const typed = openInboxTypedData(door, { ...opening, agentId: 0n, deadline: 1n, nonce: 0n });
   const junk = {
-    target: owner.address,
+    ...opening,
     agentId: "0",
-    key: zeroHash,
-    name: "x",
-    owner: owner.address,
     deadline: "1",
-    stamp: "0",
+    nonce: "0",
+    stamp: `${stampFor(hashTypedData(typed))}`,
     signature: "0x00",
   };
+  expect(await (await post("/inbox", { ...junk, nonce: "1", stamp: "0" })).json()).toEqual({
+    error: "BadStamp",
+  });
   let junkAnswered = false;
   const waiting = post("/inbox", junk).then(() => {
     junkAnswered = true;

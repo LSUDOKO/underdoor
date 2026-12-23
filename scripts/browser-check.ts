@@ -123,6 +123,5 @@ if (!mixnet || mixnet === direct) throw new Error("The echo service did not see 
 if (flows.some(([, , sent]) => !Number(sent))) throw new Error("A flow was not used.");
 if (toWebHostAfterLoading) throw new Error("The page contacted the web host while in use.");
 if (strangers.length) throw new Error(`Not the page and not Nym: ${strangers.join(", ")}`);
-if (attempts.some((line) => !line.endsWith("blocked by the page policy")))
-  throw new Error("A request leaked.");
+if (attempts.some((line) => !line.endsWith("blocked by the page"))) throw new Error("A request leaked.");
 process.exit(0);
