@@ -41,7 +41,7 @@ sequenceDiagram
     R->>N: Download every envelope, open the answer
 ```
 
-1. **Only the real project can open an inbox.** The contract checks that the signer is its `owner()`, holds its default admin role, or owns its ERC-8004 agent. Contract wallets can sign through ERC-1271. That is tested with a one-signer stand-in, not with a real Safe. Without this check, a scammer could collect other teams' bugs.
+1. **Only the real project can open an inbox.** The contract checks that the signer is its `owner()`, holds its default admin role, or owns its ERC-8004 agent. Contract wallets such as a Safe sign through ERC-1271. Without this check, a scammer could collect other teams' bugs.
 2. **All envelopes look the same.** Reports, answers and follow-ups are each 4096 bytes and name no recipient. A watcher sees that one more envelope exists.
 3. **Readers download everything.** The page fetches all inboxes and all envelopes and tries its key on each. Someone sending a report downloads the same list, so a server cannot tell senders from readers.
 4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
@@ -62,6 +62,8 @@ The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testne
 The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.
 
 Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xbd96c4ae87a945941a42548adf076fbe7c14eb8d) opened [its inbox](https://testnet.bscscan.com/tx/0x00364fdc078b413d990604add5c06ad777aef67eb17d65c50e06df7ff9e46e76) on the live page. A scripted wallet signed, using the same calls a browser extension answers.
+
+Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.bscscan.com/address/0x2A18b186fC61Be59A5072dEfcAB7977787791a0B) that owns a contract opened [its inbox](https://testnet.bscscan.com/tx/0x952852abd8e133960cc02cf8a73caef56fd7fd2f2839990f4d98ae4d279c90c5). With one signature the relay refused it, with both it went through. This used the client code directly, because the page only asks for one wallet signature.
 
 ## Network-flow coverage
 

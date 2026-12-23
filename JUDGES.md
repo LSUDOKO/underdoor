@@ -24,6 +24,6 @@ Each row is a claim, the code that makes it true, and the command that checks it
 
 - No independent audit has been done.
 - `test/browser` replaces Nym with a local stand-in, so that CI does not depend on a live network. `bun run report:browser` uses the real one.
-- Contract wallets are tested with a one-signer stand-in, not with a real Safe. Browser wallets are tested with one that signs the exact JSON it gets, not with each product.
+- A real Safe opened an inbox once on BSC testnet through the client code, not through the page. Browser wallets are tested with one that signs the exact JSON it gets, not with each product.
 - Anonymity depends on Nym's own guarantees. We test routing, not the mixnet itself.
 - No outside project uses Underdoor yet.

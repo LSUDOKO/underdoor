@@ -7,10 +7,13 @@
  * attached before the tunnel starts. Outside the direct stories, only Nym's directory and its gateways are allowed.
  * Any other host or bare address stops the script.
  */
+
+import { execFileSync } from "node:child_process";
 import { channel } from "node:diagnostics_channel";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import type { Socket } from "node:net";
-import { disconnectMixTunnel } from "@nymproject/mix-fetch";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createPublicClient, http, keccak256, parseAbi } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
@@ -27,14 +30,13 @@ import { findStamp } from "../src/core/stamp.ts";
 /** Stories per side, each through a new tunnel and exit, and extra reads inside each story. */
 const STORIES = 3;
 const REPEATS = 3;
-type Phase = "setup" | "app" | "baseline" | "after";
+type Phase = "setup" | "app" | "baseline";
 
 let phase: Phase = "setup";
 const sockets: Record<Phase, Map<string, number>> = {
   setup: new Map(),
   app: new Map(),
   baseline: new Map(),
-  after: new Map(),
 };
 channel("net.client.socket").subscribe((message) => {
   const { socket } = message as { socket: Socket };
@@ -129,12 +131,18 @@ async function story(client: Client, route: Route): Promise<Story> {
   return { agentId: `${agentId}`, envelopes, seconds, sourceIps };
 }
 
-const traces: { mixnet: Trace[]; direct: Trace[] } = { mixnet: [], direct: [] };
-const mixedStories: (Story & { setupMs: number })[] = [];
-const directStories: Story[] = [];
-for (let i = 0; i < STORIES; i++) {
-  phase = "setup";
-  if (i) await disconnectMixTunnel();
+type Session = {
+  setupMs: number;
+  mixnet: Story;
+  direct: Story;
+  traces: { mixnet: Trace[]; direct: Trace[] };
+  sockets: Record<Phase, Record<string, number>>;
+  udpSockets: number;
+};
+
+/** One story through Nym, then one directly. */
+async function session(): Promise<Session> {
+  const traces: Session["traces"] = { mixnet: [], direct: [] };
   const started = performance.now();
   const transport = await connectMixnet();
   const setupMs = Math.round(performance.now() - started);
@@ -142,23 +150,60 @@ for (let i = 0; i < STORIES; i++) {
 
   phase = "app";
   const mixed = party(transport, traces.mixnet);
-  mixedStories.push({ ...(await story(mixed.client, mixed.route)), setupMs });
+  const mixnet = await story(mixed.client, mixed.route);
 
   phase = "baseline";
-  const direct = party(fetch, traces.direct);
-  directStories.push(await story(direct.client, direct.route));
+  const plain = party(fetch, traces.direct);
+  const direct = await story(plain.client, plain.route);
+  const seen = (name: Phase) => Object.fromEntries(sockets[name]);
+  return {
+    setupMs,
+    mixnet,
+    direct,
+    traces,
+    sockets: { setup: seen("setup"), app: seen("app"), baseline: seen("baseline") },
+    udpSockets,
+  };
 }
 
-phase = "after";
+const [, script = "", output] = process.argv;
+if (output) {
+  writeFileSync(output, JSON.stringify(await session()));
+  process.exit(0);
+}
+
+// Nym's engine starts once per process, so each session gets its own.
+const folder = mkdtempSync(join(tmpdir(), "underdoor-"));
+const sessions = Array.from({ length: STORIES }, (_, i): Session => {
+  const file = join(folder, `${i}.json`);
+  execFileSync(process.execPath, [...process.execArgv, script, file], { stdio: "inherit" });
+  return JSON.parse(readFileSync(file, "utf8"));
+});
+const mixedStories = sessions.map(({ mixnet }) => mixnet);
+const directStories = sessions.map(({ direct }) => direct);
+const traces = {
+  mixnet: sessions.flatMap(({ traces }) => traces.mixnet),
+  direct: sessions.flatMap(({ traces }) => traces.direct),
+};
+const total = (name: Phase) => {
+  const sum = new Map<string, number>();
+  for (const { sockets } of sessions) {
+    for (const [host, n] of Object.entries(sockets[name])) sum.set(host, (sum.get(host) ?? 0) + n);
+  }
+  return sum;
+};
+const contacted = { setup: total("setup"), app: total("app"), baseline: total("baseline") };
+const allUdp = sessions.reduce((sum, { udpSockets }) => sum + udpSockets, 0);
+
 const addresses = (stories: Story[]) => [...new Set(stories.flatMap(({ sourceIps }) => sourceIps))];
 const mixedIps = addresses(mixedStories);
 const directIps = addresses(directStories);
 if (mixedIps.some((ip) => directIps.includes(ip))) throw new Error("Nym did not hide the source address.");
 
 const nym = new Set([NYM_DIRECTORY, ...(await gatewayOrigins())].map((url) => new URL(url).hostname));
-const strangers = [...sockets.setup.keys(), ...sockets.app.keys()].filter((host) => !nym.has(host));
+const strangers = [...contacted.setup.keys(), ...contacted.app.keys()].filter((host) => !nym.has(host));
 if (strangers.length) throw new Error(`These hosts are not part of Nym: ${strangers.join(", ")}`);
-if (udpSockets) throw new Error(`${udpSockets} UDP sockets were opened.`);
+if (allUdp) throw new Error(`${allUdp} UDP sockets were opened.`);
 
 // The transactions, for anyone who wants to look them up. Read directly, after all measurements.
 const reader = createPublicClient({ chain: bscTestnet, transport: http(RPC_HOSTS[0]) });
@@ -220,14 +265,14 @@ const report = {
   node: process.version,
   door: DOOR,
   relay: RELAY,
-  setupMs: mixedStories.map((story) => story.setupMs),
+  setupMs: sessions.map(({ setupMs }) => setupMs),
   run,
   sourceIp: { mixnet: mixedIps, direct: shown(directIps), directIsRedacted: !run },
   stories,
-  udpSockets,
+  udpSockets: allUdp,
   sockets: Object.fromEntries(
     (["setup", "app", "baseline"] as const)
-      .map((name) => [name, sockets[name]] as const)
+      .map((name) => [name, contacted[name]] as const)
       .map(([name, hosts]) => [name, Object.fromEntries(hosts)]),
   ),
   flows,
@@ -285,17 +330,17 @@ Node reports each TCP socket it opens. These are all of them, by phase:
 
 While the tunnel starts:
 
-${list(sockets.setup)}
+${list(contacted.setup)}
 
 While the app runs through Nym:
 
-${list(sockets.app) || "- none"}
+${list(contacted.app) || "- none"}
 
 In the direct run, for contrast:
 
-${list(sockets.baseline)}
+${list(contacted.baseline)}
 
-The first two lists may hold only Nym's directory and gateways from that directory. The script stops at any other host or bare address, and at any UDP socket. It opened ${udpSockets}. A tunnel stays open during the direct story that follows it, so Nym hosts can show up in the third list.
+The first two lists may hold only Nym's directory and gateways from that directory. The script stops at any other host or bare address, and at any UDP socket. It opened ${allUdp}. A tunnel stays open during the direct story that follows it, so Nym hosts can show up in the third list.
 
 This check sees sockets. It does not see the system's own name lookups for the hosts above.
 
