@@ -439,9 +439,10 @@ ${latency()}
 
 <section class="wrap band-s">
 <h2>One whole story on BSC testnet</h2>
-<p>It took ${story?.seconds} seconds through Nym. The last three transactions have the same size and shape, and each has a sender that was never used before. Nothing in them says which one is the report.</p>
+<p>It took ${story?.seconds} seconds through Nym. The report, the answer and the reply have the same size and shape, and nothing in them says which one is the report. MegaFuel paid for the first two, each from an account that was never used before. The script sends the third through our relay on purpose, to test the way out when MegaFuel does not pay.</p>
 <div class="scroll-x"><table><thead><tr><th>Step</th><th>Transaction</th></tr></thead><tbody>
 ${TOLD.map(([step, hash]) => `<tr><td>${step}</td><td>${hash ? tx(hash) : ""}</td></tr>`).join("\n")}
+<tr><td>The project confirms the report in public: valid and fixed</td><td><a href="https://www.testnet.bascan.io/attestation/${story?.badge}">The badge on BNB Attestation Service</a></td></tr>
 </tbody></table></div>
 <p class="hint">Contract <a href="${SCAN}/address/${DOOR.address}">${DOOR.address}</a>, <a href="https://repo.sourcify.dev/${DOOR.chainId}/${DOOR.address}">source verified on Sourcify</a>.</p>
 </section>
