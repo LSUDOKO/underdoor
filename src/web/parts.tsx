@@ -1,15 +1,58 @@
-import { type ReactNode, useState } from "react";
+import { gsap } from "gsap";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
 import { DOOR } from "../core/config.ts";
+import envelope from "./art/envelope.webp";
+import { calm } from "./glass.ts";
 import type { Landed, Step } from "./session.ts";
 
+/** An envelope on the floor. It waits while the stamp is computed and moves to the gap while it is on its way. */
 export function SendState({ step }: { step: Step }) {
+  const note = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (calm()) return;
+    const tween =
+      step === "stamping"
+        ? gsap.fromTo(
+            note.current,
+            { z: -14 },
+            { z: 14, duration: 0.7, repeat: -1, yoyo: true, ease: "sine" },
+          )
+        : gsap.fromTo(
+            note.current,
+            { y: 0, scale: 1, opacity: 1 },
+            { y: -150, scale: 0.72, duration: 2.6, repeat: -1, repeatDelay: 0.5, ease: "power2.inOut" },
+          );
+    return () => {
+      tween.revert();
+    };
+  }, [step]);
   return (
-    <p className="hint" role="status">
-      {step === "stamping"
-        ? "Computing a stamp. It keeps spam out without asking for money or a name."
-        : "Sending through Nym, then checking BNB Chain. This can take half a minute."}
-    </p>
+    <div className="sending" data-step={step}>
+      <div className="floor-view" aria-hidden="true">
+        <img ref={note} src={envelope} alt="" />
+      </div>
+      <p className="hint" role="status">
+        {step === "stamping"
+          ? "Computing a stamp. It keeps spam out without asking for money or a name."
+          : "Sending through Nym, then checking BNB Chain. This can take half a minute."}
+      </p>
+    </div>
+  );
+}
+
+/** What a view is for, next to the form that does it. */
+export function Aside({ art, title, points }: { art: string; title: string; points: string[] }) {
+  return (
+    <aside>
+      <img src={art} alt="" width="520" height="520" />
+      <h2>{title}</h2>
+      <ol className="points">
+        {points.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ol>
+    </aside>
   );
 }
 
