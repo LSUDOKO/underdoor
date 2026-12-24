@@ -1,7 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { bytesToHex, concat, type Hex, hexToBytes, keccak256, size } from "viem";
 import { formatCode, newCode, parseCode } from "../src/core/code.ts";
-import { agentCard, type Door } from "../src/core/door.ts";
+import {
+  agentCard,
+  type Door,
+  IDENTITY_REGISTRY,
+  parseSubject,
+  reportLink,
+  securityTxt,
+} from "../src/core/door.ts";
 import {
   commitmentOf,
   keysFrom,
@@ -122,6 +129,27 @@ describe("stamp", () => {
     expect(isStamped({ ...strict, chainId: 56 }, id, stamp)).toBe(false);
     expect(isStamped(strict, id, -1n)).toBe(false);
   });
+});
+
+test("a project's public link leads back to that project", () => {
+  const vault = "0x000000000000000000000000000000000000dEaD";
+  for (const subject of [
+    { target: vault, agentId: 0n },
+    { target: IDENTITY_REGISTRY, agentId: 3404n },
+  ] as const) {
+    const { pathname, hash } = new URL(reportLink("https://page.test", subject));
+    expect(pathname).toBe("/app");
+    expect(parseSubject(hash.split("/")[1] ?? "")).toEqual(subject);
+  }
+  for (const bad of ["", "0x12", "-1", "1e9", `${vault}0`]) expect(parseSubject(bad)).toBeNull();
+
+  const file = securityTxt(
+    "https://page.test",
+    { target: vault, agentId: 0n },
+    new Date("2026-12-24T10:00:00.5Z"),
+  );
+  expect(file).toContain(`\nContact: https://page.test/app#report/${vault}\n`);
+  expect(file).toContain("\nExpires: 2027-12-19T10:00:00Z\n");
 });
 
 test("an agent card follows ERC-8004 and says where to report", async () => {

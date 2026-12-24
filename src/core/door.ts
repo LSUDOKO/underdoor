@@ -1,4 +1,4 @@
-import { type Address, getAddress, type Hex, parseAbi } from "viem";
+import { type Address, getAddress, type Hex, isAddress, parseAbi } from "viem";
 
 /** ERC-8004 identity registry on BSC testnet. Anyone can register there for free through MegaFuel. */
 export const IDENTITY_REGISTRY: Address = "0x8004A818BFB912233c491871b3d84c89A494BD9e";
@@ -42,6 +42,25 @@ export type Inbox = Subject & { key: Hex; name: string; owner: Address; openedAt
 
 export const sameSubject = (a: Subject, b: Subject) =>
   getAddress(a.target) === getAddress(b.target) && a.agentId === b.agentId;
+
+/** An address is a contract, a number is an ERC-8004 agent. */
+export function parseSubject(text: string): Subject | null {
+  if (isAddress(text)) return { target: getAddress(text), agentId: 0n };
+  return /^\d{1,20}$/.test(text) ? { target: IDENTITY_REGISTRY, agentId: BigInt(text) } : null;
+}
+
+/** Browsers keep what follows `#` to themselves, so the web host does not learn which project a visitor came for. */
+export const reportLink = (page: string, { target, agentId }: Subject) =>
+  `${page}/app#report/${target === IDENTITY_REGISTRY ? agentId : target}`;
+
+/** The file that researchers look for at /.well-known/security.txt. RFC 9116 wants an end date within a year. */
+export function securityTxt(page: string, subject: Subject, now: Date): string {
+  const expires = new Date(now.getTime() + 360 * 24 * 60 * 60 * 1000);
+  return `# Sealed reports through Underdoor. No account, no wallet, no IP address.
+Contact: ${reportLink(page, subject)}
+Expires: ${expires.toISOString().replace(/\.\d+/, "")}
+`;
+}
 
 /** What a project owner signs to open an inbox. */
 export type Opening = Subject & { key: Hex; name: string; owner: Address; deadline: bigint };
