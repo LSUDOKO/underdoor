@@ -162,9 +162,47 @@ const STACK = [
     text: "Pays the gas for every envelope, so each one comes from a new, empty account and no server of ours is in the way.",
   },
   {
+    logo: "bnb",
+    name: "BNB Attestation Service",
+    text: "Holds badges that say a report was valid and is fixed, without saying which one. The reporter decides whether to show it.",
+  },
+  {
     logo: "nym",
     name: "Nym mix-fetch",
     text: `Carries all ${Object.keys(FLOWS).length} kinds of request the app makes. One module sends them, and it has no other way out.`,
+  },
+];
+
+const MORE = [
+  {
+    name: "Credit without a name",
+    text: "When the hole is fixed, the project can confirm that in public. The badge does not say which report it was. Only you and the project can show that.",
+    link: ["./app#proof", "Check a badge"],
+  },
+  {
+    name: "Test it yourself",
+    text: "One button asks what servers see of you, tries to get around Nym nine ways, and shows each result.",
+    link: ["./test", "Run the test"],
+  },
+  {
+    name: "An offline copy",
+    text: "The whole app in one file. Open it from your disk and no web host learns that you use Underdoor.",
+    link: ["./offline", "Get the file"],
+  },
+  {
+    name: "For your own site",
+    text: "An inbox gives you a report link and a security.txt, the file where researchers look first.",
+    link: ["./app#inbox", "Open an inbox"],
+  },
+  {
+    name: "For AI agents",
+    text: "An MCP server lets an agent report a hole or answer one. Each call takes a new route through Nym.",
+    link: [`${REPO}#let-your-ai-agent-do-it`, "Set it up"],
+  },
+  {
+    name: "Alerts for projects",
+    text: "A small program looks into your inbox through Nym and tells you when a letter arrives. The alert stays on your computer.",
+    link: [`${REPO}#hear-about-new-letters`, "Set it up"],
   },
 ];
 
@@ -293,6 +331,13 @@ ${SEES.map(
 </section>
 
 <section class="wrap band">
+<div class="copy wide"><h2>More than a form</h2></div>
+<ul class="more">
+${MORE.map(({ name, text, link: [to, label] }) => `<li class="glass"><h3>${name}</h3><p>${text}</p><a href="${to}">${label}</a></li>`).join("\n")}
+</ul>
+</section>
+
+<section class="wrap band">
 <div class="copy wide"><h2>What it stands on</h2></div>
 <ul class="stack">
 ${STACK.map(
@@ -360,7 +405,7 @@ const evidence = page({
 </section>
 
 <section class="wrap band-s">
-<h2>Eight kinds of request, all through Nym</h2>
+<h2>${report.flows.length} kinds of request, all through Nym</h2>
 <div class="scroll-x"><table>
 <thead><tr><th>Request</th><th>Goes to</th><th>Sent</th><th>Failed</th><th>Median through Nym</th><th>Range</th><th>Median direct</th><th>Median in Chrome, through Nym</th></tr></thead>
 <tbody>
