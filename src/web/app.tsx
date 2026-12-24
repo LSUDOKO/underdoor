@@ -97,7 +97,7 @@ function App() {
   useEffect(() => void loadDirectory(), [loadDirectory]);
 
   const stage = useRef<HTMLElement>(null);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: plays once for each view that opens.
+  // Plays once for each view that opens.
   useEffect(() => {
     if (calm()) return;
     const entering = [".view-head > *", "section:not([hidden]) > *"].flatMap((selector) => [
