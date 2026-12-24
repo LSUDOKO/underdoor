@@ -1,6 +1,6 @@
 # For judges
 
-Live page: <https://underdoor.adoranto737.workers.dev>. Contract and transactions: [README](README.md#on-bnb-chain). Routing report: [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md).
+Live app: <https://underdoor.adoranto737.workers.dev/app>. Film and measurements: [front page](https://underdoor.adoranto737.workers.dev), [evidence page](https://underdoor.adoranto737.workers.dev/evidence). Contract and transactions: [README](README.md#on-bnb-chain). Routing report: [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md).
 
 Each row is a claim, the code that makes it true, and the command that checks it. Run `bun install && forge build` first.
 
@@ -11,6 +11,7 @@ Each row is a claim, the code that makes it true, and the command that checks it
 | Network-flow coverage   | Each clearnet connection is listed with its reason                             | [README](README.md#network-flow-coverage)      | Read it, or open the Routing view                     |
 | Routing report          | The browser refuses direct requests to every app host, and WebRTC is gone      | [`src/web/app.html`](src/web/app.html)         | `bun test test/browser -t "page policy"`              |
 | Routing report          | Source address, socket list and latency come from real runs                    | [`scripts/report.ts`](scripts/report.ts)       | `bun run report`                                      |
+| Routing report          | The web host gets no request once the app is open, in all five views           | [`scripts/build.ts`](scripts/build.ts)         | `bun test test/browser -t "stranger"`                 |
 | End to end on BNB Chain | A report reaches the project and the answer comes back                         | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "reaches the project"` |
 | End to end on BNB Chain | The same in a real browser, with proof and a rejected forgery                  | [`src/web/`](src/web)                          | `bun test test/browser -t "stranger"`                 |
 | End to end on BNB Chain | Only the owner of a contract or agent can open its inbox                       | [`Underdoor.sol`](contracts/src/Underdoor.sol) | `forge test`                                          |
