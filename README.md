@@ -119,6 +119,10 @@ sequenceDiagram
 4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
 
+### Keep an offline copy
+
+[`underdoor-offline.html`](https://underdoor.adoranto737.workers.dev/offline) is the whole app in one file, Nym included. Open it from your disk and no web host learns that you use Underdoor. The first download still shows your address, so fetch it with Tor Browser or get it from someone else, and compare its SHA-256 with [docs/offline.json](docs/offline.json). `bun run build` makes the same file from this source, byte for byte, and a test keeps the fingerprint current.
+
 ### Put it on your own site
 
 After opening an inbox, a project gets a link and a ready `security.txt`:
@@ -206,7 +210,7 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 ## Limits
 
 - The page leaves Nym through one of 8 exits that we tested, at random. Anyone can read the list. `bun run exits` tests a new sample and rewrites it.
-- Loading the page is a normal connection. Your provider can see that you opened it.
+- Loading the page is a normal connection. Your provider can see that you opened it. The offline copy avoids that after one download.
 - MegaFuel takes transactions of up to 2,048 bytes. That sets the envelope size, and with it the length of a report: about 2,500 letters, because text is compressed first. Longer ones continue in a follow-up.
 - MegaFuel does not check stamps before it pays, so its budget can be drained. Then our relay posts envelopes. If both refuse, `drop` is open to everyone.
 - Underdoor cannot hide what you write. Leave out details only you would know.
