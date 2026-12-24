@@ -2,7 +2,7 @@ import { Chacha20Poly1305 } from "@hpke/chacha20poly1305";
 import { CipherSuite, HkdfSha256 } from "@hpke/core";
 import { DhkemX25519HkdfSha256 } from "@hpke/dhkem-x25519";
 import * as v from "valibot";
-import { bytesToHex, concat, type Hex, hexToBytes, keccak256 } from "viem";
+import { bytesToHex, concat, type Hex, hexToBytes, isHex, keccak256 } from "viem";
 import { ENVELOPE_SIZE } from "./door.ts";
 
 /**
@@ -41,6 +41,7 @@ const Address = v.pipe(
 );
 export const SEVERITIES = ["critical", "high", "medium", "low"] as const;
 
+const Word = v.custom<Hex>((x) => isHex(x) && x.length === 66, "expected 32 bytes");
 const Message = v.variant("kind", [
   v.object({
     kind: v.literal("report"),
@@ -52,6 +53,13 @@ const Message = v.variant("kind", [
   }),
   v.object({ kind: v.literal("followup"), body: v.string() }),
   v.object({ kind: v.literal("reply"), body: v.string() }),
+  /** Where to find the project's public badge for the report in envelope `index`, and the salt that connects them. */
+  v.object({
+    kind: v.literal("badge"),
+    index: v.pipe(v.number(), v.integer(), v.minValue(0)),
+    uid: Word,
+    salt: Word,
+  }),
 ]);
 export type Message = v.InferOutput<typeof Message>;
 

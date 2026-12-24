@@ -12,6 +12,7 @@ export const doorAbi = parseAbi([
   "function openInbox(Opening opening, uint256 stamp, bytes signature) returns (uint256 index)",
   "function drop(bytes envelope, uint256 stamp) returns (uint256 index)",
   "function nonces(address owner) view returns (uint256)",
+  "function controls(address who, address target, uint256 agentId) view returns (bool)",
   "function envelopeCount() view returns (uint256)",
   "function inboxes(uint256 from, uint256 count) view returns (Inbox[] list)",
   "function envelopes(uint256 from, uint256 count) view returns (Envelope[] list)",

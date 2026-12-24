@@ -12,17 +12,19 @@ import {
   isHex,
   keccak256,
   maxUint256,
+  parseSignature,
   size,
   stringToHex,
   TransactionReceiptNotFoundError,
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
+import { BAS, badgeRequest, badgeTypedData, basAbi, SCHEMA_UID } from "../core/badge.ts";
 import { type Door, doorAbi, ENVELOPE_SIZE, openInboxTypedData } from "../core/door.ts";
 import { isStamped } from "../core/stamp.ts";
 
 /**
- * Pays the gas for inboxes, and for envelopes when MegaFuel does not, so nobody needs a wallet with funds.
+ * Pays the gas for inboxes and badges, and for envelopes when MegaFuel does not, so nobody needs a wallet with funds.
  *
  * It sees a Nym exit address and bytes it cannot read. It keeps no logs. It can refuse to post, and it cannot do
  * anything else: the contract is open to everyone, and the page checks the chain, not this answer.
@@ -53,10 +55,22 @@ const InboxBody = v.object({
   signature: v.custom<Hex>((x) => isHex(x) && size(x) <= 4096, "expected a signature"),
 });
 
+const BadgeBody = v.object({
+  report: bytes(32),
+  target: AddressText,
+  agentId: Uint,
+  attester: AddressText,
+  nonce: Uint,
+  deadline: Uint,
+  stamp: Uint,
+  signature: bytes(65),
+});
+
 const MAX_BODY = 12_288;
 /** Hard limits on what one stamp can cost. Opening an inbox runs code chosen by the caller. */
 const DROP_GAS = 700_000n;
 const INBOX_GAS = 600_000n;
+const BADGE_GAS = 600_000n;
 
 /** How long a transaction may stay invisible before the relay stops counting on it. */
 const IN_FLIGHT_MS = 60_000;
@@ -106,7 +120,7 @@ async function handle(
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (request.method === "GET" && pathname === "/") return json(200, { door: env.DOOR });
-  if (request.method !== "POST" || (pathname !== "/drop" && pathname !== "/inbox")) {
+  if (request.method !== "POST" || !["/drop", "/inbox", "/badge"].includes(pathname)) {
     return refuse(404, "NotFound");
   }
   const text = await request.text();
@@ -144,6 +158,37 @@ async function handle(
       const { request } = await reader.simulateContract(call);
       return (nonce) => wallet.writeContract({ ...request, nonce });
     };
+  } else if (pathname === "/badge") {
+    const body = v.safeParse(BadgeBody, input);
+    if (!body.success) return refuse(400, "Malformed");
+    const { report, target, agentId, attester, nonce, deadline, stamp, signature } = body.output;
+    const badge = { report, target, agentId };
+    id = hashTypedData(badgeTypedData(door.chainId, badge, { attester, nonce, deadline }));
+    if (!isStamped(door, id, stamp)) return refuse(400, "BadStamp");
+    prepare = async () => {
+      // The service lets anyone say anything. The relay pays only for the owner of the project.
+      const args = [attester, target, agentId] as const;
+      if (!(await reader.readContract({ ...base, functionName: "controls", args })))
+        throw new Refusal("NotOwner");
+      const { r, s, v = 27n } = parseSignature(signature);
+      const { request } = await reader.simulateContract({
+        address: BAS,
+        abi: basAbi,
+        account,
+        functionName: "attestByDelegation",
+        args: [
+          {
+            schema: SCHEMA_UID,
+            data: badgeRequest(badge),
+            signature: { v: Number(v), r, s },
+            attester,
+            deadline,
+          },
+        ],
+        gas: BADGE_GAS,
+      });
+      return (nonce) => wallet.writeContract({ ...request, nonce });
+    };
   } else {
     const body = v.safeParse(InboxBody, input);
     if (!body.success) return refuse(400, "Malformed");
@@ -170,12 +215,13 @@ async function handle(
     };
   }
 
+  const paidFor = () => json(200, { ok: true, tx: (memory.get(id) as Sent).tx });
   const isPaid = async () => {
     const paid = memory.get(id) as Sent | undefined;
     return paid !== undefined && (inFlight(paid) || (await isMined(paid.tx)));
   };
   try {
-    if (await isPaid()) return json(200, { ok: true });
+    if (await isPaid()) return paidFor();
     const send = await prepare();
     await inTurn(async () => {
       if (await isPaid()) return;
@@ -187,9 +233,9 @@ async function handle(
       memory.put(id, sent);
       memory.put("last", sent);
     });
-    return json(200, { ok: true });
+    return paidFor();
   } catch (error) {
-    const reason = revertName(error);
+    const reason = error instanceof Refusal ? error.message : revertName(error);
     if (reason === "AlreadyDropped") return json(200, { ok: true });
     return reason ? refuse(400, reason) : refuse(503, "Unavailable");
   }
@@ -204,6 +250,9 @@ async function handle(
     );
   }
 }
+
+/** A reason to refuse that no contract gave. */
+class Refusal extends Error {}
 
 const inFlight = ({ at }: Sent) => Date.now() - at < IN_FLIGHT_MS;
 
