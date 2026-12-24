@@ -150,6 +150,10 @@ Each call runs in a process of its own with a new Nym identity and a random exit
 
 Nym hides the agent's address. It does not hide the report from the company that runs the model. Use a local model if that matters.
 
+### Hear about new letters
+
+`bun run watch` asks for an inbox code or a return code, looks about every 15 minutes, and shows a notification when a letter arrives. Each look goes through a new Nym tunnel and downloads everything, so no server learns whose inbox it is. The alert stays on your computer and says that something came, not what. A message to a chat or mail service would be a connection outside Nym, so there is none.
+
 ### Keep an offline copy
 
 [`underdoor-offline.html`](https://underdoor.adoranto737.workers.dev/offline) is the whole app in one file, Nym included. Open it from your disk and no web host learns that you use Underdoor. The first download still shows your address, so fetch it with Tor Browser or get it from someone else, and compare its SHA-256 with [docs/offline.json](docs/offline.json). `bun run build` makes the same file from this source, byte for byte, and a test keeps the fingerprint current.
