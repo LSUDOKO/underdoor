@@ -17,7 +17,7 @@ import { foundry } from "viem/chains";
 import { type Client, createClient } from "../src/core/client.ts";
 import { type Door, openInboxTypedData } from "../src/core/door.ts";
 import { commitmentOf, keysFrom, type Message, open, openCommitment, seal } from "../src/core/envelope.ts";
-import { createRoute } from "../src/core/route.ts";
+import { createRoute, SPONSOR } from "../src/core/route.ts";
 import { findStamp, isStamped } from "../src/core/stamp.ts";
 import { type Env, Payer } from "../src/relay/worker.ts";
 
@@ -66,16 +66,23 @@ function client(
     atBlock?: (url: string) => string;
     /** Return false to keep the request from reaching the relay. */
     beforeRelay?: () => boolean;
+    /** MegaFuel turns everything down unless a test gives it a policy. */
+    sponsored?: boolean;
   } = {},
 ): Client {
-  const { rpc = [RPC], tamper, atBlock, beforeRelay } = options;
+  const { rpc = [RPC], tamper, atBlock, beforeRelay, sponsored = false } = options;
   const transport = async (url: string, init?: RequestInit) => {
     let response: Response;
     if (url.startsWith(RELAY)) {
       response = beforeRelay?.() === false ? new Response() : await relay.fetch(new Request(url, init));
+    } else if (url === SPONSOR && !sponsored) {
+      response = Response.json({ error: { message: "can not found a matching policy" } });
     } else {
       const body = atBlock ? `${init?.body}`.replace('"latest"', `"${atBlock(url)}"`) : init?.body;
-      response = await fetch(url.replace("other.test", "127.0.0.1"), { ...init, body: body ?? null });
+      response = await fetch(url === SPONSOR ? RPC : url.replace("other.test", "127.0.0.1"), {
+        ...init,
+        body: body ?? null,
+      });
     }
     return tamper ? tamper(url, response, init) : response;
   };
@@ -89,7 +96,10 @@ async function drop(c: Client, envelope: Hex) {
 }
 
 beforeAll(async () => {
-  chain = Bun.spawn(["anvil", "--port", `${PORT}`, "--silent"], { stdout: "ignore", stderr: "ignore" });
+  chain = Bun.spawn(["anvil", "--port", `${PORT}`, "--silent", "--base-fee", "0", "--gas-price", "0"], {
+    stdout: "ignore",
+    stderr: "ignore",
+  });
   for (let i = 0; i < 50; i++) {
     if (await reader.getChainId().catch(() => null)) break;
     await Bun.sleep(100);
@@ -156,15 +166,49 @@ test("a report reaches the project, and the answer reaches the reporter", async 
     { message: reply("Fixed in v2. Thank you."), returnKey: project.publicKey },
   ]);
 
-  expect(openCommitment(commitmentOf(stored?.envelope ?? "0x"), sent.opening)?.message).toEqual(report);
+  const proven = await openCommitment(commitmentOf(stored?.envelope ?? "0x"), sent.opening);
+  expect(proven?.message).toEqual(report);
+});
+
+test("an empty account drops an envelope when MegaFuel pays, and the relay is not asked", async () => {
+  let asked = 0;
+  const c = client({ sponsored: true, beforeRelay: () => ++asked < 0 });
+  const senders = new Set<Address>();
+  for (const text of ["one", "two"]) {
+    const { envelope } = await seal((await keysOf(20)).publicKey, reply(text), zeroHash);
+    const before = await relayBalance();
+    expect((await drop(c, envelope)).envelope).toBe(envelope);
+    expect(await relayBalance()).toBe(before);
+    const [tx] = (await reader.getBlock({ includeTransactions: true })).transactions;
+    expect(tx).toMatchObject({ gasPrice: 0n, nonce: 0, to: door.address.toLowerCase() });
+    senders.add(tx?.from ?? "0x");
+  }
+  expect(senders.size).toBe(2);
+  expect(asked).toBe(0);
+});
+
+test("sending an envelope again repeats the transaction instead of paying for a new one", async () => {
+  const sent: string[] = [];
+  const c = client({
+    sponsored: true,
+    beforeRelay: () => false,
+    tamper: async (url, response, init) => {
+      if (url === SPONSOR) sent.push(`${init?.body}`);
+      return response;
+    },
+  });
+  const { envelope } = await seal((await keysOf(21)).publicKey, reply("twice"), zeroHash);
+  await drop(c, envelope);
+  await drop(c, envelope);
+  expect(new Set(sent).size).toBe(1);
 });
 
 test("more envelopes than fit in one page all come back", async () => {
   const c = client();
   const keys = await keysOf(3);
-  for (let i = 0; i < 9; i++) await drop(c, (await seal(keys.publicKey, reply(`${i}`), zeroHash)).envelope);
+  for (let i = 0; i < 17; i++) await drop(c, (await seal(keys.publicKey, reply(`${i}`), zeroHash)).envelope);
   const mine = await Promise.all((await client().envelopes()).map((e) => open(keys, e.envelope)));
-  expect(mine.flatMap((o) => o?.message.body ?? [])).toEqual([..."012345678"]);
+  expect(mine.flatMap((o) => o?.message.body ?? [])).toEqual(Array.from({ length: 17 }, (_, i) => `${i}`));
 });
 
 test("what the relay says does not matter, only what is on chain", async () => {
@@ -395,7 +439,7 @@ test("when the transport fails, the request fails and nothing else is tried", as
       throw new Error("mixnet down");
     },
   });
-  await expect(route.request("drop", `${RELAY}/drop`)).rejects.toThrow("mixnet down");
+  await expect(route.request("dropByRelay", `${RELAY}/drop`)).rejects.toThrow("mixnet down");
   await Bun.sleep(20);
   expect([...hosts]).toEqual(["relay.test"]);
 });
