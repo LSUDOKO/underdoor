@@ -289,6 +289,20 @@ test("the owner of a contract opens its inbox with a browser wallet", async () =
   await tab("Project inbox");
   await page.getByLabel("Contract address on BSC testnet").fill(vault);
   await page.getByLabel("Project name").fill("Vault");
+  // MetaMask fails with a plain object, not with an Error. Its reason must reach the owner.
+  await page.evaluate(() => {
+    const wallet = (window as unknown as { ethereum: { request: (call: { method: string }) => unknown } })
+      .ethereum;
+    const { request } = wallet;
+    wallet.request = async (call) => {
+      if (call.method !== "eth_signTypedData_v4") return request(call);
+      wallet.request = request;
+      throw { code: 4001, message: "User denied message signature." };
+    };
+  });
+  await button("Sign and open the inbox").click();
+  await view().getByText("User denied message signature.").waitFor();
+  await view().getByText("This inbox is not open yet").waitFor();
   await button("Sign and open the inbox").click();
   await page.getByText("Vault has an inbox.").waitFor();
 }, 60_000);

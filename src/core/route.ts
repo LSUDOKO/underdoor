@@ -124,6 +124,13 @@ const JSON_RPC = new Set<FlowSpec["to"]>(["rpc", "primary", "sponsor"]);
 const TIMEOUT_MS = 45_000;
 const ATTEMPTS = 3;
 
+/** Wallets fail with plain objects and WebAssembly can fail with text. The reason in them must not get lost. */
+export function asError(error: unknown): Error {
+  if (error instanceof Error) return error;
+  const reason = typeof error === "object" && error && "message" in error ? error.message : error;
+  return new Error(typeof reason === "string" && reason ? reason : "Something went wrong.");
+}
+
 export function createRoute(options: {
   transport: Transport;
   relays: readonly string[];

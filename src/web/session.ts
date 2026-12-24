@@ -3,7 +3,7 @@ import { type Client, createClient } from "../core/client.ts";
 import { DOOR, RELAYS } from "../core/config.ts";
 import { type Door, ENVELOPE_SIZE } from "../core/door.ts";
 import { type Keys, type Message, open, type Received, seal } from "../core/envelope.ts";
-import { createRoute, type Route, SPONSOR, type Trace } from "../core/route.ts";
+import { asError, createRoute, type Route, SPONSOR, type Trace } from "../core/route.ts";
 
 /** The start of the names that Nym connections of this app get. */
 const CLIENT = "door-";
@@ -151,7 +151,7 @@ export async function lettersFor({ client, freshExit }: Session, keys: Keys): Pr
 
 /** True in the copy that opens from disk. It has no web host to talk to. */
 export const OFFLINE = location.protocol === "file:";
-export const explain = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong.");
+export const explain = (error: unknown) => asError(error).message;
 export const when = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;

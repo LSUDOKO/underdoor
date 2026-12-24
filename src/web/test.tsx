@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "../core/client.ts";
 import { DOOR, RELAYS } from "../core/config.ts";
-import { createRoute, ECHO, type Trace, type Transport } from "../core/route.ts";
+import { asError, createRoute, ECHO, type Trace, type Transport } from "../core/route.ts";
 import { followPointer } from "./glass.ts";
 import { type Attempt, tryToLeak } from "./leak.ts";
 import { save } from "./parts.tsx";
@@ -68,9 +68,7 @@ function TestPage() {
       setNow("Trying to get around Nym.");
       setResult({ direct, startMs, nym, attempts: await tryToLeak() });
     } catch (cause) {
-      setError(
-        `${cause instanceof Error ? cause.message : "Something went wrong."} Reload the page to try again.`,
-      );
+      setError(`${asError(cause).message} Reload the page to try again.`);
     }
     setNow("");
   }
