@@ -27,6 +27,7 @@ export const Report = v.object({
   severity: v.picklist(SEVERITIES),
   title: Text,
   body: Text,
+  returnCode: Code,
 });
 export const Read = v.object({ code: Code });
 export const Answer = v.object({
@@ -35,10 +36,10 @@ export const Answer = v.object({
   text: Text,
 });
 
-/** What an agent can do. `report` gets its return code from outside, so a crash cannot lose it. */
+/** What an agent can do. `report` gets its return code from outside, so that nothing can lose it on the way. */
 export type Task =
   | ({ kind: "find" } & v.InferOutput<typeof Find>)
-  | ({ kind: "report"; returnCode: string } & v.InferOutput<typeof Report>)
+  | ({ kind: "report" } & v.InferOutput<typeof Report>)
   | ({ kind: "read" } & v.InferOutput<typeof Read>)
   | ({ kind: "answer" } & v.InferOutput<typeof Answer>);
 

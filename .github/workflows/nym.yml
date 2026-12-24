@@ -6,7 +6,7 @@ on:
       script:
         description: What to run
         type: choice
-        options: [exits, browser, report]
+        options: [exits, browser, report, agent]
 permissions:
   contents: read
 jobs:
@@ -24,7 +24,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bunx playwright install ffmpeg # Records the film.
         if: inputs.script == 'browser'
-      - run: bun run ${{ inputs.script == 'browser' && 'report:browser' || inputs.script }}
+      - run: bun run ${{ inputs.script == 'browser' && 'report:browser' || inputs.script == 'agent' && 'report:agent' || inputs.script }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ inputs.script }}
