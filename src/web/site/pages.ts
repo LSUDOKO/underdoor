@@ -199,16 +199,13 @@ const FAQ = [
 function latency(): string {
   const widest = Math.max(...report.flows.map((flow) => flow.mixnet.medianMs));
   // A square root keeps the short direct times visible next to the long ones.
-  const width = (ms: number) => Math.max(0.4, Math.sqrt(ms / widest) * 60).toFixed(1);
-  const rows = report.flows.map(({ flow, mixnet, direct }, i) => {
-    const y = i * 46;
-    return `<text x="0" y="${y + 21}" class="name">${label(flow)}</text>
-<rect class="bar nym" x="340" y="${y + 4}" width="${Number(width(mixnet.medianMs)) * 9}" height="14" rx="7"/>
-<text x="${340 + Number(width(mixnet.medianMs)) * 9 + 10}" y="${y + 16}">${seconds(mixnet.medianMs)}</text>
-<rect class="bar direct" x="340" y="${y + 22}" width="${Number(width(direct.medianMs)) * 9}" height="8" rx="4"/>
-<text x="${340 + Number(width(direct.medianMs)) * 9 + 10}" y="${y + 31}" class="small">${seconds(direct.medianMs)}</text>`;
-  });
-  return `<svg class="latency" viewBox="0 0 960 ${report.flows.length * 46}" role="img" aria-label="Median time of each request through Nym and directly. The table below has the numbers.">${rows.join("")}</svg>`;
+  const bar = (kind: string, name: string, ms: number) =>
+    `<svg class="${kind}" aria-hidden="true"><rect class="bar" width="${(Math.sqrt(ms / widest) * 100).toFixed(1)}%" height="100%" rx="6"/></svg><span><span class="party">${name}: </span>${seconds(ms)}</span>`;
+  const rows = report.flows.map(
+    ({ flow, mixnet, direct }) =>
+      `<li><b>${label(flow)}</b>${bar("nym", "Through Nym", mixnet.medianMs)}${bar("direct", "Directly", direct.medianMs)}</li>`,
+  );
+  return `<ul class="latency">${rows.join("\n")}</ul>`;
 }
 
 const landing = page({
@@ -379,7 +376,7 @@ ${report.flows
 <section class="wrap band-s">
 <h2>What privacy costs in seconds</h2>
 <p class="legend"><i class="nym"></i>Through Nym <i class="direct"></i>Directly. Medians, on a square-root scale so the short ones stay visible.</p>
-<div class="scroll-x">${latency()}</div>
+${latency()}
 <p class="hint">Nym opens a new connection for the first request to a server, so that one is slower. Starting the tunnel took ${report.setupMs.map(seconds).join(", ")} in the three runs.</p>
 </section>
 

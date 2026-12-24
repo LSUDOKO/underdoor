@@ -93,7 +93,7 @@ gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
   }
   for (const bar of all(".latency .bar")) {
     gsap.from(bar, {
-      attr: { width: 0 },
+      scaleX: 0,
       duration: 1.1,
       scrollTrigger: { trigger: ".latency", start: "top 75%", once: true },
     });
