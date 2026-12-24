@@ -1,8 +1,9 @@
 # Pictures
 
 Every 3D picture in Underdoor was generated with Codex (its built-in image tool) from the prompts below, then trimmed and
-converted to WebP. The vector logo `mark.svg` is drawn by hand and is the reference for the 3D one. The BNB Chain and Nym
-marks are the official ones and are not altered.
+converted to WebP. The vector logo `mark.svg` is drawn by hand and is the reference for the 3D one. The BNB Chain
+mark comes from the logo on [bnbchain.org](https://www.bnbchain.org/en/brand-guidelines), the Nym mark from
+[nymtech/nym](https://github.com/nymtech/nym/tree/develop/assets/logo). Their shapes and colours are not altered.
 
 ## Shared style, added to every object prompt
 
