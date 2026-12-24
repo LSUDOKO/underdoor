@@ -457,6 +457,9 @@ input[type="file"]::file-selector-button {
 .code-card p {
   margin: 0;
 }
+.code-card p + button {
+  margin-top: 1rem;
+}
 .public-link {
   margin-top: 2rem;
 }
