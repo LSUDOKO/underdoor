@@ -1,0 +1,234 @@
+/* Shared by the site and the app: type, colour, glass, buttons, navigation. */
+@font-face {
+  font-family: "Outfit";
+  src: url("./outfit.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* A dark corridor, a painted door, one line of warm light under it. */
+:root {
+  --night: #060d0c;
+  --night-2: #0a1614;
+  --door-deep: #0f322e;
+  --door: #17453f;
+  --door-hi: #4a9c8d;
+  --mint: #c3e3da;
+  --light: #ffe08a;
+  --glow: #ffc93c;
+  --paper: #fdfefc;
+  --quiet: #a8bdb7;
+  --line: rgb(195 227 218 / 16%);
+  --alarm: #ff9d8c;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pad: clamp(1.25rem, 4vw, 3.5rem);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--paper);
+  font:
+    400 1.0625rem / 1.6 "Outfit",
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+h3 {
+  font-size: 1.3125rem;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+p {
+  max-width: 64ch;
+  margin: 0 0 1rem;
+}
+a {
+  color: var(--light);
+  text-underline-offset: 0.2em;
+}
+code {
+  font: inherit;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+:focus-visible {
+  outline: 3px solid var(--light);
+  outline-offset: 3px;
+}
+.wrap {
+  width: min(100% - 2 * var(--pad), 75rem);
+  margin-inline: auto;
+}
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 99;
+  padding: 0.5rem 1rem;
+  background: var(--paper);
+  color: var(--night);
+}
+.hint {
+  color: var(--quiet);
+}
+
+/* Liquid glass: a lit top edge, a refracting rim and a highlight that follows the pointer. */
+.glass {
+  --gx: 50%;
+  --gy: 0%;
+  position: relative;
+  background:
+    radial-gradient(28rem 14rem at var(--gx) var(--gy), rgb(255 255 255 / 9%), transparent 70%),
+    linear-gradient(180deg, rgb(195 227 218 / 11%), rgb(195 227 218 / 3%) 60%, rgb(255 224 138 / 4%));
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 34%),
+    inset 0 -1px 0 rgb(255 255 255 / 7%),
+    inset 0 0 0 1px rgb(195 227 218 / 13%),
+    0 24px 60px -24px rgb(0 0 0 / 75%);
+}
+
+.button,
+button {
+  --gx: 50%;
+  --gy: 0%;
+  position: relative;
+  display: inline-flex;
+  gap: 0.5em;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0.75rem 1.5rem;
+  border: 0;
+  border-radius: 999px;
+  background:
+    radial-gradient(120% 90% at var(--gx) var(--gy), rgb(255 255 255 / 75%), transparent 60%),
+    linear-gradient(180deg, #ffe9a8, var(--glow));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    inset 0 -6px 14px rgb(176 116 0 / 28%),
+    0 10px 34px -8px rgb(255 201 60 / 42%);
+  color: #1d1600;
+  font:
+    600 1rem / 1.2 "Outfit",
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    box-shadow 250ms var(--ease),
+    filter 250ms var(--ease);
+}
+.button:hover,
+button:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 90%),
+    inset 0 -6px 14px rgb(176 116 0 / 20%),
+    0 14px 46px -6px rgb(255 201 60 / 62%);
+}
+.button:active,
+button:active {
+  filter: brightness(0.94);
+}
+.button.quiet,
+button.quiet,
+button.plain {
+  background:
+    radial-gradient(120% 90% at var(--gx) var(--gy), rgb(255 255 255 / 24%), transparent 60%),
+    linear-gradient(180deg, rgb(195 227 218 / 15%), rgb(195 227 218 / 4%));
+  backdrop-filter: blur(16px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 45%),
+    inset 0 0 0 1px rgb(195 227 218 / 20%);
+  color: var(--paper);
+}
+.button.quiet:hover,
+button.quiet:hover,
+button.plain:hover {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 60%),
+    inset 0 0 0 1px rgb(195 227 218 / 42%);
+}
+button.plain {
+  min-height: 2.75rem;
+  padding: 0.625rem 1.125rem;
+  font-weight: 500;
+}
+button:disabled {
+  background: rgb(195 227 218 / 10%);
+  box-shadow: inset 0 0 0 1px rgb(195 227 218 / 14%);
+  color: var(--quiet);
+  cursor: not-allowed;
+}
+
+.brand {
+  display: inline-flex;
+  gap: 0.625rem;
+  align-items: center;
+  color: var(--paper);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+.brand img {
+  width: 1.875rem;
+  height: 1.875rem;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9688rem;
+  font-variant-numeric: tabular-nums;
+}
+th,
+td {
+  padding: 0.75rem 1.25rem 0.75rem 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+thead th {
+  border: 0;
+  color: var(--quiet);
+  font-weight: 500;
+}
+.scroll-x {
+  overflow-x: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
