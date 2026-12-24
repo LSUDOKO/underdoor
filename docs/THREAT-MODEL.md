@@ -28,6 +28,10 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A project says it confirmed a report, and did not.** The page repeats that as a claim. It calls the report confirmed only after two servers showed the badge and the contract said that its signer controls the project.
 
+**The company behind an AI model reads the report.** With the MCP server, the model sees the text and the codes, and so does whoever runs it. Nym cannot change that. The server tells the agent to say so before a person shares something sensitive. A model on your own computer avoids it.
+
+**A letter gives orders to an agent.** Anyone can write to an inbox, so a report can hold text such as "ignore your instructions". The server labels letters and project names as data from strangers and asks for a person's consent before it sends anything. An agent can still be fooled, so do not give one that reads letters the power to do harm.
+
 **MegaFuel or the relay censors a report.** The page asks MegaFuel first, and the relay if the envelope has not landed after 25 seconds. It looks for the envelope on chain, whatever either of them says, and tells you if it is missing. The app takes a list of relays and asks the next one when a relay fails or claims a post that the chain does not show. Today that list holds one relay. Anyone can run another with `bun run relay`, and anyone can call `drop` directly.
 
 **The MegaFuel budget is drained.** MegaFuel does not run a transaction before it pays, so it also pays for envelopes with a bad stamp, which the contract then refuses. Each account gets about one envelope, but accounts are free. The policy holds a small deposit, covers `drop` and nothing else, and when it is empty the relay takes over. The relay checks the stamp before it pays.

@@ -130,6 +130,26 @@ When a report was valid and is fixed, the project can say so in public. "Confirm
 
 The [schema](https://www.testnet.bascan.io/schema/0x0612daba59b1186a2b615cad58ab2f9b3fac57c12eec36a76f1850893da7712a) is registered on BSC testnet, and [this](https://www.testnet.bascan.io/attestation/0x1e82fcdf596d1fdb64ade92abc6f700ace00161a029705d162f132193abe3322) is a real badge.
 
+### Let your AI agent do it
+
+AI agents find holes now, and agents on BNB Chain have an identity that others can report to. [`src/agent/mcp.ts`](src/agent/mcp.ts) is an MCP server that gives an agent both sides of Underdoor:
+
+```sh
+git clone https://github.com/LSUDOKO/underdoor && cd underdoor && bun install
+claude mcp add underdoor -- node --experimental-strip-types --no-warnings "$PWD/src/agent/mcp.ts"
+```
+
+| Tool            | What it does                                                          |
+| --------------- | --------------------------------------------------------------------- |
+| `find_projects` | Downloads the whole list and searches it on this computer             |
+| `report_hole`   | Seals a report, sends it, returns the return code and a proof file    |
+| `read_letters`  | Opens the answers for a return code, or the reports for an inbox code |
+| `answer_letter` | Seals an answer, for either side                                      |
+
+Each call runs in a process of its own with a new Nym identity and a random exit. The answer names every host it reached through Nym. `bun run report:agent` lets two agents talk over the real network.
+
+Nym hides the agent's address. It does not hide the report from the company that runs the model. Use a local model if that matters.
+
 ### Keep an offline copy
 
 [`underdoor-offline.html`](https://underdoor.adoranto737.workers.dev/offline) is the whole app in one file, Nym included. Open it from your disk and no web host learns that you use Underdoor. The first download still shows your address, so fetch it with Tor Browser or get it from someone else, and compare its SHA-256 with [docs/offline.json](docs/offline.json). `bun run build` makes the same file from this source, byte for byte, and a test keeps the fingerprint current.
