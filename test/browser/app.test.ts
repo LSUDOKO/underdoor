@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { type Browser, chromium, type Page } from "playwright";
 import {
   type Abi,
@@ -371,6 +372,36 @@ test("the test page compares both ways, then gives up its direct connections", a
   expect(saved).not.toContain("198.51.100.1");
   expect(JSON.parse(saved).timings.echo.nym.samples).toBe(3);
   await visitor.screenshot({ path: `${SHOTS}/test-page.png`, fullPage: true });
+  await visitor.close();
+}, 60_000);
+
+test("the offline copy sends a report from disk and asks nobody for anything", async () => {
+  const visitor = await browser.newPage();
+  visitor.setDefaultTimeout(15_000);
+  const asked: string[] = [];
+  visitor.on("request", (request) => asked.push(request.url()));
+  await visitor.exposeFunction("throughTheTest", async (url: string, body: string) =>
+    (await proxy(url, body)).text(),
+  );
+  const file = pathToFileURL("dist-local/underdoor-offline.html").href;
+  await visitor.goto(`${file}#report/${vault}`);
+  await visitor.getByText("Check that this is the contract with the problem").waitFor();
+  const part = visitor.locator("section:not([hidden])");
+  const press = (name: string) => part.getByRole("button", { name, exact: true }).click();
+  await press("Continue to the report");
+  await visitor.getByLabel("What is wrong, in one line").fill("Written offline");
+  await visitor.getByLabel("How to reproduce it").fill("From a file on disk.");
+  await press("Continue to the check");
+  await press("Slide it under the door");
+  await part.getByText("Your report is under the door.").waitFor();
+  await visitor.screenshot({ path: `${SHOTS}/offline.png` });
+  await visitor.getByRole("navigation").getByRole("link", { name: "Routing" }).click();
+  await press("Try to leak");
+  await part.locator("#leaks li").first().waitFor();
+  const leaks = await part.locator("#leaks li").allInnerTexts();
+  expect(leaks.filter((line) => line.endsWith("blocked by the page"))).toHaveLength(9);
+  expect(asked.filter((url) => url !== file && !/^(blob|data):/.test(url))).toEqual([]);
+  expect(await visitor.locator('a[href^="./"], a[href^="http"]').count()).toBe(0);
   await visitor.close();
 }, 60_000);
 

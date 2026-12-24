@@ -82,7 +82,11 @@ export async function connect(
  * Started with the page and kept. Loading it when a report is sent would tell the web host, over a normal connection,
  * that this visitor is sending something right now.
  */
-const stamper = new Worker("./stamp.worker.js", { type: "module" });
+const packed = document.getElementById("stamper")?.textContent;
+const stamper = packed
+  ? // The offline copy carries the worker inside the page. Chrome starts no module workers for pages from disk.
+    new Worker(URL.createObjectURL(new Blob([packed], { type: "text/javascript" })))
+  : new Worker("./stamp.worker.js", { type: "module" });
 const stamperBroke = new Promise<never>((_, reject) => {
   stamper.onerror = () => reject(new Error("The stamp could not be computed in this browser."));
 });
@@ -141,6 +145,8 @@ export async function lettersFor({ client, freshExit }: Session, keys: Keys): Pr
   return letters;
 }
 
+/** True in the copy that opens from disk. It has no web host to talk to. */
+export const OFFLINE = location.protocol === "file:";
 export const explain = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong.");
 export const when = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });

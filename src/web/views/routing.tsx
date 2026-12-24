@@ -3,7 +3,7 @@ import { CONNECTIONS, DIRECT, THROUGH_NYM } from "../../core/connections.ts";
 import { ECHO, type Trace } from "../../core/route.ts";
 import { type Attempt, tryToLeak } from "../leak.ts";
 import { save } from "../parts.tsx";
-import { explain, type Session } from "../session.ts";
+import { explain, OFFLINE, type Session } from "../session.ts";
 
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 
@@ -150,16 +150,18 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
             </tr>
           </thead>
           <tbody>
-            {DIRECT.map(({ what, hosts, from, when, reveals }) => (
-              <tr key={what}>
-                <td>{what}</td>
-                <td>{hosts.join(", ")}</td>
-                <td>{from}</td>
-                <td>
-                  {reveals}. <span className="hint">{when}.</span>
-                </td>
-              </tr>
-            ))}
+            {DIRECT.filter(({ hosts }) => !(OFFLINE && hosts[0] === "The web host")).map(
+              ({ what, hosts, from, when, reveals }) => (
+                <tr key={what}>
+                  <td>{what}</td>
+                  <td>{hosts.join(", ")}</td>
+                  <td>{from}</td>
+                  <td>
+                    {reveals}. <span className="hint">{when}.</span>
+                  </td>
+                </tr>
+              ),
+            )}
           </tbody>
         </table>
         <p>

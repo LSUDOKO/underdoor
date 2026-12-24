@@ -2,17 +2,17 @@
 
 Underdoor protects one thing first: the link between a report and the person who sent it. It protects the content of the report second.
 
-| Attacker                              | Learns                                               | Does not learn                                       | Why                                                                                                 |
-| ------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| The project                           | The text, the time it landed                         | IP address, wallet, other reports by the same person | Traffic leaves from a Nym exit, a new empty account posts it, and each report has its own reply key |
-| MegaFuel, the gas sponsor             | A Nym exit address, 1792 sealed bytes, the time      | Who sent it, who it is for, what it says             | It cannot open envelopes, and each one comes from an account that was never used before             |
-| The relay, when MegaFuel does not pay | A Nym exit address, 1792 sealed bytes, the time      | Who sent it, who it is for, what it says             | It cannot open envelopes. It has request logs turned off, but the design does not depend on that    |
-| A BSC RPC server                      | That someone read the whole list or all envelopes    | Which inbox or envelope matters                      | Every client downloads everything                                                                   |
-| Two RPC servers that lie together     | Could hand out a false inbox key and read the report | IP address or wallet                                 | The page compares two operators, so one liar is caught and two are not                              |
-| Someone watching the chain            | How many envelopes land, and when                    | Report or answer, sender, recipient                  | Same size, no recipient, and every envelope has its own sender account that never held anything     |
-| Your Nym entry gateway                | Your IP address and that you use Nym                 | The destination and content                          | Packets are layered and mixed                                                                       |
-| Your internet provider                | That you loaded the page and use Nym                 | The rest                                             | As above                                                                                            |
-| Someone who takes your device         | Nothing from this page once it is closed             | The answers                                          | Codes are never saved in the browser. A saved proof file does hold the report                       |
+| Attacker                              | Learns                                                                             | Does not learn                                       | Why                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| The project                           | The text, the time it landed                                                       | IP address, wallet, other reports by the same person | Traffic leaves from a Nym exit, a new empty account posts it, and each report has its own reply key |
+| MegaFuel, the gas sponsor             | A Nym exit address, 1792 sealed bytes, the time                                    | Who sent it, who it is for, what it says             | It cannot open envelopes, and each one comes from an account that was never used before             |
+| The relay, when MegaFuel does not pay | A Nym exit address, 1792 sealed bytes, the time                                    | Who sent it, who it is for, what it says             | It cannot open envelopes. It has request logs turned off, but the design does not depend on that    |
+| A BSC RPC server                      | That someone read the whole list or all envelopes                                  | Which inbox or envelope matters                      | Every client downloads everything                                                                   |
+| Two RPC servers that lie together     | Could hand out a false inbox key and read the report                               | IP address or wallet                                 | The page compares two operators, so one liar is caught and two are not                              |
+| Someone watching the chain            | How many envelopes land, and when                                                  | Report or answer, sender, recipient                  | Same size, no recipient, and every envelope has its own sender account that never held anything     |
+| Your Nym entry gateway                | Your IP address and that you use Nym                                               | The destination and content                          | Packets are layered and mixed                                                                       |
+| Your internet provider                | That you loaded the page and use Nym. With the offline copy, only that you use Nym | The rest                                             | As above                                                                                            |
+| Someone who takes your device         | Nothing from this page once it is closed                                           | The answers                                          | Codes are never saved in the browser. A saved proof file does hold the report                       |
 
 ## Attacks and answers
 
@@ -52,11 +52,11 @@ Underdoor protects one thing first: the link between a report and the person who
 
 - The browser may reach every gateway in Nym's directory, several hundred hosts run by different people. Whoever controls that directory could add one. Nothing the page sends there is readable without the rest of the mixnet.
 - The ERC-8004 registry can be upgraded by its administrators. They could reassign an agent, and its new owner could replace the inbox.
-- If the web host and the relay belong to the same operator, that operator could compare when a visitor loaded the page with when an envelope arrived. A local copy of the page avoids this.
+- If the web host and the relay belong to the same operator, that operator could compare when a visitor loaded the page with when an envelope arrived. The offline copy avoids this.
 
 ## Outside the scope
 
 - Malware on the device, or a browser extension that reads pages.
-- A web host that serves altered code. Build it yourself and compare, or run a local copy.
+- A web host that serves altered code. The offline copy has a fingerprint in `docs/offline.json`. Compare it, or build the file yourself: the same source gives the same file.
 - Writing style.
 - Hiding a payment made to a public address.
