@@ -114,7 +114,7 @@ const STEPS = [
   {
     art: "chain",
     title: "It lands on BNB Chain",
-    text: "Our relay pays the gas and drops the envelope in the contract. From then on nobody can delete it, change it or give it another date. That includes us.",
+    text: "A brand new account with nothing in it drops the envelope in the contract, and MegaFuel pays the gas. From then on nobody can delete it, change it or give it another date. That includes us.",
     fact: "The page checks the chain, not our word",
   },
   {
@@ -131,13 +131,13 @@ const STEPS = [
   },
 ];
 
-const PARTIES = ["The project", "Our relay", "BNB Chain", "Your Nym entry node", "Our web host"];
+const PARTIES = ["The project", "MegaFuel or our relay", "BNB Chain", "Your Nym entry node", "Our web host"];
 /** One value per party, in the same order. Empty means it does not learn this. */
 const SEES: [string, string[]][] = [
   ["What you wrote", ["Everything you typed", "", "", "", ""]],
   ["Which project it is for", ["That it is for them", "", "", "", ""]],
   ["When it arrived", ["The time it landed", "The time it was sent", "The time it landed", "", ""]],
-  ["IP address", ["", "A Nym exit's, not yours", "Our relay's", "Yours", "Yours"]],
+  ["IP address", ["", "A Nym exit's, not yours", "MegaFuel's or our relay's", "Yours", "Yours"]],
   ["Your wallet", ["", "", "", "", ""]],
   [
     "What else",
@@ -171,7 +171,7 @@ const STACK = [
 const FAQ = [
   [
     "Is it free?",
-    "Yes. Our relay pays the gas on BSC testnet, and MegaFuel pays for practice identities. You need no wallet to report.",
+    "Yes. MegaFuel, BNB Chain's gas sponsor, pays for every envelope on BSC testnet. If it does not, our relay does. You need no wallet to report.",
   ],
   [
     "Why does it take half a minute?",
