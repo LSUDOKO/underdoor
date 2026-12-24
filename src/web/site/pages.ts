@@ -405,7 +405,7 @@ const evidence = page({
 </section>
 
 <section class="wrap band-s">
-<h2>Eight kinds of request, all through Nym</h2>
+<h2>${report.flows.length} kinds of request, all through Nym</h2>
 <div class="scroll-x"><table>
 <thead><tr><th>Request</th><th>Goes to</th><th>Sent</th><th>Failed</th><th>Median through Nym</th><th>Range</th><th>Median direct</th><th>Median in Chrome, through Nym</th></tr></thead>
 <tbody>

@@ -60,15 +60,15 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 2. **The network is covered too.** Encryption hides what you say. Nym hides that it was you. There is no direct route to fall back to.
 3. **The record belongs to nobody.** A report cannot be deleted, changed or given another date, not even by us. If a project says nobody told it, publish the proof.
 
-| Claim                                         | Measured result                                                  | Check it                                 |
-| --------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
-| Every request of the app goes through Nym     | 8 of 8 kinds, 191 requests in the last report, 0 failed          | [Report](docs/ROUTING-REPORT.md)         |
-| Servers do not see your address               | They saw `185.243.217.180`. The machine was `52.183.219.49`      | [Report](docs/ROUTING-REPORT.md)         |
-| The page cannot go around Nym                 | Chrome refused 9 of 9 attempts on the live site                  | [Browser check](docs/browser-check.json) |
-| The web host does not notice when you send    | 0 requests to it once the app is open                            | [Browser check](docs/browser-check.json) |
-| Reports, answers and follow-ups look the same | 1,792 bytes each, a new sender each time, no recipient           | [Transactions](#on-bnb-chain)            |
-| It works from start to finish on BSC testnet  | Report, answer and follow-up in 111 seconds                      | [Transactions](#on-bnb-chain)            |
-| The code is tested                            | 16 contract, 24 core and flow, 15 browser tests, on every change | [CI](.github/workflows/ci.yml)           |
+| Claim                                         | Measured result                                             | Check it                                 |
+| --------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------- |
+| Every request of the app goes through Nym     | 8 of 8 kinds, 191 requests in the last report, 0 failed     | [Report](docs/ROUTING-REPORT.md)         |
+| Servers do not see your address               | They saw `185.243.217.180`. The machine was `52.183.219.49` | [Report](docs/ROUTING-REPORT.md)         |
+| The page cannot go around Nym                 | Chrome refused 9 of 9 attempts on the live site             | [Browser check](docs/browser-check.json) |
+| The web host does not notice when you send    | 0 requests to it once the app is open                       | [Browser check](docs/browser-check.json) |
+| Reports, answers and follow-ups look the same | 1,792 bytes each, a new sender each time, no recipient      | [Transactions](#on-bnb-chain)            |
+| It works from start to finish on BSC testnet  | Report, answer and follow-up in 111 seconds                 | [Transactions](#on-bnb-chain)            |
+| The code is tested                            | 16 contract, 38 core, flow and agent, 19 browser tests      | [CI](.github/workflows/ci.yml)           |
 
 ## How the judging criteria are met
 
