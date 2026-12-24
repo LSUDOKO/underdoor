@@ -1,7 +1,7 @@
 import { gsap } from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { Inbox } from "../core/door.ts";
+import { type Inbox, parseSubject, type Subject } from "../core/door.ts";
 import type { Trace } from "../core/route.ts";
 import door from "./art/door.webp";
 import { calm, followPointer } from "./glass.ts";
@@ -54,9 +54,11 @@ const VIEWS = {
 type View = keyof typeof VIEWS;
 const isView = (name: string): name is View => name in VIEWS;
 const viewFromHash = (): View => {
-  const name = location.hash.slice(1);
+  const [name = ""] = location.hash.slice(1).split("/");
   return isView(name) ? name : "report";
 };
+/** `#report/0x…` and `#report/3404` are the links projects put on their own sites. */
+const linkedFromHash = () => parseSubject(location.hash.split("/")[1] ?? "");
 
 /** The icon in the page itself, so that no image is fetched for it. */
 const MARK = document.querySelector<HTMLLinkElement>("link[rel=icon]")?.href;
@@ -64,6 +66,7 @@ const SLOW_AFTER_MS = 25_000;
 
 function App() {
   const [view, setView] = useState<View>(viewFromHash);
+  const [linked, setLinked] = useState<Subject | null>(linkedFromHash);
   const [connection, setConnection] = useState<Connection>({ kind: "connecting" });
   const [slow, setSlow] = useState(false);
   const [directory, setDirectory] = useState<Directory>({ kind: "loading" });
@@ -71,7 +74,10 @@ function App() {
   const [traces, setTraces] = useState<Trace[]>([]);
 
   useEffect(() => {
-    const onHash = () => setView(viewFromHash());
+    const onHash = () => {
+      setView(viewFromHash());
+      setLinked((before) => linkedFromHash() ?? before);
+    };
     addEventListener("hashchange", onHash);
     const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
     connect((trace) => setTraces((all) => [...all, trace]), setLine).then(
@@ -186,7 +192,7 @@ function App() {
           <RouteStrip link={link} requests={traces.length} />
           {/* Views stay mounted, so switching tabs never throws away a half-written report or a code. */}
           <section hidden={view !== "report"}>
-            <ReportView session={session} directory={directory} reload={loadDirectory} />
+            <ReportView session={session} directory={directory} linked={linked} reload={loadDirectory} />
           </section>
           <section hidden={view !== "replies"}>
             <RepliesView session={session} />

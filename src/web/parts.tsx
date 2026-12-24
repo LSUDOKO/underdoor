@@ -60,24 +60,30 @@ export function Aside({ art, title, points }: { art: string; title: string; poin
   );
 }
 
-export function CodeCard({ code, label, children }: { code: string; label: string; children: ReactNode }) {
+export function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="plain"
+      onClick={() =>
+        void navigator.clipboard.writeText(text).then(
+          () => setCopied(true),
+          () => setCopied(false),
+        )
+      }
+    >
+      {copied ? "Copied" : label}
+    </button>
+  );
+}
+
+export function CodeCard({ code, label, children }: { code: string; label: string; children: ReactNode }) {
   return (
     <div className="code-card">
       <h3>{label}</h3>
       <output>{code}</output>
-      <button
-        type="button"
-        className="plain"
-        onClick={() =>
-          void navigator.clipboard.writeText(code).then(
-            () => setCopied(true),
-            () => setCopied(false),
-          )
-        }
-      >
-        {copied ? "Copied" : "Copy code"}
-      </button>
+      <CopyButton text={code} label="Copy code" />
       <p>{children}</p>
     </div>
   );
