@@ -6,5 +6,5 @@ export const DOOR: Door = {
   chainId: 31337,
   stampBits: 8,
 };
-export const RELAY = "https://relay.test";
+export const RELAYS = ["https://relay.test"] as const;
 export const PAGE = "https://page.test";

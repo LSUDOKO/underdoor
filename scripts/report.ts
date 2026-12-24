@@ -19,7 +19,7 @@ import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { bscTestnet } from "viem/chains";
 import { type Client, createClient } from "../src/core/client.ts";
 import { newCode, parseCode } from "../src/core/code.ts";
-import { DOOR, PAGE, RELAY } from "../src/core/config.ts";
+import { DOOR, PAGE, RELAYS } from "../src/core/config.ts";
 import { DIRECT } from "../src/core/connections.ts";
 import { agentCard, doorAbi, IDENTITY_REGISTRY } from "../src/core/door.ts";
 import { keysFrom, open, seal } from "../src/core/envelope.ts";
@@ -59,7 +59,7 @@ channel("udp.socket").subscribe(() => {
 });
 
 function party(transport: Parameters<typeof createRoute>[0]["transport"], traces: Trace[]) {
-  const route = createRoute({ transport, relay: RELAY, onTrace: (trace) => traces.push(trace) });
+  const route = createRoute({ transport, relays: RELAYS, onTrace: (trace) => traces.push(trace) });
   return { route, client: createClient({ route, door: DOOR }) };
 }
 
@@ -280,7 +280,7 @@ const report = {
   createdAt: new Date().toISOString(),
   node: process.version,
   door: DOOR,
-  relay: RELAY,
+  relays: RELAYS,
   setupMs: sessions.map(({ setupMs }) => setupMs),
   run,
   sourceIp: { mixnet: mixedIps, direct: shown(directIps), directIsRedacted: !run },

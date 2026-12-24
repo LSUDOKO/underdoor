@@ -127,16 +127,6 @@ export function createClient(options: {
   const call = async (flow: Flow, host: string, data: Hex, to: Address = door.address): Promise<Hex> =>
     v.parse(HexString, await rpc(flow, host, "eth_call", [{ to, data }, "latest"]));
 
-  async function relay(
-    flow: "dropByRelay" | "openInbox" | "publishBadge",
-    path: string,
-    body: unknown,
-  ): Promise<Hex | undefined> {
-    const reply = v.parse(RelayReply, await post(flow, `${route.relay}${path}`, body));
-    if ("error" in reply) throw new Error(REFUSALS[reply.error] ?? "The relay refused this.");
-    return reply.tx;
-  }
-
   async function inboxesFrom(host: string): Promise<Inbox[]> {
     const list: Inbox[] = [];
     const count = 100;
@@ -172,8 +162,37 @@ export function createClient(options: {
   }
   const NOT_YET =
     "It was sent, but BNB Chain has not put it in a block yet. Try again. It cannot land twice.";
-  const landedAfter = <T>(refusal: Error | null, look: () => Promise<T | null | undefined>) =>
-    refusal ? landed(look, refusal, REFUSED_MS) : landed(look, new Error(NOT_YET));
+
+  /**
+   * Asks one relay after the other until the chain shows the result. A relay that is down, refuses, or says that it
+   * posted something and did not, only costs time.
+   */
+  async function relay<T>(
+    flow: "dropByRelay" | "openInbox" | "publishBadge",
+    path: string,
+    body: unknown,
+    look: (tx?: Hex) => Promise<T | null | undefined>,
+  ): Promise<T> {
+    let failure = new Error("No relay is set.");
+    for (const host of route.relays) {
+      try {
+        let tx: Hex | undefined;
+        const refusal = await post(flow, `${host}${path}`, body)
+          .then((answer) => {
+            const reply = v.parse(RelayReply, answer);
+            if ("error" in reply) throw new Error(REFUSALS[reply.error] ?? "The relay refused this.");
+            tx = reply.tx;
+            return null;
+          })
+          .catch(asError);
+        const ms = refusal ? REFUSED_MS : host === route.relays.at(-1) ? LANDING_MS : SPONSORED_MS;
+        return await landed(() => look(tx), refusal ?? new Error(NOT_YET), ms);
+      } catch (error) {
+        failure = asError(error);
+      }
+    }
+    throw failure;
+  }
 
   const receipt = (tx: Hex) =>
     landed(
@@ -367,11 +386,7 @@ export function createClient(options: {
           // Every reason has the same answer: ask the relay, also through Nym.
         }
       }
-      const refusal = await relay("dropByRelay", "/drop", { envelope, stamp: `${stamp}` }).then(
-        () => null,
-        asError,
-      );
-      return landedAfter(refusal, look);
+      return relay("dropByRelay", "/drop", { envelope, stamp: `${stamp}` }, look);
     },
 
     /**
@@ -394,7 +409,7 @@ export function createClient(options: {
       const deadline = BigInt(Math.floor(Date.now() / 1000) + 15 * 60);
       const typed = openInboxTypedData(door, { ...inbox, owner, nonce, deadline });
       const stamp = await stampFor(hashTypedData(typed));
-      const refusal = await relay("openInbox", "/inbox", {
+      const opening = {
         target: inbox.target,
         agentId: `${inbox.agentId}`,
         key: inbox.key,
@@ -404,8 +419,8 @@ export function createClient(options: {
         nonce: `${nonce}`,
         stamp: `${stamp}`,
         signature: await account.signTypedData(typed),
-      }).then(() => null, asError);
-      await landedAfter(refusal, async () => {
+      };
+      await relay("openInbox", "/inbox", opening, async () => {
         const found = (await directory()).find((entry) => sameSubject(entry, inbox));
         return found?.key === inbox.key.toLowerCase();
       });
@@ -435,7 +450,7 @@ export function createClient(options: {
         nonce,
         deadline,
       });
-      const tx = await relay("publishBadge", "/badge", {
+      const signed = {
         report: badge.report,
         target: badge.target,
         agentId: `${badge.agentId}`,
@@ -444,19 +459,23 @@ export function createClient(options: {
         deadline: `${deadline}`,
         stamp: `${await stampFor(hashTypedData(typed))}`,
         signature: await account.signTypedData(typed),
+      };
+      // The relay names the transaction, so its word is worth nothing until both servers show the badge.
+      return relay("publishBadge", "/badge", signed, async (tx) => {
+        const mined =
+          tx && v.parse(Receipt, await rpc("receipt", primary, "eth_getTransactionReceipt", [tx]));
+        const attested = mined?.logs.find(
+          (log) => isAddressEqual(log.address, BAS) && log.topics[0] === ATTESTED,
+        );
+        const key = attested && { uid: attested.data, salt };
+        return (
+          key &&
+          checkBadge(commitment, key).then(
+            () => key,
+            () => null,
+          )
+        );
       });
-      if (!tx) throw new Error("The relay did not say where the badge is.");
-      const { logs } = await receipt(tx);
-      const uid = logs.find((log) => isAddressEqual(log.address, BAS) && log.topics[0] === ATTESTED)?.data;
-      if (!uid) throw new Error("The badge was not published.");
-      // The relay named the transaction, so its word is worth nothing until both servers show the badge.
-      const key = { uid, salt };
-      await landed(
-        () => checkBadge(commitment, key).catch(() => null),
-        new Error("BNB Chain does not show the badge yet. Try again."),
-        SPONSORED_MS,
-      );
-      return key;
     },
 
     async registerIdentity(account: PrivateKeyAccount, uri: string): Promise<bigint> {

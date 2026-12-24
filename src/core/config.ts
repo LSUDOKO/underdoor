@@ -6,5 +6,6 @@ export const DOOR: Door = {
   chainId: 97,
   stampBits: 20,
 };
-export const RELAY = "https://underdoor-relay.adoranto737.workers.dev";
+/** Relays in the order they are asked. The next one is asked only when one fails. Run your own: `bun run relay`. */
+export const RELAYS = ["https://underdoor-relay.adoranto737.workers.dev"] as const;
 export const PAGE = "https://underdoor.adoranto737.workers.dev";
