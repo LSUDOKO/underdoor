@@ -103,7 +103,7 @@ const STEPS = [
     art: "same",
     title: "Seal it",
     text: "Your browser locks the report with the project's key and pads it. Reports, answers and thank-you notes all come out the same size, with no recipient on them.",
-    fact: "Every envelope is 4,096 bytes",
+    fact: "Every envelope is 1,792 bytes",
   },
   {
     art: "mixnet",
@@ -394,7 +394,7 @@ ${latency()}
 
 <section class="wrap band-s">
 <h2>One whole story on BSC testnet</h2>
-<p>It took ${story?.seconds} seconds through Nym. The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.</p>
+<p>It took ${story?.seconds} seconds through Nym. The last three transactions have the same size and shape, and each has a sender that was never used before. Nothing in them says which one is the report.</p>
 <div class="scroll-x"><table><thead><tr><th>Step</th><th>Transaction</th></tr></thead><tbody>
 ${TOLD.map(([step, hash]) => `<tr><td>${step}</td><td>${hash ? tx(hash) : ""}</td></tr>`).join("\n")}
 </tbody></table></div>
