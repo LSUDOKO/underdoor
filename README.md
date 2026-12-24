@@ -66,7 +66,7 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 | Servers do not see your address               | They saw `185.243.217.180`. The machine was `52.183.219.49`      | [Report](docs/ROUTING-REPORT.md)         |
 | The page cannot go around Nym                 | Chrome refused 9 of 9 attempts on the live site                  | [Browser check](docs/browser-check.json) |
 | The web host does not notice when you send    | 0 requests to it once the app is open                            | [Browser check](docs/browser-check.json) |
-| Reports, answers and follow-ups look the same | 4,096 bytes each, same sender, no recipient                      | [Transactions](#on-bnb-chain)            |
+| Reports, answers and follow-ups look the same | 1,792 bytes each, a new sender each time, no recipient           | [Transactions](#on-bnb-chain)            |
 | It works from start to finish on BSC testnet  | Report, answer and follow-up in 111 seconds                      | [Transactions](#on-bnb-chain)            |
 | The code is tested                            | 16 contract, 24 core and flow, 15 browser tests, on every change | [CI](.github/workflows/ci.yml)           |
 
@@ -98,22 +98,23 @@ sequenceDiagram
     participant R as Reporter
     participant N as Nym mixnet
     participant L as Relay
+    participant M as MegaFuel
     participant C as Underdoor on BSC
     P->>N: Inbox key, signed by the contract owner
     N->>L: POST /inbox
     L->>C: openInbox, relay pays the gas
     R->>N: Read every inbox from two RPC servers
-    R->>R: Seal the report into 4096 bytes
-    R->>N: POST /drop
-    N->>L: Sealed bytes from a Nym exit
-    L->>C: drop, relay pays the gas
+    R->>R: Seal the report into 1792 bytes
+    R->>N: Transaction of a new, empty account
+    N->>M: Sealed bytes from a Nym exit
+    M->>C: drop, MegaFuel pays the gas
     P->>N: Download every envelope, open its own
     P->>N: Answer, in an envelope that looks the same
     R->>N: Download every envelope, open the answer
 ```
 
 1. **Only the real project can open an inbox.** The contract checks that the signer is its `owner()`, holds its default admin role, or owns its ERC-8004 agent. Contract wallets such as a Safe sign through ERC-1271. Without this check, a scammer could collect other teams' bugs.
-2. **All envelopes look the same.** Reports, answers and follow-ups are each 4096 bytes and name no recipient. A watcher sees that one more envelope exists.
+2. **All envelopes look the same.** Reports, answers and follow-ups are each 1792 bytes, name no recipient, and each comes from an account that was made for it and never used again. A watcher sees that one more envelope exists.
 3. **Readers download everything.** The page fetches all inboxes and all envelopes and tries its key on each. Someone sending a report downloads the same list, so a server cannot tell senders from readers.
 4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
@@ -128,7 +129,8 @@ The page sends everything with Nym's [`mix-fetch`](https://www.npmjs.com/package
 | Read envelopes, and confirm one landed    | Two BSC RPC operators | Nym   |
 | Read the signing nonce of a project owner | BSC RPC               | Nym   |
 | Wait for a transaction                    | BSC RPC               | Nym   |
-| Drop an envelope                          | Our relay             | Nym   |
+| Drop an envelope                          | MegaFuel              | Nym   |
+| Drop it when MegaFuel does not pay        | Our relay             | Nym   |
 | Open an inbox                             | Our relay             | Nym   |
 | Register an ERC-8004 identity             | MegaFuel              | Nym   |
 | Ask which IP servers see                  | api.ipify.org         | Nym   |
@@ -172,7 +174,7 @@ The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testne
 | The project answers                                                              | [0x7d09…00d7](https://testnet.bscscan.com/tx/0x7d094ee2029d90aa15e93968abb1fc5bbcf99c5b1970c7a98e6643da39ec00d7) |
 | The stranger writes back                                                         | [0x4889…4923](https://testnet.bscscan.com/tx/0x488906dd324b473da9eda3c35f3eb2fcf7e60a889b2a02c4654445f8689b4923) |
 
-The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.
+The last three transactions have the same size and shape, and three senders that were never used before. Nothing in them says which one is the report.
 
 Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xbd96c4ae87a945941a42548adf076fbe7c14eb8d) opened [its inbox](https://testnet.bscscan.com/tx/0x00364fdc078b413d990604add5c06ad777aef67eb17d65c50e06df7ff9e46e76) on the live page. A scripted wallet signed, using the same calls a browser extension answers.
 
@@ -184,13 +186,14 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
 | BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                                                                                                               | The relay could drop or reorder reports in secret |
 | ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service                                                                                      | Agents have no `owner()` to check                 |
-| MegaFuel                   | Pays for an identity from an empty account. It sponsors only contracts with a registered policy. Asked about ours, it answers `sponsorable: false`, so our relay pays for inboxes and envelopes | Trying Underdoor would need test BNB              |
+| MegaFuel                   | Pays for every envelope and for practice identities. A policy with a small deposit sponsors `drop` on our contract, so a report comes from a new, empty account and not from a server of ours. `bun run sponsor` sets it up | Our relay would have to post every report |
 
 ## Limits
 
 - The page leaves Nym through one of 8 exits that we tested, at random. Anyone can read the list. `bun run exits` tests a new sample and rewrites it.
 - Loading the page is a normal connection. Your provider can see that you opened it.
-- The relay can refuse to post an envelope. `drop` is open to everyone, so you can post through another account, and the page checks the chain instead of trusting the relay.
+- MegaFuel takes transactions of up to 2,048 bytes. That sets the envelope size, and with it the length of a report: about 2,500 letters, because text is compressed first. Longer ones continue in a follow-up.
+- MegaFuel does not check stamps before it pays, so its budget can be drained. Then our relay posts envelopes. If both refuse, `drop` is open to everyone.
 - Underdoor cannot hide what you write. Leave out details only you would know.
 - Envelopes stay on chain for good. Their X25519 encryption is not safe against a future quantum computer.
 - Each visit downloads every envelope ever sent. That suits thousands, not millions.
