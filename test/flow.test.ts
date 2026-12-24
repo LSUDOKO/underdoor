@@ -387,7 +387,9 @@ test("a project confirms a report in public, and only the salt says which one", 
   const { envelope } = await drop(c, (await seal(reporter.publicKey, reply("bug"), zeroHash)).envelope);
   const other = await drop(c, (await seal(reporter.publicKey, reply("other"), zeroHash)).envelope);
   const commitment = commitmentOf(envelope);
-  const key = await c.confirm(owner, { target, agentId: 0n, commitment }, stampFor);
+  const signed = await c.signBadge(owner, { target, agentId: 0n, commitment }, stampFor);
+  const key = await c.publishBadge(signed);
+  expect(await c.publishBadge(signed)).toEqual(key);
 
   expect(await client().checkBadge(commitment, key)).toMatchObject({ target, attester: owner.address });
   await expect(c.checkBadge(commitmentOf(other.envelope), key)).rejects.toThrow("no such badge");
@@ -400,9 +402,8 @@ test("a project confirms a report in public, and only the salt says which one", 
 
   const thief = privateKeyToAccount(generatePrivateKey());
   const before = await relayBalance();
-  await expect(c.confirm(thief, { target, agentId: 0n, commitment }, stampFor)).rejects.toThrow(
-    "does not control",
-  );
+  const forged = await c.signBadge(thief, { target, agentId: 0n, commitment }, stampFor);
+  await expect(c.publishBadge(forged)).rejects.toThrow("does not control");
   expect(await relayBalance()).toBe(before);
 });
 
@@ -447,7 +448,7 @@ test("when relays are down or lie, the next one posts the report, the inbox and 
     env: {
       ...process.env,
       RELAY_KEY: "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
-      PORT: "8598",
+      PORT: "8597",
       MEMORY: ":memory:",
       DOOR: door.address,
       STAMP_BITS: `${door.stampBits}`,
@@ -459,7 +460,7 @@ test("when relays are down or lie, the next one posts the report, the inbox and 
   try {
     await backup.stdout.getReader().read();
     const asked = new Set<string>();
-    const relays = ["https://down.test", "https://liar.test", "http://127.0.0.1:8598"];
+    const relays = ["https://down.test", "https://liar.test", "http://127.0.0.1:8597"];
     const transport = async (url: string, init?: RequestInit) => {
       asked.add(new URL(url).origin);
       if (url.startsWith("https://down.test")) throw new Error("Nobody is here.");
@@ -474,7 +475,7 @@ test("when relays are down or lie, the next one posts the report, the inbox and 
     await c.openInbox(owner, { target, agentId: 0n, key: publicKey, name: "Backup" }, stampFor);
     const { envelope } = await drop(c, (await seal(publicKey, reply("late"), zeroHash)).envelope);
     const commitment = commitmentOf(envelope);
-    const key = await c.confirm(owner, { target, agentId: 0n, commitment }, stampFor);
+    const key = await c.publishBadge(await c.signBadge(owner, { target, agentId: 0n, commitment }, stampFor));
     expect(await c.checkBadge(commitment, key)).toMatchObject({ target });
     expect([...asked]).toEqual(expect.arrayContaining(relays));
   } finally {

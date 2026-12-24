@@ -126,7 +126,7 @@ When a report was valid and is fixed, the project can say so in public. "Confirm
 - The badge names the project, not the report. It holds a hash of the envelope's commitment and a random salt.
 - The salt goes to the reporter in a sealed envelope that looks like any other. The reporter can keep it, or save a badge file and show it.
 - Anyone can drop the badge file into "Prove a report". The page checks the badge on two servers, and that the signer controls the project.
-- The project cannot take a badge back.
+- The project cannot take a badge back. The page asks who controls the project now, so it stops accepting a badge once the project has a new owner.
 
 The [schema](https://www.testnet.bascan.io/schema/0x0612daba59b1186a2b615cad58ab2f9b3fac57c12eec36a76f1850893da7712a) is registered on BSC testnet, and [this](https://www.testnet.bascan.io/attestation/0x1e82fcdf596d1fdb64ade92abc6f700ace00161a029705d162f132193abe3322) is a real badge.
 
@@ -139,12 +139,13 @@ git clone https://github.com/LSUDOKO/underdoor && cd underdoor && bun install
 claude mcp add underdoor -- node --experimental-strip-types --no-warnings "$PWD/src/agent/mcp.ts"
 ```
 
-| Tool            | What it does                                                          |
-| --------------- | --------------------------------------------------------------------- |
-| `find_projects` | Downloads the whole list and searches it on this computer             |
-| `report_hole`   | Seals a report, sends it, returns the return code and a proof file    |
-| `read_letters`  | Opens the answers for a return code, or the reports for an inbox code |
-| `answer_letter` | Seals an answer, for either side                                      |
+| Tool              | What it does                                                          |
+| ----------------- | --------------------------------------------------------------------- |
+| `find_projects`   | Downloads the whole list and searches it on this computer             |
+| `new_return_code` | Makes the code that opens the answers, before anything is sent        |
+| `report_hole`     | Seals a report, sends it, returns a proof file                        |
+| `read_letters`    | Opens the answers for a return code, or the reports for an inbox code |
+| `answer_letter`   | Seals an answer, for either side                                      |
 
 Each call runs in a process of its own with a new Nym identity and a random exit. The answer names every host it reached through Nym. `bun run report:agent` lets two agents talk over the real network.
 
@@ -250,6 +251,7 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 - The page leaves Nym through one of 8 exits that we tested, at random. Anyone can read the list. `bun run exits` tests a new sample and rewrites it.
 - Loading the page is a normal connection. Your provider can see that you opened it. The offline copy avoids that after one download.
 - MegaFuel takes transactions of up to 2,048 bytes. That sets the envelope size, and with it the length of a report: about 2,500 letters, because text is compressed first. Longer ones continue in a follow-up.
+- A Safe can open an inbox but cannot publish a badge, because the relay takes one plain signature for badges.
 - MegaFuel does not check stamps before it pays, so its budget can be drained. Then our relay posts envelopes. If both refuse, `drop` is open to everyone.
 - Underdoor cannot hide what you write. Leave out details only you would know.
 - Envelopes stay on chain for good. Their X25519 encryption is not safe against a future quantum computer.
