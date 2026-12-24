@@ -80,5 +80,12 @@ test("a process that cannot connect is replaced, and one that connects is not", 
   expect(tries).toEqual([1, 2, 3]);
   expect(await throughNym({ ...task, search: "connects" }, options)).toBe("done");
   expect(tries).toEqual([1, 2, 3, 1]);
+  tries.length = 0;
+  await expect(throughNym({ ...task, search: "bad exit" }, options)).rejects.toThrow("Nothing was sent.");
+  expect(tries).toEqual([1, 2, 3]);
+  tries.length = 0;
+  const sending = throughNym({ ...task, search: "bad exit while sending" }, options);
+  await expect(sending).rejects.toThrow(/^The exit is silent\.$/);
+  expect(tries).toEqual([1]);
   await expect(throughNym({ ...task, search: "dies" }, options)).rejects.toThrow("before the task was done");
 }, 20_000);
