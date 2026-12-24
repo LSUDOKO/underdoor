@@ -1,7 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { gsap } from "gsap";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { Inbox } from "../core/door.ts";
 import type { Trace } from "../core/route.ts";
+import door from "./art/door.webp";
+import { calm, followPointer } from "./glass.ts";
+import { RouteStrip } from "./route-strip.tsx";
 import { connect, explain, type Session } from "./session.ts";
 import { InboxView } from "./views/inbox.tsx";
 import { ProofView } from "./views/proof.tsx";
@@ -17,26 +21,31 @@ export type Directory =
 
 const VIEWS = {
   report: {
+    icon: "M4 6h16v12H4zM4 7l8 6 8-6",
     tab: "Report a hole",
     title: "Found a hole in a BNB Chain project? Slide a note under the door.",
     lead: "The project gets your report. It does not get your name, your wallet or your IP address.",
   },
   replies: {
+    icon: "M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3",
     tab: "Read replies",
     title: "See if the project wrote back.",
     lead: "Your return code opens the answers. It never leaves this page.",
   },
   inbox: {
+    icon: "M4 13 7 4h10l3 9v7H4zM4 13h5l1 3h4l1-3h5",
     tab: "Project inbox",
     title: "Get reports from people who will not sign their name.",
     lead: "Prove you control a contract, publish a key, and read what comes under the door.",
   },
   proof: {
+    icon: "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.500 12l2.500 2.500 4.500-5",
     tab: "Prove a report",
     title: "Show what was reported, and when.",
     lead: "Every envelope is dated on BNB Chain. The proof file opens one of them for everybody.",
   },
   routing: {
+    icon: "M5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM7 17h6a4 4 0 0 0 0-8h-2a3 3 0 0 1 0-6h6",
     tab: "Routing",
     title: "Every connection this page makes.",
     lead: "Requests go through the Nym mixnet or they do not go. Test it here.",
@@ -49,6 +58,8 @@ const viewFromHash = (): View => {
   return isView(name) ? name : "report";
 };
 
+/** The icon in the page itself, so that no image is fetched for it. */
+const MARK = document.querySelector<HTMLLinkElement>("link[rel=icon]")?.href;
 const SLOW_AFTER_MS = 25_000;
 
 function App() {
@@ -85,32 +96,60 @@ function App() {
   }, [session]);
   useEffect(() => void loadDirectory(), [loadDirectory]);
 
+  const stage = useRef<HTMLElement>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: plays once for each view that opens.
+  useEffect(() => {
+    if (calm()) return;
+    const entering = [".view-head > *", "section:not([hidden]) > *"].flatMap((selector) => [
+      ...(stage.current?.querySelectorAll(selector) ?? []),
+    ]);
+    const tween = gsap.from(entering, {
+      y: 18,
+      opacity: 0,
+      duration: 0.5,
+      stagger: 0.05,
+      ease: "power3.out",
+    });
+    return () => {
+      tween.revert();
+    };
+  }, [view]);
+
   const { title, lead } = VIEWS[view];
   return (
-    <div className="scene" data-side={view === "inbox" ? "inside" : "outside"} data-link={connection.kind}>
-      <header className="door">
-        <div className="wrap">
+    <div className="scene" data-link={connection.kind}>
+      <header className="bar">
+        <div className="bar-in glass">
+          <a className="brand" href="./" target="_blank" rel="noopener" title="About Underdoor, in a new tab">
+            <img src={MARK} alt="" />
+            Underdoor
+          </a>
           <nav aria-label="Sections">
-            <a className="brand" href="#report">
-              Underdoor
-            </a>
             <ul>
-              {Object.entries(VIEWS).map(([name, { tab }]) => (
+              {Object.entries(VIEWS).map(([name, { tab, icon }]) => (
                 <li key={name}>
                   <a href={`#${name}`} aria-current={name === view ? "page" : undefined}>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d={icon} />
+                    </svg>
                     {tab}
                   </a>
                 </li>
               ))}
             </ul>
           </nav>
-          <h1>{title}</h1>
-          <p className="lead">{lead}</p>
         </div>
       </header>
-      <div className="gap" />
-      <main className="floor">
-        <div className="wrap">
+      <main ref={stage}>
+        <div className="door">
+          <img className="door-art" src={door} alt="" />
+          <div className="wrap view-head">
+            <h1>{title}</h1>
+            <p className="lead">{lead}</p>
+          </div>
+          <div className="gap" />
+        </div>
+        <div className="wrap floor">
           <p className="link-state" role="status">
             {connection.kind === "connecting" &&
               (slow
@@ -126,6 +165,7 @@ function App() {
               </>
             )}
           </p>
+          <RouteStrip link={connection.kind} requests={traces.length} />
           {/* Views stay mounted, so switching tabs never throws away a half-written report or a code. */}
           <section hidden={view !== "report"}>
             <ReportView
@@ -155,9 +195,19 @@ function App() {
           </section>
         </div>
       </main>
+      <footer className="wrap foot">
+        BSC testnet. Nothing you type is stored in this browser.{" "}
+        <a href="./evidence" target="_blank" rel="noopener">
+          Routing evidence
+        </a>{" "}
+        <a href="./security" target="_blank" rel="noopener">
+          Threat model and limits
+        </a>
+      </footer>
     </div>
   );
 }
 
+followPointer();
 const root = document.getElementById("app");
 if (root) createRoot(root).render(<App />);
