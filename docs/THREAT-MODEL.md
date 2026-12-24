@@ -24,7 +24,7 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A public badge gives a reporter away.** The badge holds a salted hash, so nobody can match it to an envelope without the salt. It does show that the project confirmed some report at that time. A project that has received one report only has little to hide behind, so it can wait before it confirms.
 
-**A project hands out badges for nothing.** It can confirm a report that it sent itself. A badge is worth as much as the project that signed it.
+**A project hands out badges for nothing.** It can confirm a report that it sent itself. A badge is worth as much as the project that signed it. When a project changes hands, the page rejects the badges of the old owner. They stay on BNB Chain.
 
 **A project says it confirmed a report, and did not.** The page repeats that as a claim. It calls the report confirmed only after two servers showed the badge and the contract said that its signer controls the project.
 
