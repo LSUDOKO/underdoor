@@ -114,7 +114,7 @@ const STEPS = [
   {
     art: "chain",
     title: "It lands on BNB Chain",
-    text: "A brand new account with nothing in it drops the envelope in the contract, and MegaFuel pays the gas. From then on nobody can delete it, change it or give it another date. That includes us.",
+    text: "A brand new account with nothing in it drops the envelope in the contract, and MegaFuel pays the gas. If MegaFuel does not, our relay posts it instead. From then on nobody can delete it, change it or give it another date. That includes us.",
     fact: "The page checks the chain, not our word",
   },
   {
@@ -159,7 +159,7 @@ const STACK = [
   {
     logo: "bnb",
     name: "MegaFuel",
-    text: "Pays the gas for every envelope, so each one comes from a new, empty account and no server of ours is in the way.",
+    text: "Pays the gas for envelopes, so each one comes from a new, empty account and not from a server of ours. If it does not pay, our relay steps in.",
   },
   {
     logo: "bnb",

@@ -114,7 +114,7 @@ sequenceDiagram
 ```
 
 1. **Only the real project can open an inbox.** The contract checks that the signer is its `owner()`, holds its default admin role, or owns its ERC-8004 agent. Contract wallets such as a Safe sign through ERC-1271. Without this check, a scammer could collect other teams' bugs.
-2. **All envelopes look the same.** Reports, answers and follow-ups are each 1792 bytes, name no recipient, and each comes from an account that was made for it and never used again. A watcher sees that one more envelope exists.
+2. **All envelopes look the same.** Reports, answers and follow-ups are each 1792 bytes, and name no recipient. Each comes from an account that was made for it and never used again, or from our relay when MegaFuel does not pay. A watcher sees that one more envelope exists.
 3. **Readers download everything.** The page fetches all inboxes and all envelopes that did not ship with it, and tries its key on each. Someone sending a report downloads the same list, so a server cannot tell senders from readers.
 4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
@@ -246,12 +246,12 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 
 ## Use of the BNB stack
 
-| Part                       | What it does here                                                                                                                                                                                                           | Without it                                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                                                                                                                                           | The relay could drop or reorder reports in secret                 |
-| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service                                                                                                                  | Agents have no `owner()` to check                                 |
-| BNB Attestation Service    | Holds badges that say a report was valid and is fixed                                                                                                                                                                       | Reporters would have to choose between credit and staying unknown |
-| MegaFuel                   | Pays for every envelope and for practice identities. A policy with a small deposit sponsors `drop` on our contract, so a report comes from a new, empty account and not from a server of ours. `bun run sponsor` sets it up | Our relay would have to post every report                         |
+| Part                       | What it does here                                                                                                                                                                                                      | Without it                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                                                                                                                                      | The relay could drop or reorder reports in secret                 |
+| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service                                                                                                             | Agents have no `owner()` to check                                 |
+| BNB Attestation Service    | Holds badges that say a report was valid and is fixed                                                                                                                                                                  | Reporters would have to choose between credit and staying unknown |
+| MegaFuel                   | Pays for envelopes and for practice identities. A policy with a small deposit sponsors `drop` on our contract, so a report comes from a new, empty account and not from a server of ours. `bun run sponsor` sets it up | Our relay would have to post every report                         |
 
 ## Limits
 
