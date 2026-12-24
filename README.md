@@ -1,23 +1,94 @@
-# Underdoor
+<p align="center">
+  <img src="docs/brand/icon.png" alt="Underdoor logo: a green glass door with light and a note coming from under it" width="128">
+</p>
 
-**Report a security hole to a BNB Chain project without the project, our relay or any BNB Chain server learning your IP address or wallet.**
+<h1 align="center">Underdoor</h1>
 
-You found a bug that lets anyone empty a contract. Telling the team is the right thing to do, and it is risky. [disclose.io lists 75 confirmed legal threats](https://state.disclose.io/) against good-faith researchers between 2000 and 2026. A message from your email, your wallet or your home connection says who you are before anyone has thanked you.
+<p align="center">
+  <b>Report a security hole to a BNB Chain project without giving yourself away.</b><br>
+  Sealed in your browser. Carried by the Nym mixnet. Kept on BNB Chain.
+</p>
 
-With Underdoor you write the report, and the page seals it, sends it through the [Nym mixnet](https://nym.com/docs) and drops it on BNB Chain. The project reads it with its key. You come back with a code and read the answer. You need no account, no wallet and no BNB.
+<p align="center">
+  <img alt="Network: Nym mix-fetch" src="https://img.shields.io/badge/network-Nym%20mix--fetch-17453f?style=for-the-badge&labelColor=060d0c">
+  <img alt="Chain: BSC testnet, verified" src="https://img.shields.io/badge/BSC%20testnet-verified-ffc93c?style=for-the-badge&labelColor=060d0c">
+  <img alt="Tests: 54 passing" src="https://img.shields.io/badge/tests-54%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
+  <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-0f322e?style=for-the-badge&labelColor=060d0c">
+</p>
 
-**[Open Underdoor](https://underdoor.adoranto737.workers.dev)** on BSC testnet. Go to Project inbox, open a practice inbox, and send yourself a report. It is free.
+<p align="center">
+  <a href="https://underdoor.adoranto737.workers.dev"><b>Website</b></a> ·
+  <a href="https://underdoor.adoranto737.workers.dev/app#inbox"><b>Try the app</b></a> ·
+  <a href="https://underdoor.adoranto737.workers.dev/evidence">Evidence</a> ·
+  <a href="docs/ROUTING-REPORT.md">Routing report</a> ·
+  <a href="docs/THREAT-MODEL.md">Threat model</a> ·
+  <a href="JUDGES.md">For judges</a>
+</p>
 
-## Run it yourself
+<p align="center">
+  <a href="https://underdoor.adoranto737.workers.dev"><img src="docs/brand/banner.jpg" alt="Underdoor. Found a hole? Slide it under the door." width="100%"></a>
+</p>
 
-```sh
-bun install
-forge build
-bun run test:contracts   # contract tests
-bun test                 # crypto, relay and full flow on a local chain, then the page in Chrome
-```
+Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), Nym track.
 
-You need [Bun](https://bun.sh) 1.4, Node 22.17 or later, [Foundry](https://getfoundry.sh) and Chrome.
+## See it work
+
+<p align="center">
+  <img src="docs/demo.gif" alt="A practice inbox opens, a report is written, sealed and sent, the project answers, and the browser refuses nine attempts to go around Nym" width="100%"><br>
+  <sub>Recorded on the live site on 24 December 2026, over the real Nym mixnet and BSC testnet. The waits are sped up and marked. <a href="https://github.com/LSUDOKO/underdoor/actions/runs/51571850091">The run</a>, <a href="docs/browser-check.json">its data</a>.</sub>
+</p>
+
+**Try it in two minutes, free, without a wallet.** Open [the project inbox](https://underdoor.adoranto737.workers.dev/app#inbox), choose "Open a practice inbox", and send yourself a report.
+
+## In one minute
+
+**The problem.** You found a bug that lets anyone empty a contract. Telling the team is the right thing to do, and it is risky.
+
+| What happened to people who told                                                                                                          | Source                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **75 confirmed legal threats** against people who reported security holes in good faith, 2000 to 2026                                     | [disclose.io](https://state.disclose.io/)                                                                                     |
+| **60%** of 414 researchers named legal action as a reason they might not work with a vendor (2016)                                        | [NTIA working group](https://www.ntia.gov/files/ntia/publications/2016_ntia_a_a_vulnerability_disclosure_insights_report.pdf) |
+| Malta: students **emailed** a company about holes in its app. The email went to the police, and they were arrested. A pardon came in 2025 | [Times of Malta](https://timesofmalta.com/article/pardon-issued-students-lecturer-ethical-hacking-case.1112315)               |
+| Crypto: researchers told IOTA about a flaw in private. One founder answered with vague legal threats                                      | [IEEE Spectrum](https://spectrum.ieee.org/cryptographers-urge-users-and-researchers-to-abandon-iota-after-leaked-emails)      |
+| A wallet does not hide you: the server that takes your transaction receives your **IP address together with your wallet address**         | [Consensys](https://consensys.com/blog/privacy-policy-update)                                                                 |
+
+**What Underdoor does.** You write the report. The page seals it with the project's key, sends it through the [Nym mixnet](https://nym.com/docs) and drops it on BNB Chain. The project opens it and answers. You come back with a code and read the answer. You need no account, no wallet and no BNB.
+
+**What makes it different.** Three things together. The tools we compared ([related work](#related-work)) have some of them, not all:
+
+1. **The inbox is real.** The contract on BNB Chain asks the target who owns it. A scammer cannot collect other teams' bugs.
+2. **The network is covered too.** Encryption hides what you say. Nym hides that it was you. There is no direct route to fall back to.
+3. **The record belongs to nobody.** A report cannot be deleted, changed or given another date, not even by us. If a project says nobody told it, publish the proof.
+
+| Claim                                         | Measured result                                                  | Check it                                 |
+| --------------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------- |
+| Every request of the app goes through Nym     | 8 of 8 kinds, 191 requests in the last report, 0 failed          | [Report](docs/ROUTING-REPORT.md)         |
+| Servers do not see your address               | They saw `185.243.217.180`. The machine was `52.183.219.49`      | [Report](docs/ROUTING-REPORT.md)         |
+| The page cannot go around Nym                 | Chrome refused 9 of 9 attempts on the live site                  | [Browser check](docs/browser-check.json) |
+| The web host does not notice when you send    | 0 requests to it once the app is open                            | [Browser check](docs/browser-check.json) |
+| Reports, answers and follow-ups look the same | 4,096 bytes each, same sender, no recipient                      | [Transactions](#on-bnb-chain)            |
+| It works from start to finish on BSC testnet  | Report, answer and follow-up in 111 seconds                      | [Transactions](#on-bnb-chain)            |
+| The code is tested                            | 16 contract, 24 core and flow, 14 browser tests, on every change | [CI](.github/workflows/ci.yml)           |
+
+## How the judging criteria are met
+
+| Criterion               | Weight | Short answer                                                                                      | Details                        |
+| ----------------------- | ------ | ------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Network-flow coverage   | 30     | Every request the app makes. The connections that cannot use Nym are listed with what they reveal | [Read](#network-flow-coverage) |
+| Routing report          | 25     | Source address, sockets, leak attempts and latency from real runs, repeatable with one command    | [Read](#routing-report)        |
+| End to end on BNB Chain | 25     | Verified contract, five linked transactions, and an app anyone can use now                        | [Read](#on-bnb-chain)          |
+| Use of the BNB stack    | 20     | BSC, ERC-8004 and MegaFuel, each doing something the app needs                                    | [Read](#use-of-the-bnb-stack)  |
+
+[JUDGES.md](JUDGES.md) names the code and the command behind each claim.
+
+## Screens
+
+|                                                                                                                                        |                                                                                                                             |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| ![Writing a report in three steps](docs/screens/report.png)<br>**Write.** Three steps, and the form shows who learns what.             | ![The return code, shown after sending](docs/screens/sent.png)<br>**Keep the code.** It is the only way back to the answer. |
+| ![A project reading a report and answering it](docs/screens/inbox.png)<br>**Read and answer.** The project's key opens it in the page. | ![A proof file that matches an envelope on chain](docs/screens/proof.png)<br>**Prove it.** The date comes from BNB Chain.   |
+
+<sub>Taken by the browser tests on a local chain, with a stand-in for Nym. The recording above and the evidence page use the real one.</sub>
 
 ## How it works
 
@@ -46,24 +117,6 @@ sequenceDiagram
 3. **Readers download everything.** The page fetches all inboxes and all envelopes and tries its key on each. Someone sending a report downloads the same list, so a server cannot tell senders from readers.
 4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
-
-## On BNB Chain
-
-The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xAbb11F689FE030bb5797Fa84e4DD0827eC99aA81). This is the first story of the [routing report](docs/ROUTING-REPORT.md). It ran through Nym on a GitHub machine and took 111 seconds, tunnel start excluded:
-
-| Step                                                                             | Transaction                                                                                                      |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| An empty account registers ERC-8004 agent 3404. Gas price zero, paid by MegaFuel | [0xad74…a5ab](https://testnet.bscscan.com/tx/0xad7443fa30c1e39816ffd317f3abd36fb2e5a842d604e1f2d718bcc0d1a4a5ab) |
-| The agent's owner opens an inbox                                                 | [0xedd5…03ec](https://testnet.bscscan.com/tx/0xedd5250698c57d83c29453106f0ce6cfd952e7a336e39852f335925ff9ae03ec) |
-| A stranger drops a report                                                        | [0xcebc…dc45](https://testnet.bscscan.com/tx/0xcebc71945fb77cb764b99973b90180296f7eb7e3d5213739e44c004f41f4dc45) |
-| The project answers                                                              | [0x7d09…00d7](https://testnet.bscscan.com/tx/0x7d094ee2029d90aa15e93968abb1fc5bbcf99c5b1970c7a98e6643da39ec00d7) |
-| The stranger writes back                                                         | [0x4889…4923](https://testnet.bscscan.com/tx/0x488906dd324b473da9eda3c35f3eb2fcf7e60a889b2a02c4654445f8689b4923) |
-
-The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.
-
-Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xbd96c4ae87a945941a42548adf076fbe7c14eb8d) opened [its inbox](https://testnet.bscscan.com/tx/0x00364fdc078b413d990604add5c06ad777aef67eb17d65c50e06df7ff9e46e76) on the live page. A scripted wallet signed, using the same calls a browser extension answers.
-
-Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.bscscan.com/address/0x2A18b186fC61Be59A5072dEfcAB7977787791a0B) that owns a contract opened [its inbox](https://testnet.bscscan.com/tx/0x952852abd8e133960cc02cf8a73caef56fd7fd2f2839990f4d98ae4d279c90c5). With one signature the relay refused it, with both it went through. This used the client code directly, because the page only asks for one wallet signature.
 
 ## Network-flow coverage
 
@@ -107,6 +160,24 @@ There is no clearnet fallback. Two things enforce that:
 - **In code:** when Nym fails, the request fails. [`test/flow.test.ts`](test/flow.test.ts) checks that nothing else is tried.
 - **In the browser:** before Nym starts, the page reads the list of gateways from Nym's directory and limits its own security policy to those hosts. The page cannot undo it. It also removes WebRTC, which that policy does not cover and which would show your address. The "Try to leak" button in the Routing view tries every app host with plain requests and WebSockets, and checks that WebRTC is gone. [`test/browser/app.test.ts`](test/browser/app.test.ts) checks this in Chrome.
 
+## On BNB Chain
+
+The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xAbb11F689FE030bb5797Fa84e4DD0827eC99aA81). This is the first story of the [routing report](docs/ROUTING-REPORT.md). It ran through Nym on a GitHub machine and took 111 seconds, tunnel start excluded:
+
+| Step                                                                             | Transaction                                                                                                      |
+| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| An empty account registers ERC-8004 agent 3404. Gas price zero, paid by MegaFuel | [0xad74…a5ab](https://testnet.bscscan.com/tx/0xad7443fa30c1e39816ffd317f3abd36fb2e5a842d604e1f2d718bcc0d1a4a5ab) |
+| The agent's owner opens an inbox                                                 | [0xedd5…03ec](https://testnet.bscscan.com/tx/0xedd5250698c57d83c29453106f0ce6cfd952e7a336e39852f335925ff9ae03ec) |
+| A stranger drops a report                                                        | [0xcebc…dc45](https://testnet.bscscan.com/tx/0xcebc71945fb77cb764b99973b90180296f7eb7e3d5213739e44c004f41f4dc45) |
+| The project answers                                                              | [0x7d09…00d7](https://testnet.bscscan.com/tx/0x7d094ee2029d90aa15e93968abb1fc5bbcf99c5b1970c7a98e6643da39ec00d7) |
+| The stranger writes back                                                         | [0x4889…4923](https://testnet.bscscan.com/tx/0x488906dd324b473da9eda3c35f3eb2fcf7e60a889b2a02c4654445f8689b4923) |
+
+The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.
+
+Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xbd96c4ae87a945941a42548adf076fbe7c14eb8d) opened [its inbox](https://testnet.bscscan.com/tx/0x00364fdc078b413d990604add5c06ad777aef67eb17d65c50e06df7ff9e46e76) on the live page. A scripted wallet signed, using the same calls a browser extension answers.
+
+Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.bscscan.com/address/0x2A18b186fC61Be59A5072dEfcAB7977787791a0B) that owns a contract opened [its inbox](https://testnet.bscscan.com/tx/0x952852abd8e133960cc02cf8a73caef56fd7fd2f2839990f4d98ae4d279c90c5). With one signature the relay refused it, with both it went through. This used the client code directly, because the page only asks for one wallet signature.
+
 ## Use of the BNB stack
 
 | Part                       | What it does here                                                                                                                                                                               | Without it                                        |
@@ -135,15 +206,32 @@ There is no clearnet fallback. Two things enforce that:
 
 [Hush Line](https://hushline.app) takes anonymous tips for any organisation and works over Tor. [DeadDrop](https://www.sileiren.com/DeadDrop_preprint.pdf) is a research design for telling contract authors about bugs. Underdoor adds a check that the inbox belongs to the contract's owner, a gas-free on-chain record on BNB Chain, and Nym routing that anyone can test.
 
+## Run it yourself
+
+```sh
+bun install
+forge build
+bun run test:contracts   # contract tests
+bun test                 # crypto, relay and full flow on a local chain, then the app and pages in Chrome
+bun run report           # the routing report, over the real mixnet
+bun run report:browser   # the same story in Chrome on the live site
+```
+
+You need [Bun](https://bun.sh) 1.4, Node 22.17 or later, [Foundry](https://getfoundry.sh) and Chrome.
+
 ## Repository
 
-| Path                      | Contents                                                       |
-| ------------------------- | -------------------------------------------------------------- |
-| [`contracts/`](contracts) | The contract and its Foundry tests                             |
-| [`src/core/`](src/core)   | Sealing, stamps, routing, chain client                         |
-| [`src/relay/`](src/relay) | Cloudflare Worker that pays the gas                            |
-| [`src/web/`](src/web)     | The page                                                       |
-| [`scripts/`](scripts)     | Build, deploy, Nym exit test, routing report                   |
-| [`JUDGES.md`](JUDGES.md)  | Each claim, the code behind it, and the command that checks it |
+| Path                            | Contents                                                            |
+| ------------------------------- | ------------------------------------------------------------------- |
+| [`contracts/`](contracts)       | The contract and its Foundry tests                                  |
+| [`src/core/`](src/core)         | Sealing, stamps, routing, chain client                              |
+| [`src/relay/`](src/relay)       | Cloudflare Worker that pays the gas                                 |
+| [`src/web/`](src/web)           | The app, one page with five views                                   |
+| [`src/web/site/`](src/web/site) | The public pages, written at build time from the reports in `docs/` |
+| [`scripts/`](scripts)           | Build, deploy, Nym exit test, routing report                        |
+| [`docs/brand/`](docs/brand)     | Logo, pictures and the prompts behind them                          |
+| [`JUDGES.md`](JUDGES.md)        | Each claim, the code behind it, and the command that checks it      |
+
+BNB Chain and Nym are trademarks of their owners. Underdoor uses their networks and is not endorsed by either.
 
 MIT licensed.
