@@ -28,7 +28,7 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A project says it confirmed a report, and did not.** The page repeats that as a claim. It calls the report confirmed only after two servers showed the badge and the contract said that its signer controls the project.
 
-**MegaFuel or the relay censors a report.** The page asks MegaFuel first, and the relay if the envelope has not landed after 25 seconds. It looks for the envelope on chain, whatever either of them says, and tells you if it is missing. Anyone can call `drop` directly.
+**MegaFuel or the relay censors a report.** The page asks MegaFuel first, and the relay if the envelope has not landed after 25 seconds. It looks for the envelope on chain, whatever either of them says, and tells you if it is missing. The app takes a list of relays and asks the next one when a relay fails or claims a post that the chain does not show. Today that list holds one relay. Anyone can run another with `bun run relay`, and anyone can call `drop` directly.
 
 **The MegaFuel budget is drained.** MegaFuel does not run a transaction before it pays, so it also pays for envelopes with a bad stamp, which the contract then refuses. Each account gets about one envelope, but accounts are free. The policy holds a small deposit, covers `drop` and nothing else, and when it is empty the relay takes over. The relay checks the stamp before it pays.
 

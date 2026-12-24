@@ -253,6 +253,16 @@ bun run report:browser   # the same story in Chrome on the live site
 
 You need [Bun](https://bun.sh) 1.4, Node 22.17 or later, [Foundry](https://getfoundry.sh) and Chrome.
 
+### Run a backup relay
+
+When MegaFuel does not pay, a relay does, and only relays pay for inboxes and badges. One relay is one party that can say no. The app takes a list, and moves on when a relay is down, refuses, or claims a post that the chain does not show.
+
+```sh
+RELAY_KEY=0x… bun run relay   # the same code as ours, on any computer with Bun
+```
+
+Use a new account that holds a little tBNB and nothing else. Put HTTPS in front of it, turn off the access log there, and add its address to `RELAYS` in [`src/core/config.ts`](src/core/config.ts). Today the list holds one relay, ours. A second one helps only if somebody else runs it.
+
 ## Repository
 
 | Path                            | Contents                                                            |
