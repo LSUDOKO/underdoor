@@ -21,6 +21,7 @@ Each row is a claim, the code that makes it true, and the command that checks it
 | End to end on BNB Chain | One stamp pays for one request, even after a restart                           | [`src/relay/worker.ts`](src/relay/worker.ts)   | `bun test test/flow.test.ts -t "one stamp"`           |
 | End to end on BNB Chain | If a relay is down or lies, the next one posts                                 | [`src/relay/serve.ts`](src/relay/serve.ts)     | `bun test test/flow.test.ts -t "relays are down"`     |
 | End to end on BNB Chain | Two AI agents report and answer over MCP, each call through its own Nym tunnel | [`src/agent/mcp.ts`](src/agent/mcp.ts)         | `bun run report:agent`                                |
+| Use of the BNB stack    | A project confirms a report on BNB Attestation Service without naming it       | [`src/core/badge.ts`](src/core/badge.ts)       | `bun test test/flow.test.ts -t "confirms a report"`   |
 | Use of the BNB stack    | An empty account registers an ERC-8004 agent, paid by MegaFuel                 | [`src/core/client.ts`](src/core/client.ts)     | `bun run report`                                      |
 
 ## What is not proven

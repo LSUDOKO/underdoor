@@ -126,7 +126,7 @@ When a report was valid and is fixed, the project can say so in public. "Confirm
 - The badge names the project, not the report. It holds a hash of the envelope's commitment and a random salt.
 - The salt goes to the reporter in a sealed envelope that looks like any other. The reporter can keep it, or save a badge file and show it.
 - Anyone can drop the badge file into "Prove a report". The page checks the badge on two servers, and that the signer controls the project.
-- The project cannot take a badge back.
+- The project cannot take a badge back. The page asks who controls the project now, so it stops accepting a badge once the project has a new owner.
 
 The [schema](https://www.testnet.bascan.io/schema/0x0612daba59b1186a2b615cad58ab2f9b3fac57c12eec36a76f1850893da7712a) is registered on BSC testnet, and [this](https://www.testnet.bascan.io/attestation/0x1e82fcdf596d1fdb64ade92abc6f700ace00161a029705d162f132193abe3322) is a real badge.
 
@@ -139,12 +139,13 @@ git clone https://github.com/LSUDOKO/underdoor && cd underdoor && bun install
 claude mcp add underdoor -- node --experimental-strip-types --no-warnings "$PWD/src/agent/mcp.ts"
 ```
 
-| Tool            | What it does                                                          |
-| --------------- | --------------------------------------------------------------------- |
-| `find_projects` | Downloads the whole list and searches it on this computer             |
-| `report_hole`   | Seals a report, sends it, returns the return code and a proof file    |
-| `read_letters`  | Opens the answers for a return code, or the reports for an inbox code |
-| `answer_letter` | Seals an answer, for either side                                      |
+| Tool              | What it does                                                          |
+| ----------------- | --------------------------------------------------------------------- |
+| `find_projects`   | Downloads the whole list and searches it on this computer             |
+| `new_return_code` | Makes the code that opens the answers, before anything is sent        |
+| `report_hole`     | Seals a report, sends it, returns a proof file                        |
+| `read_letters`    | Opens the answers for a return code, or the reports for an inbox code |
+| `answer_letter`   | Seals an answer, for either side                                      |
 
 Each call runs in a process of its own with a new Nym identity and a random exit. The answer names every host it reached through Nym. `bun run report:agent` lets two agents talk over the real network.
 
@@ -215,7 +216,9 @@ There is no clearnet fallback. To see it, press "Break Nym now" in the Routing v
 
 ## On BNB Chain
 
-The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xAbb11F689FE030bb5797Fa84e4DD0827eC99aA81). This is the first story of the [routing report](docs/ROUTING-REPORT.md). It ran through Nym on a GitHub machine and took 111 seconds, tunnel start excluded:
+The contract is at [`0xc0b80e76efbff43f5e6a6fca3d40030dadccd050`](https://testnet.bscscan.com/address/0xc0b80e76efbff43f5e6a6fca3d40030dadccd050) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xC0b80E76EFBFf43f5E6A6fca3D40030dAdccd050).
+
+This is the first story of the [routing report](docs/ROUTING-REPORT.md). It ran through Nym on a GitHub machine, against an [earlier version](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) of the contract with larger envelopes, and took 111 seconds, tunnel start excluded:
 
 | Step                                                                             | Transaction                                                                                                      |
 | -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -227,9 +230,9 @@ The contract is at [`0xabb11f689fe030bb5797fa84e4dd0827ec99aa81`](https://testne
 
 The last three transactions have the same size and shape, and three senders that were never used before. Nothing in them says which one is the report.
 
-Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xbd96c4ae87a945941a42548adf076fbe7c14eb8d) opened [its inbox](https://testnet.bscscan.com/tx/0x00364fdc078b413d990604add5c06ad777aef67eb17d65c50e06df7ff9e46e76) on the live page. A scripted wallet signed, using the same calls a browser extension answers.
+Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xe275155d7f3588cf7b6c1f2100dc209025499385) opened [its inbox](https://testnet.bscscan.com/tx/0xfff262d5ff27e889dc9722853649c8e19436e69d6b1c6ffba53d3a7fb8b9a065).
 
-Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.bscscan.com/address/0x2A18b186fC61Be59A5072dEfcAB7977787791a0B) that owns a contract opened [its inbox](https://testnet.bscscan.com/tx/0x952852abd8e133960cc02cf8a73caef56fd7fd2f2839990f4d98ae4d279c90c5). With one signature the relay refused it, with both it went through. This used the client code directly, because the page only asks for one wallet signature.
+Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.bscscan.com/address/0x6CFf30AF031051b9A21D168D47f0e3465670f157) that owns a contract opened [its inbox](https://testnet.bscscan.com/tx/0x11254feb36c5ca48fd94ba6dc68560b102d424244ed0bcb0fc77b2d8d6cf2ffc). With one signature the relay refused it, with both it went through. Both examples used the client code directly. On the page, the owner signs with a browser wallet, one signature.
 
 ## Use of the BNB stack
 
@@ -244,6 +247,7 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 - The page leaves Nym through one of 8 exits that we tested, at random. Anyone can read the list. `bun run exits` tests a new sample and rewrites it.
 - Loading the page is a normal connection. Your provider can see that you opened it. The offline copy avoids that after one download.
 - MegaFuel takes transactions of up to 2,048 bytes. That sets the envelope size, and with it the length of a report: about 2,500 letters, because text is compressed first. Longer ones continue in a follow-up.
+- A Safe can open an inbox but cannot publish a badge, because the relay takes one plain signature for badges.
 - MegaFuel does not check stamps before it pays, so its budget can be drained. Then our relay posts envelopes. If both refuse, `drop` is open to everyone.
 - Underdoor cannot hide what you write. Leave out details only you would know.
 - Envelopes stay on chain for good. Their X25519 encryption is not safe against a future quantum computer.

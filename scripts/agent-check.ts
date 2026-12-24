@@ -55,6 +55,7 @@ async function call(tool: string, input: Record<string, unknown>) {
   const [first] = content;
   const text = first?.type === "text" ? first.text : "";
   if (isError) throw new Error(`${tool}: ${text}`);
+  if (tool === "new_return_code") return { result: text, throughNymTo: [] };
   const reply = v.parse(Reply, JSON.parse(text));
   const seconds = Math.round((performance.now() - started) / 1000);
   steps.push({ tool, seconds, throughNymTo: reply.throughNymTo });
@@ -72,8 +73,8 @@ const found = v.parse(
 if (!found.some((entry) => entry.project === project)) throw new Error("The inbox was not found.");
 
 const report = { project, severity: "low", title: "Agent check", body: "Sent by an agent." };
-const sent = await call("report_hole", report);
-const returnCode = /Return code: ([\w-]+)/.exec(sent.note ?? "")?.[1] ?? "";
+const returnCode = v.parse(v.string(), (await call("new_return_code", {})).result);
+const sent = await call("report_hole", { ...report, returnCode });
 const { envelope } = v.parse(v.object({ envelope: v.number() }), sent.result);
 
 const inbox = await letters(inboxCode);

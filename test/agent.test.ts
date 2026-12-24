@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { throughNym } from "../src/agent/nym.ts";
+import { newCode, parseCode } from "../src/core/code.ts";
 
 /** Talks to the real server process, as an agent does. The tasks behind it are tested in flow.test.ts. */
 const agent = new Client({ name: "test", version: "1" });
@@ -16,10 +18,11 @@ beforeAll(() =>
 );
 afterAll(() => agent.close());
 
-test("the agent server offers four tools and says what they cannot protect", async () => {
+test("the agent server offers five tools and says what they cannot protect", async () => {
   const { tools } = await agent.listTools();
   expect(tools.map(({ name }) => name)).toEqual([
     "find_projects",
+    "new_return_code",
     "report_hole",
     "read_letters",
     "answer_letter",
@@ -28,7 +31,7 @@ test("the agent server offers four tools and says what they cannot protect", asy
 });
 
 test("a wrong code or project is refused before anything connects", async () => {
-  const report = { severity: "low", title: "t", body: "b" };
+  const report = { severity: "low", title: "t", body: "b", returnCode: newCode() };
   for (const call of [
     { name: "read_letters", arguments: { code: "not a code" } },
     { name: "answer_letter", arguments: { code: "x", envelope: 0, text: "Hi" } },
@@ -38,3 +41,23 @@ test("a wrong code or project is refused before anything connects", async () => 
     expect(await agent.callTool(call)).toMatchObject({ isError: true });
   }
 });
+
+test("a return code needs no connection, and a report needs a code", async () => {
+  const { content } = await agent.callTool({ name: "new_return_code", arguments: {} });
+  const [first] = content;
+  expect(first?.type === "text" && parseCode(first.text)).toBeTruthy();
+  const report = { project: "1", severity: "low", title: "t", body: "b" };
+  expect(await agent.callTool({ name: "report_hole", arguments: report })).toMatchObject({ isError: true });
+});
+
+test("a process that cannot connect is replaced, and one that connects is not", async () => {
+  const program = new URL("./fixtures/slow-nym.ts", import.meta.url);
+  const tries: number[] = [];
+  const options = { program, connectMs: 1_500, onConnecting: (n: number) => void tries.push(n) };
+  const task = { kind: "find", search: "never" } as const;
+  await expect(throughNym(task, options)).rejects.toThrow("Nothing was sent.");
+  expect(tries).toEqual([1, 2, 3]);
+  expect(await throughNym({ ...task, search: "connects" }, options)).toBe("done");
+  expect(tries).toEqual([1, 2, 3, 1]);
+  await expect(throughNym({ ...task, search: "dies" }, options)).rejects.toThrow("before the task was done");
+}, 20_000);

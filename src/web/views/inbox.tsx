@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import type { Signer } from "../../core/client.ts";
+import { BADGE_TOO_OLD, type SignedBadge, type Signer } from "../../core/client.ts";
 import { newCode, parseCode } from "../../core/code.ts";
 import { PAGE } from "../../core/config.ts";
 import {
@@ -80,6 +80,8 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
   /** Owners of practice projects from this tab. A real owner signs with a wallet. */
   const practised = useRef(new Map<bigint, ReturnType<typeof privateKeyToAccount>>());
   const [confirmed, setConfirmed] = useState<number[]>([]);
+  /** What is already done for a badge, by envelope. A badge is final, so a retry goes on and does not start over. */
+  const badges = useRef(new Map<number, { signed: SignedBadge; sealed?: Sealed }>());
   const practice = useRef<{ account: ReturnType<typeof privateKeyToAccount>; agentId: bigint } | null>(null);
 
   async function publish(signer: Signer, subject: Subject, label: string) {
@@ -132,20 +134,35 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
   const confirm = (letter: Letter) =>
     run(async () => {
       if (!session || state.kind !== "reading" || letter.message.kind !== "report") return;
-      const stored = (await session.client.envelopes())[letter.index];
-      if (!stored) return;
-      const subject = { target: letter.message.target, agentId: BigInt(letter.message.agentId) };
+      const { client } = session;
       await session.freshExit();
-      setBusy("Sign that this report was valid and is fixed. Then it goes to BNB Attestation Service.");
-      const own = subject.target === IDENTITY_REGISTRY && practised.current.get(subject.agentId);
-      const key = await session.client.confirm(
-        own || (await browserWallet()),
-        { ...subject, commitment: commitmentOf(stored.envelope) },
-        (id) => stampInWorker(session.client.door, id),
-      );
+      let badge = badges.current.get(letter.index);
+      if (!badge) {
+        const stored = (await client.envelopes())[letter.index];
+        if (!stored) return;
+        setBusy("Sign that this report was valid and is fixed.");
+        const subject = { target: letter.message.target, agentId: BigInt(letter.message.agentId) };
+        const own = subject.target === IDENTITY_REGISTRY && practised.current.get(subject.agentId);
+        const claim = { ...subject, commitment: commitmentOf(stored.envelope) };
+        const signed = await client.signBadge(own || (await browserWallet()), claim, (id) =>
+          stampInWorker(client.door, id),
+        );
+        badge = { signed };
+        badges.current.set(letter.index, badge);
+      }
+      if (!badge.sealed) {
+        setBusy("Publishing it on BNB Attestation Service.");
+        try {
+          const key = await client.publishBadge(badge.signed);
+          const message = { kind: "badge", index: letter.index, ...key } as const;
+          badge.sealed = await sealOnce(null, letter.returnKey, message, state.keys.publicKey);
+        } catch (cause) {
+          if (cause instanceof Error && cause.message === BADGE_TOO_OLD) badges.current.delete(letter.index);
+          throw cause;
+        }
+      }
       setBusy("Telling the reporter, in a sealed envelope.");
-      const message = { kind: "badge", index: letter.index, ...key } as const;
-      await send(session, await sealOnce(null, letter.returnKey, message, state.keys.publicKey), () => {});
+      await send(session, badge.sealed, () => {});
       setConfirmed((all) => [...all, letter.index]);
     });
 
