@@ -93,15 +93,19 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
   return (
     <div className="stack">
       <div className="columns">
-        <div className="sheet">
+        <div className="sheet glass">
           <h2>Which address do servers see?</h2>
+          <p>Asks a public service, through Nym, which IP address the request came from.</p>
           <button type="button" onClick={() => void askEcho()} disabled={!session}>
             Ask an echo service
           </button>
           {ip && <p role="status">{ip}</p>}
         </div>
-        <div className="sheet">
+        <div className="sheet glass">
           <h2>Can this page go around Nym?</h2>
+          <p>
+            Sends plain requests, WebSockets and WebRTC to every server the app uses. All of them must fail.
+          </p>
           <button type="button" onClick={() => void tryToLeak().then(setAttempts)} disabled={!session}>
             Try to leak
           </button>
@@ -116,7 +120,7 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
           )}
         </div>
       </div>
-      <div className="sheet table">
+      <div className="sheet glass table">
         <h2>Through the mixnet</h2>
         <table>
           <thead>
@@ -145,7 +149,7 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
           </tbody>
         </table>
       </div>
-      <div className="sheet table">
+      <div className="sheet glass table">
         <h2>Not through the mixnet</h2>
         <table>
           <thead>
