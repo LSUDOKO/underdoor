@@ -8,7 +8,7 @@
  * Any other host or bare address stops the script.
  */
 
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { channel } from "node:diagnostics_channel";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import type { Socket } from "node:net";
@@ -161,7 +161,13 @@ type Session = {
 async function session(): Promise<Session> {
   const traces: Session["traces"] = { mixnet: [], direct: [] };
   const started = performance.now();
+  let connected = false;
+  // Nym's engine can die while it connects, and take Node with it.
+  process.on("exit", () => {
+    if (!connected) process.exitCode = NOT_CONNECTED;
+  });
   const { transport } = await connectMixnet();
+  connected = true;
   const setupMs = Math.round(performance.now() - started);
   console.log(`Tunnel ready after ${(setupMs / 1000).toFixed(1)} s`);
 
@@ -183,6 +189,10 @@ async function session(): Promise<Session> {
   };
 }
 
+/** The exit code of a process that never got into Nym. It has sent nothing, so another one may start over. */
+const NOT_CONNECTED = 75;
+const CONNECT_TRIES = 4;
+
 const [, script = "", output] = process.argv;
 if (output) {
   writeFileSync(output, JSON.stringify(await session()));
@@ -191,10 +201,15 @@ if (output) {
 
 // Nym's engine starts once per process, so each session gets its own.
 const folder = mkdtempSync(join(tmpdir(), "underdoor-"));
+let notConnected = 0;
 const sessions = Array.from({ length: STORIES }, (_, i): Session => {
   const file = join(folder, `${i}.json`);
-  execFileSync(process.execPath, [...process.execArgv, script, file], { stdio: "inherit" });
-  return JSON.parse(readFileSync(file, "utf8"));
+  for (let tries = 1; ; tries++) {
+    const { status } = spawnSync(process.execPath, [...process.execArgv, script, file], { stdio: "inherit" });
+    if (status === 0) return JSON.parse(readFileSync(file, "utf8"));
+    if (status !== NOT_CONNECTED || tries === CONNECT_TRIES) throw new Error(`Round ${i + 1} failed.`);
+    notConnected++;
+  }
 });
 const mixedStories = sessions.map(({ mixnet }) => mixnet);
 const directStories = sessions.map(({ direct }) => direct);
@@ -294,6 +309,7 @@ const report = {
   door: DOOR,
   relays: RELAYS,
   setupMs: sessions.map(({ setupMs }) => setupMs),
+  notConnected,
   run,
   sourceIp: { mixnet: mixedIps, direct: shown(directIps), directIsRedacted: !run },
   stories,
@@ -374,7 +390,11 @@ In the browser, the page limits its own security policy to the directory and the
 
 ## 4. Latency
 
-Starting the three tunnels took ${report.setupMs.map(seconds).join(", ")}. A visitor waits for one. Times are per request.
+Starting the three tunnels took ${report.setupMs.map(seconds).join(", ")}. A visitor waits for one. Times are per request.${
+    notConnected
+      ? ` Before that, ${notConnected} more tunnel start${notConnected > 1 ? "s" : ""} failed. Nothing was sent, and a new process started over. The sockets of those starts are not in the lists above.`
+      : ""
+  }
 
 | Flow | Nym median | Nym range | Samples | Failed tries | Direct median |
 | --- | --- | --- | --- | --- | --- |
