@@ -2,7 +2,7 @@ import type { Door } from "./door.ts";
 
 /** Filled in by `bun run deploy:contract`. */
 export const DOOR: Door = {
-  address: "0xabb11f689fe030bb5797fa84e4dd0827ec99aa81",
+  address: "0xc0b80e76efbff43f5e6a6fca3d40030dadccd050",
   chainId: 97,
   stampBits: 20,
 };
