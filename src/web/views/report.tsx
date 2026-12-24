@@ -3,6 +3,8 @@ import { newCode, parseCode } from "../../core/code.ts";
 import { IDENTITY_REGISTRY, type Inbox } from "../../core/door.ts";
 import { keysFrom, MAX_MESSAGE_BYTES, type Message, messageBytes, SEVERITIES } from "../../core/envelope.ts";
 import type { Directory } from "../app.tsx";
+import key from "../art/key.webp";
+import same from "../art/same.webp";
 import { CodeCard, ProofButton, SendState } from "../parts.tsx";
 import {
   explain,
@@ -41,12 +43,20 @@ export function ReportView({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "writing" });
+  const [step, setStep] = useState(0);
+  const [search, setSearch] = useState("");
   const code = useRef("");
   if (!code.current) code.current = newCode();
   const sealed = useRef<Sealed | null>(null);
 
   const inboxes = directory.kind === "ready" ? directory.inboxes : [];
   const inbox = inboxes.find((entry) => idOf(entry) === chosen);
+  const wanted = search.trim().toLowerCase();
+  const matches = inboxes.filter((entry) =>
+    `${entry.target} ${entry.agentId} ${subjectLabel(entry)} ${plain(entry.name)}`
+      .toLowerCase()
+      .includes(wanted),
+  );
 
   const draft: Message & { kind: "report" } = {
     kind: "report",
@@ -57,7 +67,8 @@ export function ReportView({
     body,
   };
   const left = MAX_MESSAGE_BYTES - messageBytes({ ...draft, agentId: `${inbox?.agentId ?? 0n}` });
-  const ready = session && inbox && title.trim() && body.trim() && left >= 0;
+  const written = !!title.trim() && !!body.trim() && left >= 0;
+  const ready = session && inbox && written;
 
   async function submit() {
     if (!session || !inbox) return;
@@ -83,25 +94,32 @@ export function ReportView({
 
   if (phase.kind === "sent") {
     return (
-      <div className="sheet">
-        <h2>Your report is under the door.</h2>
-        <p>
-          It is envelope {phase.landed.index} on BNB Chain. It looks like every other envelope. Only{" "}
-          {phase.to} can tell that it is a report, and for whom.
-        </p>
-        <CodeCard code={phase.code} label="Your return code">
-          Write this down. It is the only way to read the answer, and it cannot be recovered.
-        </CodeCard>
-        <p>
-          Keep the proof file private until you want to go public. It holds your full report, and shows you
-          had it by now.
-        </p>
-        <div className="row">
-          <ProofButton landed={phase.landed} opening={phase.sealed.opening} />
-          <button type="button" className="plain" onClick={() => location.reload()}>
-            Reload to write another
-          </button>
+      <div className="beside">
+        <div className="sheet glass">
+          <Steps now={3} />
+          <h2>Your report is under the door.</h2>
+          <p>
+            It is envelope {phase.landed.index} on BNB Chain. It looks like every other envelope. Only{" "}
+            {phase.to} can tell that it is a report, and for whom.
+          </p>
+          <CodeCard code={phase.code} label="Your return code">
+            Write this down. It is the only way to read the answer, and it cannot be recovered.
+          </CodeCard>
+          <p>
+            Keep the proof file private until you want to go public. It holds your full report, and shows you
+            had it by now.
+          </p>
+          <div className="row">
+            <ProofButton landed={phase.landed} opening={phase.sealed.opening} />
+            <button type="button" className="plain" onClick={() => location.reload()}>
+              Reload to write another
+            </button>
+          </div>
         </div>
+        <aside className="art">
+          <img src={key} alt="" width="520" height="520" />
+          <p className="hint">Come back with this code in a few days. Any computer will do.</p>
+        </aside>
       </div>
     );
   }
@@ -110,28 +128,48 @@ export function ReportView({
   return (
     <div className="beside">
       <form
-        className="sheet"
-        data-sliding={sending || undefined}
+        className="sheet glass"
         onSubmit={(event) => {
           event.preventDefault();
-          void submit();
+          if (step < 2) setStep(step + 1);
+          else void submit();
         }}
       >
-        <fieldset disabled={sending}>
+        <Steps now={step} {...(!sending && { go: setStep })} />
+        <fieldset disabled={sending} hidden={step !== 0}>
+          <h2>Who should get it?</h2>
+          <label>
+            Find a project
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Contract address, agent number or name"
+              autoComplete="off"
+              spellCheck={false}
+            />
+          </label>
           <label>
             Project
-            <select value={chosen} onChange={(event) => setChosen(event.target.value)} required>
+            <select value={chosen} onChange={(event) => setChosen(event.target.value)}>
               <option value="" disabled>
                 {directory.kind === "ready"
                   ? inboxes.length
-                    ? "Choose who should get this"
+                    ? matches.length
+                      ? `Choose who should get this (${matches.length})`
+                      : "No project matches"
                     : "No project has opened an inbox yet"
                   : directory.kind === "failed"
                     ? "The list did not load"
                     : "Loading the list through Nym"}
               </option>
               {inboxes.map((entry) => (
-                <option key={idOf(entry)} value={idOf(entry)}>
+                <option
+                  key={idOf(entry)}
+                  value={idOf(entry)}
+                  hidden={!matches.includes(entry)}
+                  disabled={!matches.includes(entry)}
+                >
                   {subjectLabel(entry)}, calls itself “{plain(entry.name)}”
                 </option>
               ))}
@@ -145,14 +183,25 @@ export function ReportView({
               </button>
             </p>
           )}
-          {inbox && (
+          {inbox ? (
             <p className="hint">
               Names are chosen by the project. Check that this is the contract with the problem:{" "}
               <code>{inbox.target}</code>
               {inbox.target === IDENTITY_REGISTRY && `, agent ${inbox.agentId}`}
             </p>
+          ) : (
+            <p className="hint">
+              Only the owner of a contract or agent can open its inbox. BNB Chain checks that. Just trying it
+              out? <a href="#inbox">Open a practice inbox</a> first.
+            </p>
           )}
-          <div className="severity" role="radiogroup" aria-label="How bad is it?">
+          <button type="submit" disabled={!inbox}>
+            Continue to the report
+          </button>
+        </fieldset>
+        <fieldset disabled={sending} hidden={step !== 1}>
+          <h2>What is wrong?</h2>
+          <div className="choices" role="radiogroup" aria-label="How bad is it?">
             {SEVERITIES.map((level) => (
               <label key={level}>
                 <input
@@ -167,52 +216,91 @@ export function ReportView({
           </div>
           <label>
             What is wrong, in one line
-            <input
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              maxLength={140}
-              required
-            />
+            <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={140} />
           </label>
           <label>
             How to reproduce it
-            <textarea rows={9} value={body} onChange={(event) => setBody(event.target.value)} required />
+            <textarea rows={9} value={body} onChange={(event) => setBody(event.target.value)} />
           </label>
           <p className={left < 0 ? "problem" : "hint"}>
             {left < 0
               ? `${-left} bytes too long. Shorten it, or send the rest as a follow-up.`
               : `${left} bytes left. Leave out anything only you would know.`}
           </p>
+          <div className="row">
+            <button type="submit" disabled={!written}>
+              Continue to the check
+            </button>
+            <button type="button" className="plain" onClick={() => setStep(0)}>
+              Back
+            </button>
+          </div>
         </fieldset>
-        {phase.kind === "writing" && phase.error && (
-          <p className="problem" role="alert">
-            {phase.error} Your text is still here. Sending the same text again cannot create a duplicate.
-          </p>
-        )}
-        {signedHere && (
-          <p className="problem">
-            You opened an inbox in this tab. Our relay could link it to a report sent from here. That is fine
-            for practice. For a real report, reload first to get a new route.
-          </p>
-        )}
-        {sealed.current && (
+        <div hidden={step !== 2}>
+          <h2>Check it, save your code, send it.</h2>
+          <article className="preview">
+            <p className="hint">
+              <strong data-severity={severity}>{severity}</strong>
+              {inbox && ` report for ${subjectLabel(inbox)}, calls itself “${plain(inbox.name)}”`}
+            </p>
+            <h3>{title}</h3>
+            <p className="report-body">{body}</p>
+          </article>
           <CodeCard code={code.current} label="Your return code">
             Write this down now, even if sending fails. It is the only way to read the answer.
           </CodeCard>
-        )}
-        <button type="submit" disabled={!ready || sending}>
-          Slide it under the door
-        </button>
-        {sending && <SendState step={phase.step} />}
+          {phase.kind === "writing" && phase.error && (
+            <p className="problem" role="alert">
+              {phase.error} Your text is still here. Sending the same text again cannot create a duplicate.
+            </p>
+          )}
+          {signedHere && (
+            <p className="notice">
+              You opened an inbox in this tab. Our relay could link it to a report sent from here. That is
+              fine for practice. For a real report, reload first to get a new route.
+            </p>
+          )}
+          <div className="row">
+            <button type="submit" disabled={!ready || sending}>
+              Slide it under the door
+            </button>
+            <button type="button" className="plain" onClick={() => setStep(1)} disabled={sending}>
+              Back
+            </button>
+          </div>
+          {sending && <SendState step={phase.step} />}
+        </div>
       </form>
       <WhoLearnsWhat />
     </div>
   );
 }
 
+const STEPS = ["Project", "Report", "Check and send", "Return code"];
+
+/** Where the reporter is. Finished steps can be opened again until the report is sent. */
+function Steps({ now, go }: { now: number; go?: (step: number) => void }) {
+  return (
+    <ol className="steps" aria-label="Steps">
+      {STEPS.map((name, i) => (
+        <li key={name} aria-current={i === now ? "step" : undefined} data-done={i < now || undefined}>
+          {go && i < now ? (
+            <button type="button" className="step-link" onClick={() => go(i)}>
+              {name}
+            </button>
+          ) : (
+            <span>{name}</span>
+          )}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function WhoLearnsWhat() {
   return (
     <aside>
+      <img src={same} alt="" width="520" height="520" />
       <h2>Who learns what</h2>
       <dl>
         <dt>The project</dt>
