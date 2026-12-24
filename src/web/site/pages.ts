@@ -47,7 +47,7 @@ function page(options: { title: string; description: string; path: string; body:
 <meta property="og:image" content="${PAGE}/media/card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="${PAGE}${path}">
-<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./media/icon-180.png">
 <link rel="preload" href="./outfit.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./base.css">
@@ -364,7 +364,7 @@ ${FAQ.map(([question, answer]) => `<details><summary>${question}</summary><p>${a
 </section>
 
 <section class="wrap last">
-<img src="./media/icon.webp" alt="" width="220" height="220" loading="lazy">
+<img src="./icon.svg" alt="" width="132" height="132" loading="lazy">
 <h2>The light is on</h2>
 <p>Open a practice inbox, send yourself a report and answer it. It takes about two minutes and costs nothing.</p>
 <div class="row"><a class="button" href="./app#inbox">Try it with a practice project</a></div>
