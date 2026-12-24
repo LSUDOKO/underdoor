@@ -115,7 +115,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
 
   if (state.kind === "opened") {
     return (
-      <div className="sheet">
+      <div className="sheet glass">
         <h2>{state.name} has an inbox.</h2>
         <CodeCard code={state.code} label="Your inbox code">
           Store it like a private key. Whoever has it can read every report, and it cannot be recovered.
@@ -161,7 +161,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
           </p>
         )}
         {reports.map(({ index, droppedAt, opening, returnKey, message }) => (
-          <article className="sheet" key={index}>
+          <article className="sheet glass" key={index}>
             <p className="hint">
               <strong data-severity={message.severity}>{message.severity}</strong> {when(droppedAt)}, envelope{" "}
               {index}
@@ -209,25 +209,30 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
 
   return (
     <div className="columns">
-      <div className="sheet">
+      <div className="sheet glass">
         <h2>Try it with a practice project</h2>
         <p>
           This registers a new ERC-8004 identity on BSC testnet and opens an inbox for it. You need no wallet
           and no test BNB.
         </p>
+        <ol className="points">
+          <li>You get an inbox code.</li>
+          <li>Send yourself a report.</li>
+          <li>Read it and answer it.</li>
+        </ol>
         <button type="button" onClick={practise} disabled={!session || !!busy}>
           Open a practice inbox
         </button>
       </div>
       <form
-        className="sheet"
+        className="sheet glass"
         onSubmit={(event) => {
           event.preventDefault();
           openForOwner();
         }}
       >
         <h2>Open one for your project</h2>
-        <div className="severity" role="radiogroup" aria-label="What do you own?">
+        <div className="choices" role="radiogroup" aria-label="What do you own?">
           {(["contract", "agent"] as const).map((option) => (
             <label key={option}>
               <input type="radio" name="kind" checked={kind === option} onChange={() => setKind(option)} />
@@ -256,7 +261,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
           Sign and open the inbox
         </button>
       </form>
-      <div className="sheet">
+      <div className="sheet glass">
         <h2>Read your reports</h2>
         <CodeForm
           label="Inbox code"
