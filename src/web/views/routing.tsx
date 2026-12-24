@@ -1,85 +1,19 @@
 import { useState } from "react";
-import { RELAY } from "../../core/config.ts";
-import { ECHO, FLOWS, type Flow, RPC_HOSTS, SPONSOR, type Trace } from "../../core/route.ts";
+import { CONNECTIONS, DIRECT, THROUGH_NYM } from "../../core/connections.ts";
+import { ECHO, type Trace } from "../../core/route.ts";
+import { type Attempt, tryToLeak } from "../leak.ts";
+import { save } from "../parts.tsx";
 import { explain, type Session } from "../session.ts";
 
-const CLEARNET = [
-  {
-    what: "Loading this page",
-    host: "The web host",
-    why: "The browser must fetch the page before Nym can start. Run a local copy to avoid it.",
-  },
-  {
-    what: "Nym's network directory",
-    host: "validator.nymtech.net",
-    why: "The tunnel needs a map of the mixnet, and refreshes it now and then. The page also reads which gateways exist.",
-  },
-  {
-    what: "Entry gateway",
-    host: "A Nym node, over a WebSocket",
-    why: "It carries the encrypted packets. It sees your IP address but not where the packets go.",
-  },
-  {
-    what: "Our relay posting to BNB Chain",
-    host: "bsc-testnet-rpc.publicnode.com",
-    why: "The relay is a server. BNB Chain sees Cloudflare's address there, not yours.",
-  },
-  {
-    what: "Wallet extension, only when a project signs with one",
-    host: "Chosen by the wallet",
-    why: "Extensions run outside the page. Reporters never use one.",
-  },
-];
-
-const HOSTS: Record<(typeof FLOWS)[Flow]["to"], string> = {
-  rpc: RPC_HOSTS.map((url) => new URL(url).host).join(", "),
-  primary: new URL(RPC_HOSTS[0]).host,
-  relay: new URL(RELAY).host,
-  sponsor: new URL(SPONSOR).host,
-  echo: new URL(ECHO).host,
-};
-
 const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
-
-type Attempt = { host: string; result: "blocked" | "leaked" };
-
-/** Tries plain fetch on purpose. The page policy has to refuse, and the browser has to say that is why. */
-async function tryToLeak(): Promise<Attempt[]> {
-  const blocked = new Set<string>();
-  const onViolation = (event: SecurityPolicyViolationEvent) => {
-    if (URL.canParse(event.blockedURI)) blocked.add(new URL(event.blockedURI).href);
-  };
-  addEventListener("securitypolicyviolation", onViolation);
-  const urls = [...RPC_HOSTS, RELAY, SPONSOR, ECHO];
-  // The last one uses the port of Nym gateways, on a host that is not one.
-  const sockets = [...RPC_HOSTS, `${RPC_HOSTS[0]}:9001`].map((url) => url.replace("https:", "wss:"));
-  await Promise.allSettled(urls.map((url) => fetch(url, { mode: "no-cors" })));
-  for (const url of sockets) {
-    try {
-      new WebSocket(url).close();
-    } catch {
-      // Some browsers throw here, others only report the violation.
-    }
-  }
-  await new Promise((done) => setTimeout(done, 100));
-  removeEventListener("securitypolicyviolation", onViolation);
-  const webRtc: Attempt = {
-    host: "Any host by WebRTC",
-    result: "RTCPeerConnection" in globalThis ? "leaked" : "blocked",
-  };
-  const direct = [...urls, ...sockets].map((url): Attempt => {
-    const { host, href, protocol } = new URL(url);
-    const name = protocol === "wss:" ? `${host} by WebSocket` : host;
-    return { host: name, result: blocked.has(href) ? "blocked" : "leaked" };
-  });
-  return [...direct, webRtc];
-}
 
 export function RoutingView({ session, traces }: { session: Session | null; traces: Trace[] }) {
   const [ip, setIp] = useState("");
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [broken, setBroken] = useState<{ asked: string; attempts: Attempt[] } | null>(null);
-  const [armed, setArmed] = useState(false);
+  /** How many requests had ended when the break was prepared. The next envelope after that uses it up. */
+  const [armedAt, setArmedAt] = useState(Number.POSITIVE_INFINITY);
+  const armed = armedAt <= traces.length && !traces.slice(armedAt).some(({ flow }) => flow === "drop");
 
   async function breakNym() {
     if (!session) return;
@@ -144,7 +78,7 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
               disabled={!session || armed}
               onClick={() => {
                 session?.cut("next envelope");
-                setArmed(true);
+                setArmedAt(traces.length);
               }}
             >
               Break it when my next message goes out
@@ -181,19 +115,23 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
               <th>Sent</th>
               <th>Failed</th>
               <th>Median time</th>
+              <th>What the server learns</th>
             </tr>
           </thead>
           <tbody>
-            {Object.entries(FLOWS).map(([flow, { label, to }]) => {
+            {THROUGH_NYM.map(({ flow, what, hosts, when, reveals }) => {
               const mine = traces.filter((trace) => trace.flow === flow);
               const time = median(mine.filter((trace) => trace.outcome === "ok").map((trace) => trace.ms));
               return (
                 <tr key={flow}>
-                  <td>{label}</td>
-                  <td>{HOSTS[to]}</td>
+                  <td>{what}</td>
+                  <td>{hosts.join(", ")}</td>
                   <td>{mine.length}</td>
                   <td>{mine.filter((trace) => trace.outcome === "failed").length}</td>
                   <td>{time === undefined ? "Not used yet" : `${(time / 1000).toFixed(1)} s`}</td>
+                  <td>
+                    {reveals}. <span className="hint">{when}.</span>
+                  </td>
                 </tr>
               );
             })}
@@ -207,19 +145,34 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
             <tr>
               <th>Connection</th>
               <th>Host</th>
-              <th>Reason</th>
+              <th>Whose</th>
+              <th>What it reveals</th>
             </tr>
           </thead>
           <tbody>
-            {CLEARNET.map(({ what, host, why }) => (
+            {DIRECT.map(({ what, hosts, from, when, reveals }) => (
               <tr key={what}>
                 <td>{what}</td>
-                <td>{host}</td>
-                <td>{why}</td>
+                <td>{hosts.join(", ")}</td>
+                <td>{from}</td>
+                <td>
+                  {reveals}. <span className="hint">{when}.</span>
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
+        <p>
+          That is the whole list. The file adds every request this tab has made, with its time and result, and
+          nothing about you.
+        </p>
+        <button
+          type="button"
+          className="plain"
+          onClick={() => save("underdoor-connections.json", { connections: CONNECTIONS, requests: traces })}
+        >
+          Save the list
+        </button>
       </div>
     </div>
   );

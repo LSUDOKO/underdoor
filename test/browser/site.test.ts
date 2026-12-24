@@ -4,7 +4,7 @@ import { type Browser, type BrowserContextOptions, chromium, type Page } from "p
 
 /** The public pages, as they were built. They need no chain and no Nym. */
 const SHOTS = "test/browser/shots";
-const PAGES = ["/", "/evidence", "/security", "/404"];
+const PAGES = ["/", "/evidence", "/security", "/test", "/404"];
 
 let server: ReturnType<typeof Bun.serve>;
 let browser: Browser;

@@ -15,7 +15,7 @@ import { foundry } from "viem/chains";
 import { createClient } from "../../src/core/client.ts";
 import { ENVELOPE_SIZE, IDENTITY_REGISTRY } from "../../src/core/door.ts";
 import { keysFrom } from "../../src/core/envelope.ts";
-import { createRoute, SPONSOR } from "../../src/core/route.ts";
+import { createRoute, ECHO, SPONSOR } from "../../src/core/route.ts";
 import { findStamp } from "../../src/core/stamp.ts";
 import { Payer } from "../../src/relay/worker.ts";
 import { DOOR, RELAY } from "./config.local.ts";
@@ -338,6 +338,41 @@ test("the page policy blocks every direct request", async () => {
   expect(results.filter((line) => !line.endsWith("blocked by the page"))).toEqual([]);
   expect(outside).toEqual([]);
 }, 30_000);
+
+test("the test page compares both ways, then gives up its direct connections", async () => {
+  const visitor = await browser.newPage();
+  visitor.setDefaultTimeout(30_000);
+  let started = false;
+  const late: string[] = [];
+  // The internet, for the direct half.
+  await visitor.route(/^https:\/\/(bsc-|api\.ipify)/, async (route) => {
+    const request = route.request();
+    if (started) late.push(request.url());
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+    const body = request.url().startsWith(ECHO)
+      ? "198.51.100.1"
+      : await (await proxy(request.url(), request.postData() ?? "")).text();
+    await route.fulfill({ status: 200, headers, body });
+  });
+  await visitor.exposeFunction("throughTheTest", async (url: string, body: string) => {
+    started = true;
+    return url.startsWith(ECHO) ? "203.0.113.9" : (await proxy(url, body)).text();
+  });
+  await visitor.goto(`${server.url.href}test`);
+  await visitor.getByRole("button", { name: "Run the test" }).click();
+  await visitor.getByText("Nym hid your address, and nothing got around it.").waitFor();
+  await visitor.getByText("saw 198.51.100.1. Through Nym, it saw 203.0.113.9.").waitFor();
+  await visitor.getByText("9 of 9 attempts to get around Nym were blocked.").waitFor();
+  expect(late).toEqual([]);
+  const download = visitor.waitForEvent("download");
+  await visitor.getByRole("button", { name: "Save the report" }).click();
+  const saved = await Bun.file(await (await download).path()).text();
+  expect(saved).toContain("203.0.113.9");
+  expect(saved).not.toContain("198.51.100.1");
+  expect(JSON.parse(saved).timings.echo.nym.samples).toBe(3);
+  await visitor.screenshot({ path: `${SHOTS}/test-page.png`, fullPage: true });
+  await visitor.close();
+}, 60_000);
 
 test("the page fits a phone", async () => {
   await page.setViewportSize({ width: 375, height: 800 });

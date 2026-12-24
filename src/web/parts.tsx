@@ -89,21 +89,25 @@ export function CodeCard({ code, label, children }: { code: string; label: strin
   );
 }
 
+export function save(name: string, content: unknown) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(content, null, 2)], { type: "application/json" }));
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
 export function ProofButton({ landed, opening }: { landed: Landed; opening: Hex }) {
   return (
     <button
       type="button"
       onClick={() => {
-        const file = JSON.stringify(
-          { door: DOOR.address, chainId: DOOR.chainId, index: landed.index, opening },
-          null,
-          2,
-        );
-        const link = document.createElement("a");
-        link.href = URL.createObjectURL(new Blob([file], { type: "application/json" }));
-        link.download = `underdoor-proof-${landed.index}.json`;
-        link.click();
-        URL.revokeObjectURL(link.href);
+        save(`underdoor-proof-${landed.index}.json`, {
+          door: DOOR.address,
+          chainId: DOOR.chainId,
+          index: landed.index,
+          opening,
+        });
       }}
     >
       Save proof file
