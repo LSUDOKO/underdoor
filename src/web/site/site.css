@@ -93,6 +93,13 @@ h2 {
   min-height: 38rem;
   overflow: hidden;
 }
+.hero.long {
+  height: 185svh;
+}
+.long .hero-stage {
+  position: sticky;
+  top: 0;
+}
 .hero-door {
   position: absolute;
   inset: 0;
@@ -169,6 +176,26 @@ h2 {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+}
+
+/* The light comes on. This is CSS because a script would start after the first paint and make it blink. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-door {
+    animation: light 1.1s ease-out;
+  }
+  .hero-note {
+    animation: appear 0.8s ease-out;
+  }
+}
+@keyframes light {
+  from {
+    filter: brightness(0.35);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .problem,

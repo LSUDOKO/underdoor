@@ -35,24 +35,15 @@ for (const button of parties) {
 }
 
 gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-  if (document.querySelector(".hero")) {
-    // The light comes on, then the words.
-    gsap
-      .timeline()
-      .fromTo(
-        ".hero-door",
-        { filter: "brightness(0.12)" },
-        { filter: "brightness(1)", duration: 1.5, ease: "power2.inOut" },
-      )
-      .from(".hero-copy > *", { y: 26, opacity: 0, duration: 0.9, stagger: 0.12 }, 0.45)
-      .from(".hero-note", { opacity: 0, y: 90, duration: 1.1 }, 0.7)
-      .from(".hero-foot li", { opacity: 0, duration: 0.7, stagger: 0.1 }, 1.2);
-
+  const hero = document.querySelector(".hero");
+  if (hero) {
+    // Sticky, not pinned: a pin moves the picture in the page, which would start the light again.
+    hero.classList.add("long");
     // Scrolling pushes the note under the door. The floor is cut off at the gap, so it disappears there.
     gsap
       .timeline({
         defaults: { ease: "none" },
-        scrollTrigger: { trigger: ".hero-stage", start: "top top", end: "+=85%", scrub: 0.6, pin: true },
+        scrollTrigger: { trigger: hero, start: "top top", end: "bottom bottom", scrub: 0.6 },
       })
       .fromTo(
         ".hero-note",
@@ -134,9 +125,17 @@ gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (min-width: 5
 });
 
 const film = document.querySelector<HTMLVideoElement>(".tour video");
-if (film && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  new IntersectionObserver(([entry]) => {
-    if (entry?.isIntersecting) film.play().catch(() => {});
-    else film.pause();
+if (film) {
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Safari wants to ask for parts of a film, and our web host only sends whole files. So fetch it whole.
+  let whole: Promise<void> | undefined;
+  const load = async () => {
+    film.src = URL.createObjectURL(await (await fetch(film.src)).blob());
+  };
+  new IntersectionObserver(async ([entry]) => {
+    if (!entry?.isIntersecting) return film.pause();
+    whole ??= load();
+    await whole;
+    if (!still) film.play().catch(() => {});
   }).observe(film);
 }

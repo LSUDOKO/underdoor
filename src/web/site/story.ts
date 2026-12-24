@@ -6,19 +6,19 @@ export const problem = `<a href="https://state.disclose.io/">disclose.io lists 7
 const CASES = [
   {
     title: "Malta, 2022: the email went to the police",
-    text: "Students emailed a company about holes in its app. The founder passed the email to the police. They were arrested, taken to court in 2025 and then pardoned.",
+    text: "Students emailed a company about holes in its app, and the founder told the police. Four students were arrested. Three students and a lecturer were charged, and pardoned in 2025.",
     source: "Times of Malta",
     href: "https://timesofmalta.com/article/pardon-issued-students-lecturer-ethical-hacking-case.1112315",
   },
   {
-    title: "Germany, 2021: searched, then fined €3,000",
-    text: "A contractor reported a flaw that exposed the data of almost 700,000 people. The vendor filed a complaint. The last appeal failed in 2025.",
+    title: "Germany: found a flaw, fined €3,000",
+    text: "A contractor found a flaw that exposed the data of almost 700,000 people. The courts ruled that the way it was found, with a password read out of the software, was a crime.",
     source: "heise online",
-    href: "https://www.heise.de/en/news/Federal-Constitutional-Court-rejects-appeal-in-Modern-Solution-case-10663687.html",
+    href: "https://www.heise.de/en/news/Modern-Solution-Convicted-IT-expert-files-constitutional-complaint-10573836.html",
   },
   {
-    title: "Crypto, 2017: “He should be scared”",
-    text: "University researchers told IOTA about a flaw in its cryptography in private. One founder answered with vague legal threats against one of them.",
+    title: "Crypto, 2017: a founder threatens lawyers",
+    text: "University researchers told IOTA about a flaw in its cryptography in private. The exchange ended with vague legal threats from one founder against one of them. IOTA disputed the flaw.",
     source: "IEEE Spectrum",
     href: "https://spectrum.ieee.org/cryptographers-urge-users-and-researchers-to-abandon-iota-after-leaked-emails",
   },
