@@ -347,7 +347,7 @@ const evidence = page({
   path: "/evidence",
   body: `<section class="wrap title">
 <h1>Every request, where it went, and how long it took</h1>
-<p class="lead">Measured on ${report.createdAt.slice(0, 10)} on a GitHub machine, against BSC testnet and the real Nym mixnet. Nothing on this page is typed in by hand. The build reads it from the files the scripts wrote.</p>
+<p class="lead">Measured on ${report.createdAt.slice(0, 10)} on a GitHub machine, against BSC testnet and the real Nym mixnet. No measurement here is typed in by hand. The build reads them from the files the scripts wrote.</p>
 <div class="row"><a class="button quiet" href="./data/routing-report.json">Routing report, raw</a><a class="button quiet" href="./data/browser-check.json">Browser check, raw</a><a class="button quiet" href="${report.run}">Log of the run</a></div>
 </section>
 
