@@ -117,10 +117,20 @@ test("the menu closes on a phone, and leads to the first step", async () => {
   await wide.context().close();
 }, 30_000);
 
-test("the film plays", async () => {
+test("the film waits for a click, then plays with sound and subtitles", async () => {
   const [page, problems] = await open("/", { viewport: { width: 1440, height: 900 } });
-  await page.locator(".tour video").scrollIntoViewIfNeeded();
-  await page.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > 0.3);
+  const film = page.locator(".tour video");
+  await film.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => document.querySelector("video")?.src.startsWith("blob:"));
+  expect(await film.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+  await film.click();
+  await film.evaluate((v: HTMLVideoElement) => {
+    for (const track of v.textTracks) track.mode = "showing";
+  });
+  await page.waitForFunction(() => {
+    const v = document.querySelector("video");
+    return v && v.currentTime > 0.3 && !v.muted && (v.textTracks[0]?.cues?.length ?? 0) > 30;
+  });
   expect(problems).toEqual([]);
   await page.context().close();
 }, 30_000);

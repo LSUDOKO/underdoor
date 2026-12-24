@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Network: Nym mix-fetch" src="https://img.shields.io/badge/network-Nym%20mix--fetch-17453f?style=for-the-badge&labelColor=060d0c">
   <img alt="Chain: BSC testnet, verified" src="https://img.shields.io/badge/BSC%20testnet-verified-ffc93c?style=for-the-badge&labelColor=060d0c">
-  <img alt="Tests: 55 passing" src="https://img.shields.io/badge/tests-55%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
+  <img alt="Tests: 73 passing" src="https://img.shields.io/badge/tests-73%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-0f322e?style=for-the-badge&labelColor=060d0c">
 </p>
 
@@ -34,8 +34,8 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 ## See it work
 
 <p align="center">
-  <img src="docs/demo.gif" alt="A practice inbox opens, a report is written, sealed and sent, the project answers and confirms it in public, and the browser refuses nine attempts to go around Nym" width="100%"><br>
-  <sub>Recorded on the live site on 24 December 2026, over the real Nym mixnet and BSC testnet. The waits are sped up and marked. <a href="https://github.com/LSUDOKO/underdoor/actions/runs/51635166398">The run</a>, <a href="docs/browser-check.json">its data</a>.</sub>
+  <a href="https://underdoor.adoranto737.workers.dev"><img src="docs/demo.webp" alt="A report is written, sealed and sent, the project answers and confirms it in public, and the stranger reads the answer" width="100%"></a><br>
+  <sub>A part of the film on the <a href="https://underdoor.adoranto737.workers.dev">website</a>. The screens were captured on the live site on 24 December 2026, over the real Nym mixnet and BSC testnet, the waits are cut, and it plays 1.5 times faster here. <a href="docs/browser-check.json">Data of an earlier full run</a>.</sub>
 </p>
 
 **Try it in two minutes, free, without a wallet.** Open [the project inbox](https://underdoor.adoranto737.workers.dev/app#inbox), choose "Open a practice inbox", and send yourself a report.
@@ -83,10 +83,10 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 
 ## Screens
 
-|                                                                                                                                        |                                                                                                                             |
-| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| ![Writing a report in three steps](docs/screens/report.png)<br>**Write.** Three steps, and the form shows who learns what.             | ![The return code, shown after sending](docs/screens/sent.png)<br>**Keep the code.** It is the only way back to the answer. |
-| ![A project reading a report and answering it](docs/screens/inbox.png)<br>**Read and answer.** The project's key opens it in the page. | ![A proof file that matches an envelope on chain](docs/screens/proof.png)<br>**Prove it.** The date comes from BNB Chain.   |
+|                                                                                                                                         |                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Writing a report in three steps](docs/screens/report.webp)<br>**Write.** Three steps, and the form shows who learns what.             | ![The return code, shown after sending](docs/screens/sent.webp)<br>**Keep the code.** It is the only way back to the answer.                    |
+| ![A project reading a report and answering it](docs/screens/inbox.webp)<br>**Read and answer.** The project's key opens it in the page. | ![The answer and a public badge, signed by the owner](docs/screens/badge.webp)<br>**Get the badge.** The owner signs that the report was valid. |
 
 <sub>Taken by the browser tests on a local chain, with a stand-in for Nym. The recording above and the evidence page use the real one.</sub>
 
