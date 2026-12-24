@@ -44,7 +44,9 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **The web host notices when a visitor sends something.** The app loads everything it needs at the start, pictures included, and does not contact the web host again. Both browser checks fail if it does. The public pages, such as this one on the website, are ordinary pages and make ordinary requests.
 
-**The relay links two actions of one visitor.** One page session uses one Nym exit. The page warns a visitor who opened an inbox and then writes a report in the same tab.
+**MegaFuel, the relay or an exit links two actions of one visitor.** Once something was sent, the next task, reading included, first starts Nym again with a new identity and through another exit. The page does not reload for it, so the web host does not notice. The entry gateway does see that a new connection starts, which is why it happens when the next task begins and not right after sending.
+
+**Nym stops in the middle of a report.** The request fails, and so does everything after it, until the visitor connects again. The text stays on the page. The same sealed envelope is sent again, so it cannot land twice. The Routing view has buttons that cause this for real.
 
 ## Trust in other systems
 

@@ -157,7 +157,7 @@ These connections do not use the mixnet:
 
 Both ran on GitHub machines, which are thrown away afterwards, so the files show both addresses. On your own computer the scripts replace yours.
 
-There is no clearnet fallback. Two things enforce that:
+There is no clearnet fallback. To see it, press "Break Nym now" in the Routing view, or break it at the moment your report goes out. Two things enforce it:
 
 - **In code:** when Nym fails, the request fails. [`test/flow.test.ts`](test/flow.test.ts) checks that nothing else is tried.
 - **In the browser:** before Nym starts, the page reads the list of gateways from Nym's directory and limits its own security policy to those hosts. The page cannot undo it. It also removes WebRTC, which that policy does not cover and which would show your address. The "Try to leak" button in the Routing view tries every app host with plain requests and WebSockets, and checks that WebRTC is gone. [`test/browser/app.test.ts`](test/browser/app.test.ts) checks this in Chrome.
@@ -197,7 +197,7 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 - Underdoor cannot hide what you write. Leave out details only you would know.
 - Envelopes stay on chain for good. Their X25519 encryption is not safe against a future quantum computer.
 - Each visit downloads every envelope ever sent. That suits thousands, not millions.
-- Reports sent in one page session leave through the same Nym exit, so the relay could link them. Reload between reports.
+- Each task after a send takes a new Nym exit, which adds 10 to 25 seconds. Nym cannot do this in a running page, so we [patched 12 lines](patches) of its tunnel package.
 - A proof shows the text and the date. It does not show who wrote it, or that the project could open it.
 - The stamp slows spam down. It does not stop someone with a lot of hardware.
 - A contract with no owner or admin cannot open an inbox.
