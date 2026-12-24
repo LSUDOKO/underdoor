@@ -2,7 +2,7 @@
  * Plays the whole story in Chrome on the published page, over the real mixnet: open a practice inbox, report, answer,
  * read the answer. Then asks an echo service for its address and tries to leak. Records every host Chrome contacts.
  *
- *   bun run report:browser
+ *   bun run report:browser [address]
  *
  * Writes docs/browser-check.json and docs/browser-check.png, and a film of the whole run to film/.
  */
@@ -12,6 +12,8 @@ import { PAGE } from "../src/core/config.ts";
 import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
 import { ECHO, FLOWS } from "../src/core/route.ts";
 
+/** Another address is for trying a build before it is published. */
+const site = process.argv[2] ?? PAGE;
 const browser = await chromium.launch({ channel: "chrome" });
 const size = { width: 1280, height: 800 };
 const page = await browser.newPage({ viewport: size, recordVideo: { dir: "film", size } });
@@ -43,10 +45,10 @@ const tab = async (name: string) => {
   await link.and(page.locator("[aria-current=page]")).waitFor();
 };
 
-await page.goto(`${PAGE}/app`);
+await page.goto(`${site}/app`);
 await page.getByText("Connected through Nym").waitFor();
 done("connected to Nym");
-const toWebHost = () => contacted.get(PAGE) ?? 0;
+const toWebHost = () => contacted.get(new URL(site).origin) ?? 0;
 const toLoad = toWebHost();
 
 await tab("Project inbox");
@@ -87,10 +89,16 @@ await look();
 done("the reporter read the answer");
 
 await tab("Routing");
-await button("Ask an echo service").click();
-const answer = await view()
-  .getByText(/api\.ipify\.org saw/)
-  .innerText();
+/** The address an echo service saw, asked by the app. */
+const seenAddress = async () => {
+  await button("Ask an echo service").click();
+  const answer = await view()
+    .getByText(/api\.ipify\.org saw/)
+    .innerText();
+  return /saw (\S+)\. /.exec(answer)?.[1] ?? "";
+};
+const mixnet = await seenAddress();
+done(`the echo service saw ${mixnet}`);
 /** The page's own table: every flow, where it went and how it did. */
 const flows = await view()
   .locator("table")
@@ -103,24 +111,35 @@ const contactedByApp = Object.fromEntries(contacted);
 const toWebHostAfterLoading = toWebHost() - toLoad;
 
 await button("Try to leak").click();
-await view().locator(".attempts li").first().waitFor();
-const attempts = await view().locator(".attempts li").allInnerTexts();
-mkdirSync("docs", { recursive: true });
+await view().locator("#leaks li").first().waitFor();
+const attempts = await view().locator("#leaks li").allInnerTexts();
 await look();
+
+await button("Break Nym now").click();
+const broken = view().getByText(/^(Through|Around) Nym: /);
+await broken.first().waitFor();
+const whileBroken = await broken.allInnerTexts();
+await look();
+done("broke Nym, and nothing got out");
+mkdirSync("docs", { recursive: true });
 await page.evaluate(() => scrollTo(0, 0));
 await page.screenshot({ path: "docs/browser-check.png", fullPage: true });
+await page.getByRole("button", { name: "Connect again" }).click();
+await page.getByText("Connected through Nym").waitFor();
+const afterRestart = await seenAddress();
+await look();
+done(`connected again without loading the page, and the echo service saw ${afterRestart}`);
 await page.close(); // Finishes the film.
 await browser.close();
 
 const direct = (await (await fetch(ECHO)).text()).trim();
-const mixnet = /saw (\S+)\. /.exec(answer)?.[1] ?? "";
 const run = process.env.GITHUB_RUN_ID
   ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
   : null;
 const result = {
   createdAt: new Date().toISOString(),
   run,
-  page: PAGE,
+  page: site,
   steps,
   // A GitHub machine is thrown away after the run. Anyone else's address is left out.
   sourceIp: { mixnet, direct: run ? direct : "203.0.113.7", directIsRedacted: !run },
@@ -128,16 +147,20 @@ const result = {
   toWebHostAfterLoading,
   flows: flows.map(([flow, host, sent, failed, median]) => ({ flow, host, sent, failed, median })),
   attempts,
+  broken: { whileBroken, afterRestart },
 };
 writeFileSync("docs/browser-check.json", `${JSON.stringify(result, null, 2)}\n`);
 console.log(JSON.stringify(result, null, 2));
 
-const expected = [PAGE, NYM_DIRECTORY, ...(await gatewayOrigins())];
+const expected = [new URL(site).origin, NYM_DIRECTORY, ...(await gatewayOrigins())];
 const strangers = Object.keys(contactedByApp).filter((origin) => !expected.includes(origin));
 if (!mixnet || mixnet === direct) throw new Error("The echo service did not see a different address.");
 if (flows.some(([flow, , sent]) => flow !== FLOWS.dropByRelay.label && !Number(sent)))
   throw new Error("A flow was not used.");
 if (toWebHostAfterLoading) throw new Error("The page contacted the web host while in use.");
 if (strangers.length) throw new Error(`Not the page and not Nym: ${strangers.join(", ")}`);
+if (!afterRestart || afterRestart === mixnet) throw new Error("Nym did not come back through another exit.");
+if (whileBroken.length !== 2 || whileBroken[0]?.includes("must not") || !whileBroken[1]?.includes("9 of 9"))
+  throw new Error("Something got out while Nym was broken.");
 if (attempts.some((line) => !line.endsWith("blocked by the page"))) throw new Error("A request leaked.");
 process.exit(0);

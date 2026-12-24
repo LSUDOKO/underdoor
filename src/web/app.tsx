@@ -6,7 +6,7 @@ import type { Trace } from "../core/route.ts";
 import door from "./art/door.webp";
 import { calm, followPointer } from "./glass.ts";
 import { RouteStrip } from "./route-strip.tsx";
-import { connect, explain, type Session } from "./session.ts";
+import { connect, explain, type Line, type Session } from "./session.ts";
 import { InboxView } from "./views/inbox.tsx";
 import { ProofView } from "./views/proof.tsx";
 import { RepliesView } from "./views/replies.tsx";
@@ -67,14 +67,14 @@ function App() {
   const [connection, setConnection] = useState<Connection>({ kind: "connecting" });
   const [slow, setSlow] = useState(false);
   const [directory, setDirectory] = useState<Directory>({ kind: "loading" });
-  const [signedHere, setSignedHere] = useState(false);
+  const [line, setLine] = useState<Line>("ready");
   const [traces, setTraces] = useState<Trace[]>([]);
 
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
     addEventListener("hashchange", onHash);
     const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
-    connect((trace) => setTraces((all) => [...all, trace])).then(
+    connect((trace) => setTraces((all) => [...all, trace]), setLine).then(
       (session) => setConnection({ kind: "ready", session }),
       (error: unknown) => setConnection({ kind: "failed", reason: explain(error) }),
     );
@@ -116,8 +116,11 @@ function App() {
   }, [view]);
 
   const { title, lead } = VIEWS[view];
+  const link = session
+    ? ({ ready: "ready", moving: "connecting", cut: "failed" } as const)[line]
+    : connection.kind;
   return (
-    <div className="scene" data-link={connection.kind}>
+    <div className="scene" data-link={link}>
       <header className="bar">
         <div className="bar-in glass">
           <a className="brand" href="./" target="_blank" rel="noopener" title="About Underdoor, in a new tab">
@@ -155,7 +158,22 @@ function App() {
               (slow
                 ? "Still connecting to Nym. If this exit does not answer, the page tries another one."
                 : "Connecting to Nym. You can start writing now.")}
-            {connection.kind === "ready" && "Connected through Nym. Servers see a Nym exit, not you."}
+            {session && line === "ready" && "Connected through Nym. Servers see a Nym exit, not you."}
+            {session &&
+              line === "moving" &&
+              "Moving to another Nym exit, so that nobody can tie this to what you did before."}
+            {session && line === "cut" && (
+              <>
+                Nym has stopped, so nothing can leave this page. Your text is safe.{" "}
+                <button
+                  type="button"
+                  className="plain"
+                  onClick={() => void session.freshExit().catch(() => {})}
+                >
+                  Connect again
+                </button>
+              </>
+            )}
             {connection.kind === "failed" && (
               <>
                 Could not connect to Nym, so nothing can be sent. {connection.reason}{" "}
@@ -165,27 +183,16 @@ function App() {
               </>
             )}
           </p>
-          <RouteStrip link={connection.kind} requests={traces.length} />
+          <RouteStrip link={link} requests={traces.length} />
           {/* Views stay mounted, so switching tabs never throws away a half-written report or a code. */}
           <section hidden={view !== "report"}>
-            <ReportView
-              session={session}
-              directory={directory}
-              reload={loadDirectory}
-              signedHere={signedHere}
-            />
+            <ReportView session={session} directory={directory} reload={loadDirectory} />
           </section>
           <section hidden={view !== "replies"}>
             <RepliesView session={session} />
           </section>
           <section hidden={view !== "inbox"}>
-            <InboxView
-              session={session}
-              onOpened={() => {
-                setSignedHere(true);
-                return loadDirectory();
-              }}
-            />
+            <InboxView session={session} onOpened={loadDirectory} />
           </section>
           <section hidden={view !== "proof"}>
             <ProofView session={session} />

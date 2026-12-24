@@ -31,12 +31,10 @@ export function ReportView({
   session,
   directory,
   reload,
-  signedHere,
 }: {
   session: Session | null;
   directory: Directory;
   reload: () => void;
-  signedHere: boolean;
 }) {
   const [chosen, setChosen] = useState("");
   const [severity, setSeverity] = useState<(typeof SEVERITIES)[number]>("high");
@@ -75,8 +73,9 @@ export function ReportView({
 
   async function submit() {
     if (!session || !inbox) return;
-    setPhase({ kind: "sending", step: "stamping" });
+    setPhase({ kind: "sending", step: "moving" });
     try {
+      await session.freshExit();
       // The project may have changed its key while this was being written.
       const now = (await session.client.directory()).find((entry) => idOf(entry) === idOf(inbox));
       if (now?.key !== inbox.key) {
@@ -86,13 +85,21 @@ export function ReportView({
       const { publicKey } = await keysFrom(parseCode(code.current) ?? new Uint8Array());
       const message: Message = { kind: "report", target, agentId, severity, title, body };
       sealed.current = await sealOnce(sealed.current, inbox.key, message, publicKey);
-      const landed = await send(session.client, sealed.current, (step) =>
-        setPhase({ kind: "sending", step }),
-      );
+      const landed = await send(session, sealed.current, (step) => setPhase({ kind: "sending", step }));
       setPhase({ kind: "sent", landed, sealed: sealed.current, code: code.current, to: plain(inbox.name) });
     } catch (error) {
       setPhase({ kind: "writing", error: explain(error) });
     }
+  }
+
+  /** A new code each time, or a project could tell that two reports came from one person. */
+  function another() {
+    code.current = newCode();
+    sealed.current = null;
+    setTitle("");
+    setBody("");
+    setStep(0);
+    setPhase({ kind: "writing" });
   }
 
   if (phase.kind === "sent") {
@@ -114,8 +121,8 @@ export function ReportView({
           </p>
           <div className="row">
             <ProofButton landed={phase.landed} opening={phase.sealed.opening} />
-            <button type="button" className="plain" onClick={() => location.reload()}>
-              Reload to write another
+            <button type="button" className="plain" onClick={another}>
+              Write another
             </button>
           </div>
         </div>
@@ -255,12 +262,6 @@ export function ReportView({
           {phase.kind === "writing" && phase.error && (
             <p className="problem" role="alert">
               {phase.error} Your text is still here. Sending the same text again cannot create a duplicate.
-            </p>
-          )}
-          {signedHere && (
-            <p className="notice">
-              You opened an inbox in this tab. Our relay could link it to a report sent from here. That is
-              fine for practice. For a real report, reload first to get a new route.
             </p>
           )}
           <div className="row">

@@ -7,12 +7,18 @@ import { calm } from "./glass.ts";
 import type { Landed, Step } from "./session.ts";
 
 /** An envelope on the floor. It waits while the stamp is computed and moves to the gap while it is on its way. */
+const SENDING: Record<Step, string> = {
+  moving: "Taking a Nym exit that you have not sent anything through yet.",
+  stamping: "Computing a stamp. It keeps spam out without asking for money or a name.",
+  sending: "Sending through Nym, then checking BNB Chain. This can take half a minute.",
+};
+
 export function SendState({ step }: { step: Step }) {
   const note = useRef<HTMLImageElement>(null);
   useEffect(() => {
     if (calm()) return;
     const tween =
-      step === "stamping"
+      step !== "sending"
         ? gsap.fromTo(
             note.current,
             { z: -14 },
@@ -33,9 +39,7 @@ export function SendState({ step }: { step: Step }) {
         <img ref={note} src={envelope} alt="" />
       </div>
       <p className="hint" role="status">
-        {step === "stamping"
-          ? "Computing a stamp. It keeps spam out without asking for money or a name."
-          : "Sending through Nym, then checking BNB Chain. This can take half a minute."}
+        {SENDING[step]}
       </p>
     </div>
   );

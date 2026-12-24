@@ -5,7 +5,7 @@ import { type Abi, createPublicClient, createTestClient, createWalletClient, typ
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 import { createClient } from "../../src/core/client.ts";
-import { IDENTITY_REGISTRY } from "../../src/core/door.ts";
+import { ENVELOPE_SIZE, IDENTITY_REGISTRY } from "../../src/core/door.ts";
 import { keysFrom } from "../../src/core/envelope.ts";
 import { createRoute, SPONSOR } from "../../src/core/route.ts";
 import { findStamp } from "../../src/core/stamp.ts";
@@ -36,6 +36,9 @@ let server: ReturnType<typeof Bun.serve>;
 let browser: Browser;
 let page: Page;
 const outside: string[] = [];
+/** The exit each envelope left through, and the one of the last read. */
+const exits: number[] = [];
+let readThrough = 0;
 /** Requests to the web host itself. After the page has loaded there must be none, or it could tell who is sending. */
 const toWebHost: string[] = [];
 
@@ -99,9 +102,11 @@ beforeAll(async () => {
     if (!request.url().startsWith(server.url.href) && !/^(blob|data):/.test(request.url()))
       outside.push(request.url());
   });
-  await page.exposeFunction("throughTheTest", async (url: string, body: string) =>
-    (await proxy(url, body)).text(),
-  );
+  await page.exposeFunction("throughTheTest", async (url: string, body: string, exit: number) => {
+    if (body.includes("eth_sendRawTransaction") && body.length > 2 * ENVELOPE_SIZE) exits.push(exit);
+    if (body.includes("eth_call")) readThrough = exit;
+    return (await proxy(url, body)).text();
+  });
   // A wallet that signs the JSON it is given and nothing else, like a browser extension.
   await page.exposeFunction("walletSigns", (json: string) => owner.signTypedData(JSON.parse(json)));
   await page.addInitScript((address) => {
@@ -184,6 +189,8 @@ test("a report goes from a stranger to the project and back", async () => {
   await tab("Project inbox");
   await button("Look again").click();
   await view().getByText("The same bug is in the old vault.").waitFor();
+  // Three envelopes, three exits, none of them the one that opened the inbox, and reading uses yet another.
+  expect(new Set([1, ...exits, readThrough]).size).toBe(5);
 
   await tab("Prove a report");
   await page.getByLabel("Proof file").setInputFiles(proof);
@@ -258,11 +265,45 @@ test("the owner of an existing agent opens its inbox with a browser wallet", asy
   await page.getByText("My agent has an inbox.").waitFor();
 }, 60_000);
 
+test("when Nym stops in the middle of a report, nothing gets out and the report can be sent again", async () => {
+  const before = (await elsewhere.envelopes()).length;
+  await tab("Routing");
+  await button("Break it when my next message goes out").click();
+  await view().getByRole("link", { name: "write a report" }).click();
+  const projects = page.getByRole("combobox");
+  await projects.locator("option", { hasText: "My agent" }).waitFor({ state: "attached" });
+  await projects.selectOption({
+    label: (await projects.locator("option", { hasText: "My agent" }).innerText()).trim(),
+  });
+  await button("Continue to the report").click();
+  await page.getByLabel("What is wrong, in one line").fill("Cut in the middle");
+  await page.getByLabel("How to reproduce it").fill("Pull the plug.");
+  await button("Continue to the check").click();
+  const sent = exits.length;
+  await button("Slide it under the door").click();
+  await view().getByText("Nothing was sent another way.").waitFor();
+  await page.getByText("Nym has stopped, so nothing can leave this page.").waitFor();
+  await shot("nym-cut");
+  expect(exits).toHaveLength(sent);
+  expect(await elsewhere.envelopes()).toHaveLength(before);
+  expect(outside).toEqual([]);
+
+  await button("Slide it under the door").click();
+  await view().getByText("Your report is under the door.").waitFor();
+  expect(await elsewhere.envelopes()).toHaveLength(before + 1);
+
+  await tab("Routing");
+  await button("Break Nym now").click();
+  await view().getByText("Around Nym: 9 of 9 attempts blocked").waitFor();
+  await page.getByRole("button", { name: "Connect again" }).click();
+  await page.getByText("Connected through Nym").waitFor();
+}, 60_000);
+
 test("the page policy blocks every direct request", async () => {
   await tab("Routing");
   await button("Try to leak").click();
-  await page.locator(".attempts li").first().waitFor();
-  const results = await page.locator(".attempts li").allInnerTexts();
+  await page.locator("#leaks li").first().waitFor();
+  const results = await page.locator("#leaks li").allInnerTexts();
   await shot("routing");
   expect(results).toHaveLength(9);
   expect(results.filter((line) => !line.endsWith("blocked by the page"))).toEqual([]);

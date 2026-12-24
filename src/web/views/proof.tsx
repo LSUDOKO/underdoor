@@ -28,6 +28,7 @@ export function ProofView({ session }: { session: Session | null }) {
     setState({ kind: "checking" });
     try {
       const { index, opening } = v.parse(ProofFile, JSON.parse(await file.text()));
+      await session.freshExit();
       const stored = (await session.client.envelopes())[index];
       if (!stored) throw new Error(`There is no envelope ${index} on chain.`);
       const opened = await openCommitment(commitmentOf(stored.envelope), opening);

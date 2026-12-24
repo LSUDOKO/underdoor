@@ -30,7 +30,7 @@ export function RepliesView({ session }: { session: Session | null }) {
     setState({
       kind: "open",
       keys,
-      letters: await lettersFor(session.client, keys),
+      letters: await lettersFor(session, keys),
       sent: [],
       checking: false,
     });
@@ -41,7 +41,7 @@ export function RepliesView({ session }: { session: Session | null }) {
     setError("");
     setState({ ...state, checking: true });
     try {
-      setState({ ...state, letters: await lettersFor(session.client, state.keys), checking: false });
+      setState({ ...state, letters: await lettersFor(session, state.keys), checking: false });
     } catch (cause) {
       setState({ ...state, checking: false });
       setError(explain(cause));
@@ -108,7 +108,7 @@ export function RepliesView({ session }: { session: Session | null }) {
           onSend={async (body, onStep) => {
             const message = { kind: "followup", body } as const;
             sealed.current = await sealOnce(sealed.current, inboxKey, message, state.keys.publicKey);
-            await send(session.client, sealed.current, onStep);
+            await send(session, sealed.current, onStep);
             sealed.current = null;
             setState({ ...state, sent: [...state.sent, body] });
           }}
