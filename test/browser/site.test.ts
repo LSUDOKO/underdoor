@@ -144,6 +144,7 @@ for (const [name, options] of Object.entries({
       "Do not take our word for it",
     ])
       expect(await page.getByText(text, { exact: false }).first().isVisible()).toBe(true);
+    await page.waitForTimeout(1200); // The light comes on in 1.1 seconds.
     const faded = await page
       .locator("main *")
       .evaluateAll((all) => all.filter((element) => getComputedStyle(element).opacity === "0").length);
