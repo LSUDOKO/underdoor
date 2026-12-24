@@ -14,3 +14,4 @@ graphify-out/
 dist/
 dist-local/
 test/browser/shots/
+film/

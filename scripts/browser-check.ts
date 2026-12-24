@@ -4,7 +4,7 @@
  *
  *   bun run report:browser
  *
- * Writes docs/browser-check.json and docs/browser-check.png.
+ * Writes docs/browser-check.json and docs/browser-check.png, and a film of the whole run to film/.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
@@ -13,7 +13,8 @@ import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
 import { ECHO } from "../src/core/route.ts";
 
 const browser = await chromium.launch({ channel: "chrome" });
-const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+const size = { width: 1280, height: 800 };
+const page = await browser.newPage({ viewport: size, recordVideo: { dir: "film", size } });
 page.setDefaultTimeout(240_000);
 
 const contacted = new Map<string, number>();
@@ -31,6 +32,9 @@ const done = (step: string) => {
   steps.push({ step, atSecond });
   console.log(`${atSecond} s  ${step}`);
 };
+/** Leaves a result on screen long enough to be read in the film. */
+const look = () => page.waitForTimeout(2500);
+const type = (label: string, text: string) => view().getByLabel(label).pressSequentially(text, { delay: 30 });
 const view = () => page.locator("section:not([hidden])");
 const button = (name: string) => view().getByRole("button", { name, exact: true });
 const tab = async (name: string) => {
@@ -48,32 +52,38 @@ const toLoad = toWebHost();
 await tab("Project inbox");
 await button("Open a practice inbox").click();
 await view().getByText("Practice project has an inbox.").waitFor();
+await look();
 done("registered an ERC-8004 agent and opened its inbox");
 await view().getByRole("link", { name: "Send it a test report" }).click();
 const projects = view().getByRole("combobox");
 await projects.locator("option:not([disabled])").last().waitFor({ state: "attached" });
 await projects.selectOption({ index: (await projects.locator("option").count()) - 1 });
 await button("Continue to the report").click();
-await view().getByLabel("What is wrong, in one line").fill("Browser check");
-await view().getByLabel("How to reproduce it").fill("Sent by scripts/browser-check.ts");
+await type("What is wrong, in one line", "Practice report: anyone can withdraw");
+await type("How to reproduce it", "withdraw() never checks who calls it. Sent by scripts/browser-check.ts.");
 await button("Continue to the check").click();
+await look();
 await button("Slide it under the door").click();
 await view().getByText("Your report is under the door.").waitFor();
 const code = await view().locator("output").innerText();
+await look();
 done("dropped a report");
 
 await tab("Project inbox");
 await button("Read the inbox").click();
-await view().getByRole("heading", { name: "Browser check" }).waitFor();
-await view().getByLabel("Answer the reporter").fill("Received, thank you.");
+await view().getByRole("heading", { name: "Practice report: anyone can withdraw" }).waitFor();
+await look();
+await type("Answer the reporter", "Received, thank you.");
 await button("Send").click();
 await view().getByText("You, just now").waitFor();
+await look();
 done("the project read it and answered");
 
 await tab("Read replies");
 await view().getByLabel("Return code").fill(code);
 await button("Look for replies").click();
 await view().getByText("Received, thank you.").waitFor();
+await look();
 done("the reporter read the answer");
 
 await tab("Routing");
@@ -96,7 +106,10 @@ await button("Try to leak").click();
 await view().locator(".attempts li").first().waitFor();
 const attempts = await view().locator(".attempts li").allInnerTexts();
 mkdirSync("docs", { recursive: true });
+await look();
+await page.evaluate(() => scrollTo(0, 0));
 await page.screenshot({ path: "docs/browser-check.png", fullPage: true });
+await page.close(); // Finishes the film.
 await browser.close();
 
 const direct = (await (await fetch(ECHO)).text()).trim();

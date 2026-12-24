@@ -29,3 +29,4 @@ jobs:
           path: |
             src/core/exits.json
             docs/
+            film/
