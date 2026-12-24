@@ -38,12 +38,15 @@ const ATTESTED = toEventSelector("Attested(address,address,bytes32,bytes32)");
 const TRANSFER = toEventSelector("Transfer(address,address,uint256)");
 
 /** The relay sends a word, never a sentence. A hostile relay cannot put its own text on the page. */
+export const BADGE_TOO_OLD =
+  "The signature is older than 15 minutes, and the badge was not published. Sign again.";
 const REFUSALS: Record<string, string> = {
   NotOwner: "This account does not control that project.",
   BadSignature: "The signature does not match, or it was already used.",
   BadName: "The name must be 1 to 64 bytes.",
   InvalidSignature: "The signature does not match, or it was already used.",
   Expired: "The signature is older than 15 minutes. Sign again.",
+  DeadlineExpired: BADGE_TOO_OLD,
   BadStamp: "The stamp is not valid. Try again.",
   Unavailable: "The relay could not reach BNB Chain. Try again.",
 };
@@ -94,6 +97,8 @@ export type StoredEnvelope = { index: number; droppedAt: number; envelope: Hex }
 
 /** What connects a public badge to one report. Whoever has it can show that this report was confirmed. */
 export type BadgeKey = { uid: Hex; salt: Hex };
+/** Keep it until the badge is published and the reporter has its key. */
+export type SignedBadge = { commitment: Hex; salt: Hex; body: Record<string, string> };
 export type CheckedBadge = Subject & { attester: Address; confirmedAt: number };
 
 /** Envelopes that ship with the app, written by `bun run snapshot`: when each landed, and its bytes in base64. */
@@ -429,39 +434,39 @@ export function createClient(options: {
     /** Registers a new ERC-8004 identity from an empty account. MegaFuel, BNB Chain's gas sponsor, pays. */
     checkBadge,
 
-    /** The project says in public that a report was valid and is fixed, without saying which one. */
-    async confirm(
+    /** The project's owner signs that a report was valid and is fixed. Nothing is public yet. */
+    async signBadge(
       account: Signer,
-      { commitment, ...subject }: Subject & { commitment: Hex },
+      { commitment, target, agentId }: Subject & { commitment: Hex },
       stampFor: (id: Hex) => bigint | Promise<bigint>,
-    ): Promise<BadgeKey> {
+    ): Promise<SignedBadge> {
       const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
-      const badge: Badge = {
-        target: subject.target,
-        agentId: subject.agentId,
-        report: reportHash(commitment, salt),
-      };
+      const badge: Badge = { target, agentId, report: reportHash(commitment, salt) };
       const attester = account.address;
       const ask = encodeFunctionData({ abi: basAbi, functionName: "getNonce", args: [attester] });
       const nonce = hexToBigInt(await call("nonce", primary, ask, BAS));
       const deadline = BigInt(Math.floor(Date.now() / 1000) + 15 * 60);
-      const typed = badgeTypedData(door.chainId, badge, {
-        attester,
-        nonce,
-        deadline,
-      });
-      const signed = {
+      const typed = badgeTypedData(door.chainId, badge, { attester, nonce, deadline });
+      const body = {
         report: badge.report,
-        target: badge.target,
-        agentId: `${badge.agentId}`,
+        target,
+        agentId: `${agentId}`,
         attester,
         nonce: `${nonce}`,
         deadline: `${deadline}`,
         stamp: `${await stampFor(hashTypedData(typed))}`,
         signature: await account.signTypedData(typed),
       };
+      return { commitment, salt, body };
+    },
+
+    /**
+     * Puts a signed badge on chain without saying which report it is for. After a failure, call it again with the same
+     * badge: a second signature would make a second badge, and neither can be taken back.
+     */
+    publishBadge: ({ commitment, salt, body }: SignedBadge): Promise<BadgeKey> =>
       // The relay names the transaction, so its word is worth nothing until both servers show the badge.
-      return relay("publishBadge", "/badge", signed, async (tx) => {
+      relay("publishBadge", "/badge", body, async (tx) => {
         const mined =
           tx && v.parse(Receipt, await rpc("receipt", primary, "eth_getTransactionReceipt", [tx]));
         const attested = mined?.logs.find(
@@ -475,8 +480,7 @@ export function createClient(options: {
             () => null,
           )
         );
-      });
-    },
+      }),
 
     async registerIdentity(account: PrivateKeyAccount, uri: string): Promise<bigint> {
       const data = encodeFunctionData({ abi: registryAbi, functionName: "register", args: [uri] });
