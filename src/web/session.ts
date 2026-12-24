@@ -13,7 +13,7 @@ export type Session = {
   client: Client;
   route: Route;
   /**
-   * Every task starts with this. If something was sent through the current exit, or Nym was cut, it connects through
+   * Every task starts with this. If something was sent through the current exit, or it failed, or Nym was cut, it connects through
    * another exit first. That way nobody at an exit or a server can tie two tasks of one visitor together.
    */
   freshExit: () => Promise<void>;
@@ -48,6 +48,10 @@ export async function connect(
     transport(url, init) {
       if (url === SPONSOR || RELAYS.some((relay) => url.startsWith(relay))) used = true;
       const answer = nym.transport(url, init);
+      // An exit that stays silent is not worth a second try, so the next task takes another one.
+      answer.catch(() => {
+        used = true;
+      });
       if (cutNext && url === SPONSOR && `${init?.body}`.length > 2 * ENVELOPE_SIZE) {
         cutNext = false;
         cut();

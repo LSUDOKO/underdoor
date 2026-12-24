@@ -51,6 +51,8 @@ const outside: string[] = [];
 const exits: number[] = [];
 let readThrough = 0;
 let dropsFail = false;
+/** An exit that lets nothing through any more. */
+let silentExit = 0;
 /** Requests to the web host itself. After the page has loaded there must be none, or it could tell who is sending. */
 const toWebHost: string[] = [];
 
@@ -130,6 +132,7 @@ beforeAll(async () => {
   });
   await page.exposeFunction("throughTheTest", async (url: string, body: string, exit: number) => {
     if (body.includes("eth_sendRawTransaction") && body.length > 2 * ENVELOPE_SIZE) exits.push(exit);
+    if (exit === silentExit) throw new Error("The exit is silent.");
     if (body.includes("eth_call")) readThrough = exit;
     return (await proxy(url, body)).text();
   });
@@ -217,6 +220,15 @@ test("a report goes from a stranger to the project and back", async () => {
   await view().getByText("The same bug is in the old vault.").waitFor();
   // Three envelopes, three exits, none of them the one that opened the inbox, and reading uses yet another.
   expect(new Set([1, ...exits, readThrough]).size).toBe(5);
+
+  // When an exit falls silent, the next try does not use it again.
+  silentExit = readThrough;
+  await button("Look again").click();
+  await view().getByRole("alert").waitFor();
+  await button("Look again").click();
+  await view().getByRole("alert").waitFor({ state: "detached" });
+  await view().getByText("The same bug is in the old vault.").waitFor();
+  expect(readThrough).not.toBe(silentExit);
 
   // The project confirms in public. The reporter finds the badge with the same code and can show it to anyone.
   // The badge gets published, and then the letter about it fails. A second click may not publish a second badge.
