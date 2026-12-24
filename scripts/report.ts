@@ -20,6 +20,7 @@ import { bscTestnet } from "viem/chains";
 import { type Client, createClient } from "../src/core/client.ts";
 import { newCode, parseCode } from "../src/core/code.ts";
 import { DOOR, PAGE, RELAY } from "../src/core/config.ts";
+import { DIRECT } from "../src/core/connections.ts";
 import { agentCard, doorAbi, IDENTITY_REGISTRY } from "../src/core/door.ts";
 import { keysFrom, open, seal } from "../src/core/envelope.ts";
 import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
@@ -314,19 +315,17 @@ ${run ? `\nIt ran on a GitHub machine: [log](${run}).\n` : ""}
 
 Through the mixnet:
 
-| Flow | Host |
-| --- | --- |
-${flows.map((flow) => `| ${flow.label} | ${flow.hosts.map((host) => `\`${host}\``).join(", ")} |`).join("\n")}
+| Flow | Host | What the server learns |
+| --- | --- | --- |
+${flows.map((flow) => `| ${flow.label} | ${flow.hosts.map((host) => `\`${host}\``).join(", ")} | ${FLOWS[flow.flow].reveals} |`).join("\n")}
 
 On the clearnet:
 
-| Connection | Why | What it reveals |
-| --- | --- | --- |
-| \`validator.nymtech.net\` | The tunnel needs the map of the mixnet, and refreshes it now and then. | That you use Nym |
-| The Nym entry gateway, over a WebSocket | It carries the encrypted packets into the mixnet. | Your IP address and packet timing, not the destination |
-| The web host, when the page loads | A browser has to fetch the page first. A local copy avoids it. | That you opened Underdoor |
-| The relay's own link to \`bsc-testnet-rpc.publicnode.com\` | The relay is a server. It checks and posts transactions there. | Cloudflare's address, and sealed bytes that become public anyway |
-| A project owner's wallet extension | Extensions run outside the page. Reporters never use one. | That the owner, who is public, signed |
+| Connection | Host | When | What it reveals |
+| --- | --- | --- | --- |
+${DIRECT.map(({ what, hosts, when, reveals }) => `| ${what} | ${hosts.join(", ")} | ${when} | ${reveals} |`).join("\n")}
+
+The same list for programs: [connections.json](https://underdoor.adoranto737.workers.dev/data/connections.json).
 
 ## 2. Source IP
 

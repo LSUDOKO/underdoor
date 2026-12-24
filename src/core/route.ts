@@ -14,18 +14,79 @@ export const RPC_HOSTS = [
 export const SPONSOR = "https://bsc-megafuel-testnet.nodereal.io";
 export const ECHO = "https://api.ipify.org";
 
-type FlowSpec = { label: string; to: "rpc" | "primary" | "relay" | "sponsor" | "echo" };
+type FlowSpec = {
+  label: string;
+  to: "rpc" | "primary" | "relay" | "sponsor" | "echo";
+  by: "reporter" | "project";
+  when: string;
+  /** What the server learns. In every case it sees the address of a Nym exit. */
+  reveals: string;
+};
 
 export const FLOWS = {
-  directory: { label: "Read the list of project inboxes", to: "rpc" },
-  envelopes: { label: "Read sealed envelopes, and confirm one landed", to: "rpc" },
-  nonce: { label: "Read the signing nonce of a project owner", to: "primary" },
-  receipt: { label: "Wait for a transaction", to: "primary" },
-  drop: { label: "Drop an envelope, gas paid by MegaFuel", to: "sponsor" },
-  dropByRelay: { label: "Drop an envelope with a relay, when MegaFuel does not pay", to: "relay" },
-  openInbox: { label: "Open a project inbox", to: "relay" },
-  sponsor: { label: "Register an ERC-8004 identity, gas paid by MegaFuel", to: "sponsor" },
-  echo: { label: "Ask an echo service which IP it sees", to: "echo" },
+  directory: {
+    label: "Read the list of project inboxes",
+    to: "rpc",
+    by: "reporter",
+    when: "When the page opens, and again right before a report is sealed",
+    reveals: "That someone read the whole list",
+  },
+  envelopes: {
+    label: "Read sealed envelopes, and confirm one landed",
+    to: "rpc",
+    by: "reporter",
+    when: "When anyone sends, reads or checks a proof",
+    reveals: "That someone read all envelopes, not which one matters",
+  },
+  nonce: {
+    label: "Read the signing nonce of a project owner",
+    to: "primary",
+    by: "project",
+    when: "Before an owner signs",
+    reveals: "Which owner is about to open an inbox",
+  },
+  receipt: {
+    label: "Wait for a transaction",
+    to: "primary",
+    by: "project",
+    when: "While a practice identity is registered",
+    reveals: "Which registration someone waits for",
+  },
+  drop: {
+    label: "Drop an envelope, gas paid by MegaFuel",
+    to: "sponsor",
+    by: "reporter",
+    when: "For every report, answer and follow-up",
+    reveals: "One sealed envelope from an account that was never used before",
+  },
+  dropByRelay: {
+    label: "Drop an envelope with a relay, when MegaFuel does not pay",
+    to: "relay",
+    by: "reporter",
+    when: "Only when an envelope has not landed after 25 seconds",
+    reveals: "One sealed envelope",
+  },
+  openInbox: {
+    label: "Open a project inbox",
+    to: "relay",
+    by: "project",
+    when: "When a project opens or replaces its inbox",
+    reveals: "Which project opens an inbox, which is public",
+  },
+  sponsor: {
+    label: "Register an ERC-8004 identity, gas paid by MegaFuel",
+    to: "sponsor",
+    by: "project",
+    when: "When someone opens a practice inbox",
+    reveals: "A new practice identity",
+  },
+  echo: {
+    label: "Ask an echo service which IP it sees",
+    to: "echo",
+    by: "reporter",
+    when: "Only when you press the button",
+    reveals: "Nothing else",
+  },
 } as const satisfies Record<string, FlowSpec>;
 export type Flow = keyof typeof FLOWS;
 
