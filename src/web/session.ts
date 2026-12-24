@@ -151,6 +151,3 @@ export const explain = (error: unknown) => (error instanceof Error ? error.messa
 export const when = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
-
-/** Projects choose their own names. Drop invisible and direction-changing characters that could disguise one. */
-export const plain = (name: string) => name.replace(/\p{C}/gu, "").trim();
