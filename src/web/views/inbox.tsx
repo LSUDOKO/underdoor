@@ -365,8 +365,9 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
         />
       </div>
       {code.current && (
-        <CodeCard code={code.current} label="Your inbox code">
-          Write this down now, even if publishing fails. Whoever has it can read every report.
+        <CodeCard code={code.current} label="This inbox is not open yet">
+          Save this code now. It works once the page says that your project has an inbox. If there is an
+          error, sign again in this tab and the code stays the same. Whoever has it can read every report.
         </CodeCard>
       )}
       {busy && (

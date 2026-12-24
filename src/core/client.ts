@@ -28,7 +28,7 @@ import {
   type Subject,
   sameSubject,
 } from "./door.ts";
-import { type Flow, type Route, RPC_HOSTS, SPONSOR } from "./route.ts";
+import { asError, type Flow, type Route, RPC_HOSTS, SPONSOR } from "./route.ts";
 import shipped from "./snapshot.json" with { type: "json" };
 
 const PAGE = 16;
@@ -60,7 +60,6 @@ const DROP_GAS = 700_000n;
 const REFUSED_MS = 4_000;
 
 const pause = () => new Promise((done) => setTimeout(done, 1500));
-const asError = (error: unknown) => (error instanceof Error ? error : new Error("Something went wrong."));
 
 const HexString = v.custom<Hex>((x) => isHex(x), "expected hex");
 const RpcReply = v.union([
