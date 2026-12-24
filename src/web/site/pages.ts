@@ -33,7 +33,7 @@ function page(options: { title: string; description: string; path: string; body:
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
@@ -175,7 +175,7 @@ const FAQ = [
   ],
   [
     "Why does it take half a minute?",
-    `Nym delays and shuffles packets on purpose, and the page waits until the envelope is on BNB Chain. In our last test, reading envelopes took ${seconds(report.flows.find((flow) => flow.flow === "envelopes")?.mixnet.medianMs ?? 0)} through Nym and dropping one took ${seconds(report.flows.find((flow) => flow.flow === "drop")?.mixnet.medianMs ?? 0)}.`,
+    `Nym delays and shuffles packets on purpose, and the page waits until the envelope is on BNB Chain. In the routing report, reading envelopes took ${seconds(report.flows.find((flow) => flow.flow === "envelopes")?.mixnet.medianMs ?? 0)} through Nym and dropping one took ${seconds(report.flows.find((flow) => flow.flow === "drop")?.mixnet.medianMs ?? 0)}.`,
   ],
   [
     "What if I lose my return code?",
@@ -362,15 +362,16 @@ const evidence = page({
 <section class="wrap band-s">
 <h2>Eight kinds of request, all through Nym</h2>
 <div class="scroll-x"><table>
-<thead><tr><th>Request</th><th>Goes to</th><th>Sent</th><th>Failed</th><th>Median through Nym</th><th>Range</th><th>Median direct</th></tr></thead>
+<thead><tr><th>Request</th><th>Goes to</th><th>Sent</th><th>Failed</th><th>Median through Nym</th><th>Range</th><th>Median direct</th><th>Median in Chrome, through Nym</th></tr></thead>
 <tbody>
 ${report.flows
   .map(
     ({ flow, hosts, mixnet, direct }) =>
-      `<tr><td>${label(flow)}</td><td>${hosts.join("<br>")}</td><td>${mixnet.samples}</td><td>${mixnet.failed}</td><td>${seconds(mixnet.medianMs)}</td><td>${seconds(mixnet.minMs)} to ${seconds(mixnet.maxMs)}</td><td>${seconds(direct.medianMs)}</td></tr>`,
+      `<tr><td>${label(flow)}</td><td>${hosts.join("<br>")}</td><td>${mixnet.samples}</td><td>${mixnet.failed}</td><td>${seconds(mixnet.medianMs)}</td><td>${seconds(mixnet.minMs)} to ${seconds(mixnet.maxMs)}</td><td>${seconds(direct.medianMs)}</td><td>${browserCheck.flows.find((row) => row.flow === label(flow))?.median ?? ""}</td></tr>`,
   )
   .join("\n")}
 </tbody></table></div>
+<p class="hint">The last column is one run in Chrome on this site, on ${browserCheck.createdAt.slice(0, 10)}. Nym is faster on some days and routes than on others, so expect your own times to differ.</p>
 </section>
 
 <section class="wrap band-s">
