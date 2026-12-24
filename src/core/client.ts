@@ -1,8 +1,10 @@
 import * as v from "valibot";
 import {
   type Address,
+  bytesToHex,
   decodeFunctionResult,
   encodeFunctionData,
+  encodeFunctionResult,
   type Hex,
   hashTypedData,
   hexToBigInt,
@@ -25,8 +27,11 @@ import {
   sameSubject,
 } from "./door.ts";
 import { type Flow, type Route, RPC_HOSTS, SPONSOR } from "./route.ts";
+import shipped from "./snapshot.json" with { type: "json" };
 
 const PAGE = 16;
+/** The servers only answer with a hash here, so one question can cover more. */
+const SNAPSHOT_PAGE = 256;
 const TRANSFER = toEventSelector("Transfer(address,address,uint256)");
 
 /** The relay sends a word, never a sentence. A hostile relay cannot put its own text on the page. */
@@ -80,8 +85,17 @@ export type Signer = {
 
 export type StoredEnvelope = { index: number; droppedAt: number; envelope: Hex };
 
-export function createClient(options: { route: Route; door: Door; rpc?: readonly string[] }) {
-  const { route, door, rpc: hosts = RPC_HOSTS } = options;
+/** Envelopes that ship with the app, written by `bun run snapshot`: when each landed, and its bytes in base64. */
+const Snapshot = v.object({ door: v.string(), envelopes: v.array(v.tuple([v.number(), v.string()])) });
+export type Snapshot = v.InferOutput<typeof Snapshot>;
+
+export function createClient(options: {
+  route: Route;
+  door: Door;
+  rpc?: readonly string[];
+  snapshot?: Snapshot;
+}) {
+  const { route, door, rpc: hosts = RPC_HOSTS, snapshot = v.parse(Snapshot, shipped) } = options;
   const [primary = RPC_HOSTS[0]] = hosts;
 
   async function post(flow: Flow, url: string, body: unknown): Promise<unknown> {
@@ -201,24 +215,52 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
     }));
   }
 
+  /** The envelopes that came with the app, if both servers confirm them. Otherwise none, and all are downloaded. */
+  async function shippedEnvelopes(total: number): Promise<StoredEnvelope[]> {
+    if (snapshot.door !== door.address || snapshot.envelopes.length > total) return [];
+    const list = snapshot.envelopes.map(([droppedAt, data], index) => ({
+      index,
+      droppedAt,
+      envelope: bytesToHex(Uint8Array.from(atob(data), (letter) => letter.charCodeAt(0))),
+    }));
+    const pages: Promise<boolean>[] = [];
+    for (let from = 0; from < list.length; from += SNAPSHOT_PAGE) {
+      const page = list.slice(from, from + SNAPSHOT_PAGE);
+      const expected = keccak256(
+        encodeFunctionResult({
+          abi: doorAbi,
+          functionName: "envelopes",
+          result: page.map((item) => ({ droppedAt: BigInt(item.droppedAt), data: item.envelope })),
+        }),
+      );
+      const args = [BigInt(from), BigInt(page.length)] as const;
+      const data = encodeFunctionData({ abi: doorAbi, functionName: "envelopesHash", args });
+      for (const host of hosts) pages.push(call("envelopes", host, data).then((hash) => hash === expected));
+    }
+    return (await Promise.all(pages)).every(Boolean) ? list : [];
+  }
+
   /** Sending the same envelope again repeats the same transaction, so MegaFuel cannot pay twice. */
   const signed = new Map<Hex, Hex>();
-  const known: StoredEnvelope[] = [];
+  let known: StoredEnvelope[] | null = null;
   let syncing: Promise<unknown> = Promise.resolve();
 
   /**
    * Every envelope on chain. Everyone who sends, reads or checks a proof calls this and gets everything, so a server
-   * cannot tell which envelope matters, or who came to send and who came to read.
+   * cannot tell which envelope matters, or who came to send and who came to read. The envelopes that came with the app
+   * are the exception, and they are the same for everyone.
    */
   function envelopes(): Promise<StoredEnvelope[]> {
     const next = syncing.then(async () => {
       const total = await envelopeCount();
+      known ??= await shippedEnvelopes(total);
+      const have = known;
       const pages: Promise<StoredEnvelope[]>[] = [];
-      for (let from = known.length; from < total; from += PAGE) {
+      for (let from = have.length; from < total; from += PAGE) {
         pages.push(envelopePage(from, Math.min(PAGE, total - from)));
       }
-      known.push(...(await Promise.all(pages)).flat());
-      return known;
+      have.push(...(await Promise.all(pages)).flat());
+      return have;
     });
     syncing = next.catch(() => {});
     return next;
