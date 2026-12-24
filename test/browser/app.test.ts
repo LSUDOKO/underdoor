@@ -14,7 +14,7 @@ import {
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
-import { SCHEMA, SCHEMA_REGISTRY, schemaAbi } from "../../src/core/badge.ts";
+import { BAS, SCHEMA, SCHEMA_REGISTRY, schemaAbi } from "../../src/core/badge.ts";
 import { createClient } from "../../src/core/client.ts";
 import { ENVELOPE_SIZE, IDENTITY_REGISTRY } from "../../src/core/door.ts";
 import { keysFrom } from "../../src/core/envelope.ts";
@@ -50,6 +50,7 @@ const outside: string[] = [];
 /** The exit each envelope left through, and the one of the last read. */
 const exits: number[] = [];
 let readThrough = 0;
+let dropsFail = false;
 /** Requests to the web host itself. After the page has loaded there must be none, or it could tell who is sending. */
 const toWebHost: string[] = [];
 
@@ -60,6 +61,9 @@ const artifact = async (path: string): Promise<{ abi: Abi; bytecode: Hex; deploy
 
 /** Plays every remote host the page talks to. */
 async function proxy(url: string, body: string): Promise<Response> {
+  const isDrop =
+    url.endsWith("/drop") || (url.startsWith(SPONSOR) && body.includes("eth_sendRawTransaction"));
+  if (dropsFail && isDrop) return Response.json({ error: "Unavailable" }, { status: 400 });
   if (url.startsWith(RELAYS[0])) return relay.fetch(new Request(url, { method: "POST", body }));
   if (url.startsWith(SPONSOR) && body.includes("pm_isSponsorable")) {
     return Response.json({ jsonrpc: "2.0", id: 1, result: { sponsorable: true } });
@@ -215,9 +219,19 @@ test("a report goes from a stranger to the project and back", async () => {
   expect(new Set([1, ...exits, readThrough]).size).toBe(5);
 
   // The project confirms in public. The reporter finds the badge with the same code and can show it to anyone.
+  // The badge gets published, and then the letter about it fails. A second click may not publish a second badge.
+  dropsFail = true;
+  await button("Confirm: valid and fixed").click();
+  await view().getByRole("alert").waitFor();
+  dropsFail = false;
   await button("Confirm: valid and fixed").click();
   await button("Confirmed in public").waitFor();
   await shot("inbox-confirmed");
+  const badges = await createPublicClient({ chain: foundry, transport: http(RPC) }).getLogs({
+    address: BAS,
+    fromBlock: 0n,
+  });
+  expect(badges).toHaveLength(1);
   await tab("Read replies");
   await button("Look again").click();
   await button("Check it on BNB Chain").click();
