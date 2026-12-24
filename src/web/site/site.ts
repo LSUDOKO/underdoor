@@ -57,7 +57,7 @@ gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
   }
 
   for (const block of all(
-    ".problem, .cases, .sees, .tour, .proof-band .copy, .numbers, .stack, .faq, .last",
+    ".problem, .cases, .sees, .tour, .proof-band .copy, .numbers, .more, .stack, .faq, .last",
   )) {
     gsap.from(block.children, {
       y: 40,
