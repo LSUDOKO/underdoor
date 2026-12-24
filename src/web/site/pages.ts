@@ -141,7 +141,7 @@ const SEES: [string, string[]][] = [
   ["Your wallet", ["", "", "", "", ""]],
   [
     "What else",
-    ["", "4,096 sealed bytes", "One more envelope", "That you use Nym", "That you opened the page"],
+    ["", "1,792 sealed bytes", "One more envelope", "That you use Nym", "That you opened the page"],
   ],
 ];
 
@@ -159,7 +159,7 @@ const STACK = [
   {
     logo: "bnb",
     name: "MegaFuel",
-    text: "Pays the gas when an empty account registers an identity. That is why trying Underdoor costs nothing.",
+    text: "Pays the gas for every envelope, so each one comes from a new, empty account and no server of ours is in the way.",
   },
   {
     logo: "nym",
