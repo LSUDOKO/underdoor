@@ -22,6 +22,8 @@ jobs:
         with:
           node-version: 22.22.2
       - run: bun install --frozen-lockfile
+      - run: bunx playwright install ffmpeg # Records the film.
+        if: inputs.script == 'browser'
       - run: bun run ${{ inputs.script == 'browser' && 'report:browser' || inputs.script }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
