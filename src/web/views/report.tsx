@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { newCode, parseCode } from "../../core/code.ts";
-import { IDENTITY_REGISTRY, type Inbox } from "../../core/door.ts";
+import { IDENTITY_REGISTRY, type Inbox, type Subject, sameSubject } from "../../core/door.ts";
 import { keysFrom, MAX_MESSAGE_BYTES, type Message, pack, SEVERITIES } from "../../core/envelope.ts";
 import type { Directory } from "../app.tsx";
 import key from "../art/key.webp";
@@ -23,17 +23,19 @@ type Phase =
   | { kind: "sending"; step: Step }
   | { kind: "sent"; landed: Landed; sealed: Sealed; code: string; to: string };
 
-const subjectLabel = (inbox: Inbox) =>
+const subjectLabel = (inbox: Subject) =>
   inbox.target === IDENTITY_REGISTRY ? `ERC-8004 agent ${inbox.agentId}` : `Contract ${short(inbox.target)}`;
 const idOf = (inbox: Inbox) => `${inbox.target}/${inbox.agentId}`;
 
 export function ReportView({
   session,
   directory,
+  linked,
   reload,
 }: {
   session: Session | null;
   directory: Directory;
+  linked: Subject | null;
   reload: () => void;
 }) {
   const [chosen, setChosen] = useState("");
@@ -48,6 +50,12 @@ export function ReportView({
   const sealed = useRef<Sealed | null>(null);
 
   const inboxes = directory.kind === "ready" ? directory.inboxes : [];
+  // A link only chooses from the list that BNB Chain vouches for.
+  const viaLink = linked && inboxes.find((entry) => sameSubject(entry, linked));
+  const linkedId = viaLink ? idOf(viaLink) : "";
+  useEffect(() => {
+    if (linkedId) setChosen(linkedId);
+  }, [linkedId]);
   const inbox = inboxes.find((entry) => idOf(entry) === chosen);
   const wanted = search.trim().toLowerCase();
   const matches = inboxes.filter((entry) =>
@@ -185,6 +193,12 @@ export function ReportView({
               ))}
             </select>
           </label>
+          {linked && directory.kind === "ready" && !viaLink && (
+            <p className="problem" role="alert">
+              The link you followed names {subjectLabel(linked)}, which has no open inbox. Do not send its
+              report to another project.
+            </p>
+          )}
           {directory.kind === "failed" && (
             <p className="problem" role="alert">
               {directory.reason}{" "}

@@ -457,6 +457,17 @@ input[type="file"]::file-selector-button {
 .code-card p {
   margin: 0;
 }
+.public-link {
+  margin-top: 2rem;
+}
+.public-link pre {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.9rem;
+  background: rgb(0 0 0 / 0.35);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 .sending {
   margin-top: 1.5rem;

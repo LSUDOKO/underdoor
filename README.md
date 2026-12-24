@@ -119,6 +119,17 @@ sequenceDiagram
 4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
 
+### Put it on your own site
+
+After opening an inbox, a project gets a link and a ready `security.txt`:
+
+```
+Contact: https://underdoor.adoranto737.workers.dev/app#report/0x…   a contract
+Contact: https://underdoor.adoranto737.workers.dev/app#report/3404  an ERC-8004 agent
+```
+
+The link chooses the project in the form, but only from the list that BNB Chain vouches for. The part after `#` stays in the browser, so our web host does not learn which project a visitor came for.
+
 ## Network-flow coverage
 
 The page sends everything with Nym's [`mix-fetch`](https://www.npmjs.com/package/@nymproject/mix-fetch), and [`src/core/route.ts`](src/core/route.ts) is the only module that calls it. Every request names a flow, and each flow lists the hosts it may reach.

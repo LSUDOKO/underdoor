@@ -1,12 +1,19 @@
 import { useRef, useState } from "react";
-import { type Hex, isAddress } from "viem";
+import type { Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import type { Signer } from "../../core/client.ts";
 import { newCode, parseCode } from "../../core/code.ts";
 import { PAGE } from "../../core/config.ts";
-import { agentCard, IDENTITY_REGISTRY, type Subject } from "../../core/door.ts";
+import {
+  agentCard,
+  IDENTITY_REGISTRY,
+  parseSubject,
+  reportLink,
+  type Subject,
+  securityTxt,
+} from "../../core/door.ts";
 import { type Keys, keysFrom } from "../../core/envelope.ts";
-import { CodeCard, CodeForm, ProofButton, WriteBack } from "../parts.tsx";
+import { CodeCard, CodeForm, CopyButton, ProofButton, WriteBack } from "../parts.tsx";
 import {
   explain,
   type Letter,
@@ -22,7 +29,7 @@ import { browserWallet } from "../wallet.ts";
 
 type State =
   | { kind: "closed" }
-  | { kind: "opened"; code: string; keys: Keys; name: string }
+  | { kind: "opened"; code: string; keys: Keys; name: string; subject: Subject }
   | {
       kind: "reading";
       keys: Keys;
@@ -32,12 +39,32 @@ type State =
     };
 
 function subjectFrom(kind: "contract" | "agent", text: string): Subject {
-  if (kind === "contract") {
-    if (!isAddress(text)) throw new Error("That is not a contract address.");
-    return { target: text, agentId: 0n };
-  }
-  if (!/^\d{1,20}$/.test(text)) throw new Error("That is not an agent number.");
-  return { target: IDENTITY_REGISTRY, agentId: BigInt(text) };
+  const subject = parseSubject(text);
+  if (!subject || text.startsWith("0x") !== (kind === "contract"))
+    throw new Error(kind === "contract" ? "That is not a contract address." : "That is not an agent number.");
+  return subject;
+}
+
+/** What the project puts on its own site, so that finders do not have to know Underdoor. */
+function PublicLink({ subject }: { subject: Subject }) {
+  const link = reportLink(PAGE, subject);
+  const file = securityTxt(PAGE, subject, new Date());
+  return (
+    <div className="public-link">
+      <h3>Tell people where to report</h3>
+      <p>
+        This link opens the form with your project chosen. Which project it names stays in the visitor's
+        browser.
+      </p>
+      <pre>{link}</pre>
+      <CopyButton text={link} label="Copy link" />
+      <p>
+        Researchers look for this file at <code>/.well-known/security.txt</code> on your site:
+      </p>
+      <pre>{file}</pre>
+      <CopyButton text={file} label="Copy security.txt" />
+    </div>
+  );
 }
 
 export function InboxView({ session, onOpened }: { session: Session | null; onOpened: () => Promise<void> }) {
@@ -60,7 +87,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
     await session.client.openInbox(signer, { ...subject, key: keys.publicKey, name: label }, (id) =>
       stampInWorker(session.client.door, id),
     );
-    setState({ kind: "opened", code: code.current, keys, name: label });
+    setState({ kind: "opened", code: code.current, keys, name: label, subject });
     code.current = "";
     practice.current = null;
     await onOpened();
@@ -130,6 +157,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
             Read the inbox
           </button>
         </div>
+        <PublicLink subject={state.subject} />
         {error && (
           <p className="problem" role="alert">
             {error}

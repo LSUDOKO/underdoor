@@ -4,7 +4,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { followPointer } from "../glass.ts";
 
 // The app used to live at the root. Agent cards on chain and old links still point here.
-if (/^#(report|replies|inbox|proof|routing)$/.test(location.hash)) location.replace(`./app${location.hash}`);
+if (/^#(report|replies|inbox|proof|routing)(\/\w+)?$/.test(location.hash))
+  location.replace(`./app${location.hash}`);
 
 document.documentElement.classList.add("js");
 followPointer();

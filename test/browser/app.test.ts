@@ -1,7 +1,15 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { type Browser, chromium, type Page } from "playwright";
-import { type Abi, createPublicClient, createTestClient, createWalletClient, type Hex, http } from "viem";
+import {
+  type Abi,
+  createPublicClient,
+  createTestClient,
+  createWalletClient,
+  getAddress,
+  type Hex,
+  http,
+} from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
 import { createClient } from "../../src/core/client.ts";
@@ -219,6 +227,27 @@ test("the owner of a contract opens its inbox with a browser wallet", async () =
   await page.getByLabel("Project name").fill("Vault");
   await button("Sign and open the inbox").click();
   await page.getByText("Vault has an inbox.").waitFor();
+}, 60_000);
+
+test("a link from a project's site chooses that project, and the web host does not learn which", async () => {
+  const link = await view().locator("pre").first().innerText();
+  expect(link).toBe(`https://page.test/app#report/${getAddress(vault)}`);
+  expect(await view().locator("pre").last().innerText()).toContain(`Contact: ${link}`);
+  const asked: string[] = [];
+  const visitor = await browser.newPage();
+  visitor.on("request", (request) => asked.push(request.url()));
+  await visitor.exposeFunction("throughTheTest", async (url: string, body: string) =>
+    (await proxy(url, body)).text(),
+  );
+  await visitor.goto(`${server.url.href}app${new URL(link).hash}`);
+  await visitor.getByText("Check that this is the contract with the problem").waitFor();
+  expect(await visitor.getByRole("combobox").inputValue()).toBe(`${getAddress(vault)}/0`);
+  expect(asked.filter((url) => url.toLowerCase().includes(vault.slice(2, 12).toLowerCase()))).toEqual([]);
+  await visitor.goto(`${server.url.href}app#report/${DOOR.address}`);
+  await visitor.reload();
+  await visitor.getByText("which has no open inbox").waitFor();
+  expect(await visitor.getByRole("combobox").inputValue()).toBe("");
+  await visitor.close();
 }, 60_000);
 
 /** The same client the page uses, acting for the project from somewhere else. */
