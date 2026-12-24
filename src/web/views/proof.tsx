@@ -30,7 +30,7 @@ export function ProofView({ session }: { session: Session | null }) {
       const { index, opening } = v.parse(ProofFile, JSON.parse(await file.text()));
       const stored = (await session.client.envelopes())[index];
       if (!stored) throw new Error(`There is no envelope ${index} on chain.`);
-      const opened = openCommitment(commitmentOf(stored.envelope), opening);
+      const opened = await openCommitment(commitmentOf(stored.envelope), opening);
       if (!opened) throw new Error(`This text is not what envelope ${index} holds. The proof is false.`);
       setState({ kind: "right", index, droppedAt: stored.droppedAt, ...opened });
     } catch (error) {

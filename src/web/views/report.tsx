@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { newCode, parseCode } from "../../core/code.ts";
 import { IDENTITY_REGISTRY, type Inbox } from "../../core/door.ts";
-import { keysFrom, MAX_MESSAGE_BYTES, type Message, messageBytes, SEVERITIES } from "../../core/envelope.ts";
+import { keysFrom, MAX_MESSAGE_BYTES, type Message, pack, SEVERITIES } from "../../core/envelope.ts";
 import type { Directory } from "../app.tsx";
 import key from "../art/key.webp";
 import same from "../art/same.webp";
@@ -58,15 +58,18 @@ export function ReportView({
       .includes(wanted),
   );
 
-  const draft: Message & { kind: "report" } = {
-    kind: "report",
-    target: IDENTITY_REGISTRY,
-    agentId: "0",
-    severity,
-    title,
-    body,
-  };
-  const left = MAX_MESSAGE_BYTES - messageBytes({ ...draft, agentId: `${inbox?.agentId ?? 0n}` });
+  const target = inbox?.target ?? IDENTITY_REGISTRY;
+  const agentId = `${inbox?.agentId ?? 0n}`;
+  const [left, setLeft] = useState(MAX_MESSAGE_BYTES);
+  useEffect(() => {
+    let current = true;
+    void pack({ kind: "report", target, agentId, severity, title, body }).then(({ length }) => {
+      if (current) setLeft(MAX_MESSAGE_BYTES - length);
+    });
+    return () => {
+      current = false;
+    };
+  }, [target, agentId, severity, title, body]);
   const written = !!title.trim() && !!body.trim() && left >= 0;
   const ready = session && inbox && written;
 
@@ -81,7 +84,7 @@ export function ReportView({
         throw new Error("This project just changed or closed its inbox. Check it and send again.");
       }
       const { publicKey } = await keysFrom(parseCode(code.current) ?? new Uint8Array());
-      const message = { ...draft, target: inbox.target, agentId: `${inbox.agentId}` };
+      const message: Message = { kind: "report", target, agentId, severity, title, body };
       sealed.current = await sealOnce(sealed.current, inbox.key, message, publicKey);
       const landed = await send(session.client, sealed.current, (step) =>
         setPhase({ kind: "sending", step }),
@@ -224,8 +227,8 @@ export function ReportView({
           </label>
           <p className={left < 0 ? "problem" : "hint"}>
             {left < 0
-              ? `${-left} bytes too long. Shorten it, or send the rest as a follow-up.`
-              : `${left} bytes left. Leave out anything only you would know.`}
+              ? `Too long by about ${-left} letters. Shorten it, or send the rest as a follow-up.`
+              : `Room for at least ${left} more letters. Leave out anything only you would know.`}
           </p>
           <div className="row">
             <button type="submit" disabled={!written}>
@@ -305,8 +308,10 @@ function WhoLearnsWhat() {
       <dl>
         <dt>The project</dt>
         <dd>What you write, and when it arrived.</dd>
-        <dt>Our relay, which pays the gas</dt>
-        <dd>The address of a Nym exit, and 4096 sealed bytes.</dd>
+        <dt>MegaFuel, which pays the gas</dt>
+        <dd>
+          The address of a Nym exit, and 1792 sealed bytes. The same goes for our relay, if it has to step in.
+        </dd>
         <dt>BNB Chain and its servers</dt>
         <dd>That one more envelope exists. Not who it is for.</dd>
         <dt>Your Nym entry node, and the web host</dt>
