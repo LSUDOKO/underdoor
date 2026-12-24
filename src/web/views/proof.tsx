@@ -3,6 +3,8 @@ import * as v from "valibot";
 import { type Hex, isHex } from "viem";
 import { DOOR } from "../../core/config.ts";
 import { commitmentOf, type Opened, openCommitment } from "../../core/envelope.ts";
+import proof from "../art/proof.webp";
+import { Aside } from "../parts.tsx";
 import { explain, type Landed, type Session, when } from "../session.ts";
 
 const ProofFile = v.object({
@@ -40,56 +42,68 @@ export function ProofView({ session }: { session: Session | null }) {
   }
 
   return (
-    <div className="sheet">
-      <label>
-        Proof file
-        <input
-          type="file"
-          accept="application/json"
-          disabled={!session}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void check(file);
-          }}
-        />
-      </label>
-      {state.kind === "empty" && (
-        <p className="hint">
-          The file stays on this device. The page asks BNB Chain for the envelope and checks that the text
-          matches it.
-        </p>
-      )}
-      {state.kind === "checking" && (
-        <p className="hint" role="status">
-          Reading all envelopes from BNB Chain, so that nobody learns which one you check.
-        </p>
-      )}
-      {state.kind === "wrong" && (
-        <p className="problem" role="alert">
-          {state.reason}
-        </p>
-      )}
-      {state.kind === "right" && (
-        <div role="status">
-          <h2>
-            The text matches envelope {state.index}, on BNB Chain since {when(state.droppedAt)}.
-          </h2>
-          {state.message.kind === "report" && (
-            <>
-              <h3>{state.message.title}</h3>
-              <p className="hint">
-                {state.message.severity} report about <code>{state.message.target}</code>
-                {state.message.agentId !== "0" && `, agent ${state.message.agentId}`}
-              </p>
-            </>
-          )}
-          <p className="report-body">{state.message.body}</p>
+    <div className="beside">
+      <div className="sheet glass">
+        <h2>Check a proof file</h2>
+        <label className="drop">
+          Proof file
+          <input
+            type="file"
+            accept="application/json"
+            disabled={!session}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) void check(file);
+            }}
+          />
+        </label>
+        {state.kind === "empty" && (
           <p className="hint">
-            This shows the text existed by that time. It does not show who wrote it, that nobody sent it
-            earlier, or that the project could open it.
+            The file stays on this device. The page asks BNB Chain for the envelope and checks that the text
+            matches it.
           </p>
-        </div>
-      )}
+        )}
+        {state.kind === "checking" && (
+          <p className="hint" role="status">
+            Reading all envelopes from BNB Chain, so that nobody learns which one you check.
+          </p>
+        )}
+        {state.kind === "wrong" && (
+          <p className="problem" role="alert">
+            {state.reason}
+          </p>
+        )}
+        {state.kind === "right" && (
+          <div role="status">
+            <h2>
+              The text matches envelope {state.index}, on BNB Chain since {when(state.droppedAt)}.
+            </h2>
+            {state.message.kind === "report" && (
+              <>
+                <h3>{state.message.title}</h3>
+                <p className="hint">
+                  {state.message.severity} report about <code>{state.message.target}</code>
+                  {state.message.agentId !== "0" && `, agent ${state.message.agentId}`}
+                </p>
+              </>
+            )}
+            <p className="report-body">{state.message.body}</p>
+            <p className="hint">
+              This shows the text existed by that time. It does not show who wrote it, that nobody sent it
+              earlier, or that the project could open it.
+            </p>
+          </div>
+        )}
+      </div>
+      <Aside
+        art={proof}
+        title="What a proof is for"
+        points={[
+          "A project stays silent, or says nobody told it. Publish the proof file.",
+          "Anyone can drop the file here. The page compares it with the envelope on BNB Chain.",
+          "Change one letter and the check fails.",
+        ]}
+      />
     </div>
   );
 }
