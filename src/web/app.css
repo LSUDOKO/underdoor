@@ -640,3 +640,26 @@ input[type="file"]::file-selector-button {
     min-width: 42rem;
   }
 }
+
+.test {
+  padding-block: 2rem 5rem;
+}
+.test h1 {
+  max-width: 18ch;
+  margin-top: 3rem;
+  font-size: clamp(2.125rem, 4.4vw, 3.5rem);
+}
+.test .lead {
+  margin-bottom: 2rem;
+}
+.test .attempts,
+.test table {
+  margin-bottom: 1.25rem;
+}
+.sheet .row + .hint,
+.sheet button + .hint {
+  margin-top: 1rem;
+}
+.sheet table + p {
+  margin-top: 1.5rem;
+}

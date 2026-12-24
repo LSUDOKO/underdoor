@@ -78,7 +78,7 @@ ${body}
 <nav aria-label="Use it"><h2>Use it</h2>
 <a href="./app">Report a hole</a><a href="./app#replies">Read replies</a><a href="./app#inbox">Open a project inbox</a><a href="./app#proof">Check a proof</a></nav>
 <nav aria-label="Check it"><h2>Check it</h2>
-<a href="./evidence">Routing evidence</a><a href="./security">Threat model</a><a href="${SCAN}/address/${DOOR.address}">Contract on BscScan</a><a href="${REPO}">Source code</a></nav>
+<a href="./test">Test it yourself</a><a href="./evidence">Routing evidence</a><a href="./security">Threat model</a><a href="${SCAN}/address/${DOOR.address}">Contract on BscScan</a><a href="${REPO}">Source code</a></nav>
 </div>
 <p class="wrap fine">BNB Chain and Nym are trademarks of their owners. Underdoor uses their networks and is not endorsed by either.</p>
 </footer>
