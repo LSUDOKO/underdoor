@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { newCode, parseCode } from "../../core/code.ts";
-import { IDENTITY_REGISTRY, type Inbox, type Subject, sameSubject } from "../../core/door.ts";
+import { IDENTITY_REGISTRY, type Inbox, plain, type Subject, sameSubject } from "../../core/door.ts";
 import { keysFrom, MAX_MESSAGE_BYTES, type Message, pack, SEVERITIES } from "../../core/envelope.ts";
 import type { Directory } from "../app.tsx";
 import key from "../art/key.webp";
@@ -9,7 +9,6 @@ import { CodeCard, ProofButton, SendState } from "../parts.tsx";
 import {
   explain,
   type Landed,
-  plain,
   type Sealed,
   type Session,
   type Step,

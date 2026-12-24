@@ -20,6 +20,7 @@ Each row is a claim, the code that makes it true, and the command that checks it
 | End to end on BNB Chain | A server cannot hide a key change or alter an envelope                         | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "a server"`            |
 | End to end on BNB Chain | One stamp pays for one request, even after a restart                           | [`src/relay/worker.ts`](src/relay/worker.ts)   | `bun test test/flow.test.ts -t "one stamp"`           |
 | End to end on BNB Chain | If a relay is down or lies, the next one posts                                 | [`src/relay/serve.ts`](src/relay/serve.ts)     | `bun test test/flow.test.ts -t "relays are down"`     |
+| End to end on BNB Chain | Two AI agents report and answer over MCP, each call through its own Nym tunnel | [`src/agent/mcp.ts`](src/agent/mcp.ts)         | `bun run report:agent`                                |
 | Use of the BNB stack    | A project confirms a report on BNB Attestation Service without naming it       | [`src/core/badge.ts`](src/core/badge.ts)       | `bun test test/flow.test.ts -t "confirms a report"`   |
 | Use of the BNB stack    | An empty account registers an ERC-8004 agent, paid by MegaFuel                 | [`src/core/client.ts`](src/core/client.ts)     | `bun run report`                                      |
 
@@ -29,4 +30,5 @@ Each row is a claim, the code that makes it true, and the command that checks it
 - `test/browser` replaces Nym with a local stand-in, so that CI does not depend on a live network. `bun run report:browser` uses the real one.
 - A real Safe opened an inbox once on BSC testnet through the client code, not through the page. Browser wallets are tested with one that signs the exact JSON it gets, not with each product.
 - Anonymity depends on Nym's own guarantees. We test routing, not the mixnet itself.
+- Each network tool of the agent server has worked over live Nym (24 December 2026), but not yet all of them in one unbroken run. `bun run report:agent` is that run.
 - No outside project uses Underdoor yet.

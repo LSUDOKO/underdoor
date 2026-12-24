@@ -44,6 +44,9 @@ export type Inbox = Subject & { key: Hex; name: string; owner: Address; openedAt
 export const sameSubject = (a: Subject, b: Subject) =>
   getAddress(a.target) === getAddress(b.target) && a.agentId === b.agentId;
 
+/** Projects choose their own names. Drop invisible and direction-changing characters that could disguise one. */
+export const plain = (name: string) => name.replace(/\p{C}/gu, "").trim();
+
 /** An address is a contract, a number is an ERC-8004 agent. */
 export function parseSubject(text: string): Subject | null {
   if (isAddress(text)) return { target: getAddress(text), agentId: 0n };

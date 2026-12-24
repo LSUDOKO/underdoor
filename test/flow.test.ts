@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
+import * as v from "valibot";
 import {
   type Abi,
   type Address,
@@ -16,8 +17,10 @@ import {
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
+import { perform } from "../src/agent/tasks.ts";
 import { BAS, SCHEMA, SCHEMA_REGISTRY, schemaAbi } from "../src/core/badge.ts";
 import { type Client, createClient, type Snapshot } from "../src/core/client.ts";
+import { newCode, parseCode } from "../src/core/code.ts";
 import { type Door, openInboxTypedData } from "../src/core/door.ts";
 import { commitmentOf, keysFrom, type Message, open, openCommitment, seal } from "../src/core/envelope.ts";
 import { createRoute, SPONSOR } from "../src/core/route.ts";
@@ -33,6 +36,8 @@ const owner = privateKeyToAccount(generatePrivateKey());
 
 // When a test runs out of time, Bun also kills the local chain, and every later test fails with it.
 setDefaultTimeout(60_000);
+
+const keysOfCode = (code: string) => keysFrom(parseCode(code) ?? new Uint8Array());
 
 let chain: ReturnType<typeof Bun.spawn>;
 let door: Door;
@@ -400,6 +405,42 @@ test("a project confirms a report in public, and only the salt says which one", 
   const forged = await c.signBadge(thief, { target, agentId: 0n, commitment }, stampFor);
   await expect(c.publishBadge(forged)).rejects.toThrow("does not control");
   expect(await relayBalance()).toBe(before);
+});
+
+test("an agent finds a project, reports to it, and both sides talk", async () => {
+  const target = await newVault();
+  const inboxCode = newCode();
+  const returnCode = newCode();
+  const { publicKey } = await keysOfCode(inboxCode);
+  await client().openInbox(owner, { target, agentId: 0n, key: publicKey, name: "Agent vault" }, stampFor);
+
+  expect(await perform(client(), { kind: "find", search: target.toLowerCase() })).toMatchObject([
+    { project: target, name: "Agent vault" },
+  ]);
+  const report = { severity: "high", title: "Open door", body: "Anyone can call it." } as const;
+  const sent = await perform(client(), { kind: "report", project: target, returnCode, ...report });
+  const { envelope } = v.parse(v.object({ envelope: v.number() }), sent);
+  expect(await perform(client(), { kind: "read", code: inboxCode })).toMatchObject([{ envelope, ...report }]);
+
+  await perform(client(), { kind: "answer", code: inboxCode, envelope, text: "Fixed." });
+  const answers = await perform(client(), { kind: "read", code: returnCode });
+  expect(answers).toMatchObject([{ kind: "reply", body: "Fixed." }]);
+  const [first] = v.parse(v.array(v.object({ envelope: v.number() })), answers);
+  await perform(client(), {
+    kind: "answer",
+    code: returnCode,
+    envelope: first?.envelope ?? -1,
+    text: "Yes.",
+  });
+  expect(await perform(client(), { kind: "read", code: inboxCode })).toMatchObject([
+    report,
+    { kind: "followup", body: "Yes." },
+  ]);
+
+  const stranger = { kind: "answer", code: newCode(), envelope, text: "Hi" } as const;
+  await expect(perform(client(), stranger)).rejects.toThrow("Nothing was sent.");
+  const closed = { kind: "report", project: await newVault(), returnCode, ...report } as const;
+  await expect(perform(client(), closed)).rejects.toThrow("no open inbox");
 });
 
 test("when relays are down or lie, the next one posts the report, the inbox and the badge", async () => {
