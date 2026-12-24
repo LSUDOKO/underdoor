@@ -147,7 +147,7 @@ claude mcp add underdoor -- node --experimental-strip-types --no-warnings "$PWD/
 | `read_letters`    | Opens the answers for a return code, or the reports for an inbox code |
 | `answer_letter`   | Seals an answer, for either side                                      |
 
-Each call runs in a process of its own with a new Nym identity and a random exit. The answer names every host it reached through Nym. `bun run report:agent` lets two agents talk over the real network.
+Each call runs in a process of its own with a new Nym identity and a random exit. The answer names every host it reached through Nym. `bun run report:agent` lets two agents talk over the real network. In [the recorded run](docs/agent-check.json) one agent found a project, reported a hole, and read the answer, in five calls of 28 to 123 seconds each.
 
 Nym hides the agent's address. It does not hide the report from the company that runs the model. Use a local model if that matters.
 
