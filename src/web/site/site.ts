@@ -127,16 +127,19 @@ gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (min-width: 5
 
 const film = document.querySelector<HTMLVideoElement>(".tour video");
 if (film) {
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Safari wants to ask for parts of a film, and our web host only sends whole files. So fetch it whole.
-  let whole: Promise<void> | undefined;
+  let asked = false;
   const load = async () => {
-    film.src = URL.createObjectURL(await (await fetch(film.src)).blob());
+    const copy = URL.createObjectURL(await (await fetch(film.src)).blob());
+    const { currentTime, paused } = film;
+    film.src = copy;
+    film.currentTime = currentTime;
+    if (!paused) film.play().catch(() => {});
   };
-  new IntersectionObserver(async ([entry]) => {
+  new IntersectionObserver(([entry]) => {
     if (!entry?.isIntersecting) return film.pause();
-    whole ??= load();
-    await whole;
-    if (!still) film.play().catch(() => {});
+    if (asked) return;
+    asked = true;
+    load().catch(() => {});
   }).observe(film);
 }
