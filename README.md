@@ -34,8 +34,8 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 ## See it work
 
 <p align="center">
-  <img src="docs/demo.gif" alt="A practice inbox opens, a report is written, sealed and sent, the project answers, and the browser refuses nine attempts to go around Nym" width="100%"><br>
-  <sub>Recorded on the live site on 24 December 2026, over the real Nym mixnet and BSC testnet. The waits are sped up and marked. <a href="https://github.com/LSUDOKO/underdoor/actions/runs/51571850091">The run</a>, <a href="docs/browser-check.json">its data</a>.</sub>
+  <img src="docs/demo.gif" alt="A practice inbox opens, a report is written, sealed and sent, the project answers and confirms it in public, and the browser refuses nine attempts to go around Nym" width="100%"><br>
+  <sub>Recorded on the live site on 24 December 2026, over the real Nym mixnet and BSC testnet. The waits are sped up and marked. <a href="https://github.com/LSUDOKO/underdoor/actions/runs/51635166398">The run</a>, <a href="docs/browser-check.json">its data</a>.</sub>
 </p>
 
 **Try it in two minutes, free, without a wallet.** Open [the project inbox](https://underdoor.adoranto737.workers.dev/app#inbox), choose "Open a practice inbox", and send yourself a report.
@@ -60,15 +60,15 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 2. **The network is covered too.** Encryption hides what you say. Nym hides that it was you. There is no direct route to fall back to.
 3. **The record belongs to nobody.** A report cannot be deleted, changed or given another date, not even by us. If a project says nobody told it, publish the proof.
 
-| Claim                                         | Measured result                                             | Check it                                 |
-| --------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------- |
-| Every request of the app goes through Nym     | 8 of 8 kinds, 191 requests in the last report, 0 failed     | [Report](docs/ROUTING-REPORT.md)         |
-| Servers do not see your address               | They saw `185.243.217.180`. The machine was `52.183.219.49` | [Report](docs/ROUTING-REPORT.md)         |
-| The page cannot go around Nym                 | Chrome refused 9 of 9 attempts on the live site             | [Browser check](docs/browser-check.json) |
-| The web host does not notice when you send    | 0 requests to it once the app is open                       | [Browser check](docs/browser-check.json) |
-| Reports, answers and follow-ups look the same | 1,792 bytes each, a new sender each time, no recipient      | [Transactions](#on-bnb-chain)            |
-| It works from start to finish on BSC testnet  | Report, answer and follow-up in 111 seconds                 | [Transactions](#on-bnb-chain)            |
-| The code is tested                            | 16 contract, 38 core, flow and agent, 19 browser tests      | [CI](.github/workflows/ci.yml)           |
+| Claim                                         | Measured result                                           | Check it                                 |
+| --------------------------------------------- | --------------------------------------------------------- | ---------------------------------------- |
+| Every request of the app goes through Nym     | 11 of 11 kinds, 249 requests in the last report, 0 failed | [Report](docs/ROUTING-REPORT.md)         |
+| Servers do not see your address               | They saw `217.118.194.69`. The machine was `20.80.174.41` | [Report](docs/ROUTING-REPORT.md)         |
+| The page cannot go around Nym                 | Chrome refused 9 of 9 attempts on the live site           | [Browser check](docs/browser-check.json) |
+| The web host does not notice when you send    | 0 requests to it once the app is open                     | [Browser check](docs/browser-check.json) |
+| Reports, answers and follow-ups look the same | 1,792 bytes each, no recipient, no account of the writer  | [Transactions](#on-bnb-chain)            |
+| It works from start to finish on BSC testnet  | Report, answer, reply and public badge in 128 seconds     | [Transactions](#on-bnb-chain)            |
+| The code is tested                            | 16 contract, 38 core, flow and agent, 19 browser tests    | [CI](.github/workflows/ci.yml)           |
 
 ## How the judging criteria are met
 
@@ -165,7 +165,7 @@ After opening an inbox, a project gets a link and a ready `security.txt`:
 
 ```
 Contact: https://underdoor.adoranto737.workers.dev/app#report/0x…   a contract
-Contact: https://underdoor.adoranto737.workers.dev/app#report/3404  an ERC-8004 agent
+Contact: https://underdoor.adoranto737.workers.dev/app#report/3434  an ERC-8004 agent
 ```
 
 The link chooses the project in the form, but only from the list that BNB Chain vouches for. The part after `#` stays in the browser, so our web host does not learn which project a visitor came for.
@@ -206,9 +206,9 @@ That is the whole list. [`src/core/connections.ts`](src/core/connections.ts) hol
 
 [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is the full report. `bun run report` plays the whole story three times through Nym and three times directly, and writes it.
 
-- **Source IP:** through Nym, the echo service saw `185.243.217.180` and `172.245.232.60`. Directly, it saw `52.183.219.49`, the machine's own address.
+- **Source IP:** through Nym, the echo service saw `217.118.194.69` and `185.100.86.129`. Directly, it saw `20.80.174.41`, the machine's own address.
 - **Bypass check:** Node reported every TCP and UDP socket. Until the direct run, the script allows only Nym's directory and gateways, and stops at any other host.
-- **Latency:** the report compares every flow with and without Nym. Over 191 requests, reading envelopes goes from 0.1 s to 1.0 s, and dropping one from 0.3 s to 2.2 s. The first request to each server is slower, with a median of 8.3 s. Nym's speed varies: in one run in Chrome on 24 December, reading envelopes took 5.5 s, and waiting for a transaction took 2.5 s instead of 16.1 s. The [evidence page](https://underdoor.adoranto737.workers.dev/evidence) shows both.
+- **Latency:** the report compares every flow with and without Nym. Over 249 requests, reading envelopes goes from 0.1 s to 0.8 s, and dropping one from 0.7 s to 2.2 s. The first request to each server is slower, with a median of 8.1 s. Nym's speed varies: in one run in Chrome on the same day, dropping an envelope took 9.1 s. The [evidence page](https://underdoor.adoranto737.workers.dev/evidence) shows both.
 
 `bun run report:browser` plays the same story in Chrome on the published page and records every host Chrome contacts: [result](docs/browser-check.json), [screenshot](docs/browser-check.png).
 
@@ -223,19 +223,22 @@ There is no clearnet fallback. To see it, press "Break Nym now" in the Routing v
 
 The contract is at [`0xc0b80e76efbff43f5e6a6fca3d40030dadccd050`](https://testnet.bscscan.com/address/0xc0b80e76efbff43f5e6a6fca3d40030dadccd050) on BSC testnet, with its [source verified on Sourcify](https://repo.sourcify.dev/97/0xC0b80E76EFBFf43f5E6A6fca3D40030dAdccd050).
 
-This is the first story of the [routing report](docs/ROUTING-REPORT.md). It ran through Nym on a GitHub machine, against an [earlier version](https://testnet.bscscan.com/address/0xabb11f689fe030bb5797fa84e4dd0827ec99aa81) of the contract with larger envelopes, and took 111 seconds, tunnel start excluded:
+This is the first story of the [routing report](docs/ROUTING-REPORT.md). It ran through Nym on a GitHub machine and took 128 seconds, tunnel start excluded:
 
-| Step                                                                             | Transaction                                                                                                      |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| An empty account registers ERC-8004 agent 3404. Gas price zero, paid by MegaFuel | [0xad74…a5ab](https://testnet.bscscan.com/tx/0xad7443fa30c1e39816ffd317f3abd36fb2e5a842d604e1f2d718bcc0d1a4a5ab) |
-| The agent's owner opens an inbox                                                 | [0xedd5…03ec](https://testnet.bscscan.com/tx/0xedd5250698c57d83c29453106f0ce6cfd952e7a336e39852f335925ff9ae03ec) |
-| A stranger drops a report                                                        | [0xcebc…dc45](https://testnet.bscscan.com/tx/0xcebc71945fb77cb764b99973b90180296f7eb7e3d5213739e44c004f41f4dc45) |
-| The project answers                                                              | [0x7d09…00d7](https://testnet.bscscan.com/tx/0x7d094ee2029d90aa15e93968abb1fc5bbcf99c5b1970c7a98e6643da39ec00d7) |
-| The stranger writes back                                                         | [0x4889…4923](https://testnet.bscscan.com/tx/0x488906dd324b473da9eda3c35f3eb2fcf7e60a889b2a02c4654445f8689b4923) |
+| Step                                                                             | Transaction                                                                                                                                            |
+| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| An empty account registers ERC-8004 agent 3434. Gas price zero, paid by MegaFuel | [0x72fa…8da4](https://testnet.bscscan.com/tx/0x72faeb8156934b15b8f1921c69d6e079f83cc79c4b0bd45606755ab2a8b68da4)                                       |
+| The agent's owner opens an inbox                                                 | [0xf257…34b6](https://testnet.bscscan.com/tx/0xf257ab61b52847e8bd75bea16ced400184847c18134c22a1dec4f1a5756934b6)                                       |
+| A stranger drops a report                                                        | [0xbf46…bb5d](https://testnet.bscscan.com/tx/0xbf466c8e8def12f72d3431398228a296c6015f8b47ed4e512ca006e1a0ecbb5d)                                       |
+| The project answers                                                              | [0x51fa…b227](https://testnet.bscscan.com/tx/0x51fa21219936745b1747a554eb20c49256ce0f680775c289814076652946b227)                                       |
+| The stranger writes back                                                         | [0xfeff…daf6](https://testnet.bscscan.com/tx/0xfeff8af11721d9ff006f71d4f3cef37b0dbdd855fe37eefb381f72d399a4daf6)                                       |
+| The project confirms the report: valid and fixed                                 | [0xccc9…abe2](https://www.testnet.bascan.io/attestation/0xccc9ea398def4cd96553156f5f5ee00c9a737139047abf25c37e20bab585abe2) on BNB Attestation Service |
 
-The last three transactions have the same size and shape, and three senders that were never used before. Nothing in them says which one is the report.
+The report, the answer and the reply have the same size and shape, and nothing in them says which one is the report. MegaFuel paid for the first two, each from an account that was never used before. The script sends the third through our relay on purpose, to test the way out when MegaFuel does not pay.
 
 Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xe275155d7f3588cf7b6c1f2100dc209025499385) opened [its inbox](https://testnet.bscscan.com/tx/0xfff262d5ff27e889dc9722853649c8e19436e69d6b1c6ffba53d3a7fb8b9a065).
+
+It works on a phone. A real iPhone 16 with iOS 27 [connected through Nym](docs/screens/iphone.png) in Safari on the live page and opened [a practice inbox](https://testnet.bscscan.com/tx/0xb5f5f7cb19af22d6800f1cf5929e3d7bfa374a514a89cd003202df46e01a1309).
 
 MetaMask works on the live page. The owner of [this contract](https://testnet.bscscan.com/address/0x2662FE11f77dA618A53b3f61b549e3F939942a7F) signed one message with it, and [the inbox](https://testnet.bscscan.com/tx/0x01a6df9519c1f84fe2fb5b1c80cfe18a55e152293ef6af6c68386a3c847f22ab) was open. The owner sent no transaction and paid nothing.
 
@@ -252,7 +255,7 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 
 ## Limits
 
-- The page leaves Nym through one of 8 exits that we tested, at random. Anyone can read the list. `bun run exits` tests a new sample and rewrites it.
+- The page leaves Nym through one of 9 exits that we tested, at random. Anyone can read the list. `bun run exits` tests a new sample and rewrites it.
 - Loading the page is a normal connection. Your provider can see that you opened it. The offline copy avoids that after one download.
 - MegaFuel takes transactions of up to 2,048 bytes. That sets the envelope size, and with it the length of a report: about 2,500 letters, because text is compressed first. Longer ones continue in a follow-up.
 - A Safe can open an inbox but cannot publish a badge, because the relay takes one plain signature for badges.

@@ -1,82 +1,128 @@
 {
-  "createdAt": "2026-12-24T11:08:58.194Z",
-  "run": "https://github.com/LSUDOKO/underdoor/actions/runs/51571850091",
+  "createdAt": "2026-12-24T17:37:20.537Z",
+  "run": "https://github.com/LSUDOKO/underdoor/actions/runs/51635166398",
   "page": "https://underdoor.adoranto737.workers.dev",
   "steps": [
     {
       "step": "connected to Nym",
-      "atSecond": 13
+      "atSecond": 10
     },
     {
       "step": "registered an ERC-8004 agent and opened its inbox",
-      "atSecond": 57
+      "atSecond": 52
     },
     {
       "step": "dropped a report",
-      "atSecond": 106
+      "atSecond": 104
     },
     {
       "step": "the project read it and answered",
-      "atSecond": 118
+      "atSecond": 147
+    },
+    {
+      "step": "the project published a badge: valid and fixed",
+      "atSecond": 223
     },
     {
       "step": "the reporter read the answer",
-      "atSecond": 123
+      "atSecond": 246
+    },
+    {
+      "step": "the reporter found the badge on BNB Chain",
+      "atSecond": 253
+    },
+    {
+      "step": "the echo service saw 152.53.81.78",
+      "atSecond": 260
+    },
+    {
+      "step": "broke Nym, and nothing got out",
+      "atSecond": 265
+    },
+    {
+      "step": "connected again without loading the page, and the echo service saw 91.226.227.190",
+      "atSecond": 283
     }
   ],
   "sourceIp": {
-    "mixnet": "157.173.36.4",
-    "direct": "20.115.230.109",
+    "mixnet": "152.53.81.78",
+    "direct": "172.134.242.153",
     "directIsRedacted": false
   },
   "contacted": {
     "https://underdoor.adoranto737.workers.dev": 10,
-    "https://validator.nymtech.net": 7,
-    "wss://node-05.privacymeow.fyi:9001": 2
+    "https://validator.nymtech.net": 37,
+    "wss://node-28.privacymeow.fyi:9001": 2,
+    "wss://silentrelay11.testnet25.capetown:9001": 2,
+    "wss://nym-exit.jp-2.silentriver.foo:9001": 2,
+    "wss://nym-exit.node14.supermeia.com:9001": 2,
+    "wss://nym-exit.hkg1.craftdome.app:9001": 2,
+    "wss://node-03.privacymeow.fyi:9001": 2
   },
   "toWebHostAfterLoading": 0,
   "flows": [
     {
       "flow": "Read the list of project inboxes",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
-      "sent": "10",
+      "sent": "12",
       "failed": "0",
-      "median": "2.5 s"
+      "median": "1.0 s"
     },
     {
       "flow": "Read sealed envelopes, and confirm one landed",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
-      "sent": "36",
+      "sent": "24",
       "failed": "0",
-      "median": "5.5 s"
+      "median": "1.0 s"
     },
     {
       "flow": "Read the signing nonce of a project owner",
-      "host": "bsc-testnet-rpc.publicnode.com",
-      "sent": "1",
-      "failed": "0",
-      "median": "0.6 s"
-    },
-    {
-      "flow": "Wait for a transaction",
       "host": "bsc-testnet-rpc.publicnode.com",
       "sent": "2",
       "failed": "0",
       "median": "2.5 s"
     },
     {
-      "flow": "Drop an envelope",
-      "host": "underdoor-relay.adoranto737.workers.dev",
-      "sent": "2",
+      "flow": "Wait for a transaction",
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "sent": "4",
       "failed": "0",
-      "median": "1.9 s"
+      "median": "1.2 s"
+    },
+    {
+      "flow": "Drop an envelope, gas paid by MegaFuel",
+      "host": "bsc-megafuel-testnet.nodereal.io",
+      "sent": "3",
+      "failed": "0",
+      "median": "9.1 s"
+    },
+    {
+      "flow": "Drop an envelope with a relay, when MegaFuel does not pay",
+      "host": "underdoor-relay.adoranto737.workers.dev",
+      "sent": "0",
+      "failed": "0",
+      "median": "Not used yet"
     },
     {
       "flow": "Open a project inbox",
       "host": "underdoor-relay.adoranto737.workers.dev",
       "sent": "1",
       "failed": "0",
-      "median": "5.1 s"
+      "median": "5.6 s"
+    },
+    {
+      "flow": "Publish a badge: valid and fixed",
+      "host": "underdoor-relay.adoranto737.workers.dev",
+      "sent": "1",
+      "failed": "0",
+      "median": "6.8 s"
+    },
+    {
+      "flow": "Check a badge on BNB Attestation Service",
+      "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
+      "sent": "8",
+      "failed": "0",
+      "median": "0.8 s"
     },
     {
       "flow": "Register an ERC-8004 identity, gas paid by MegaFuel",
@@ -90,7 +136,7 @@
       "host": "api.ipify.org",
       "sent": "1",
       "failed": "0",
-      "median": "9.0 s"
+      "median": "6.5 s"
     }
   ],
   "attempts": [
@@ -103,5 +149,12 @@
     "bsc-testnet-dataseed.bnbchain.org by WebSocket: blocked by the page",
     "bsc-testnet-rpc.publicnode.com:9001 by WebSocket: blocked by the page",
     "Any host by WebRTC: blocked by the page"
-  ]
+  ],
+  "broken": {
+    "whileBroken": [
+      "Through Nym: Nym stopped. Nothing was sent another way.",
+      "Around Nym: 9 of 9 attempts blocked"
+    ],
+    "afterRestart": "91.226.227.190"
+  }
 }
