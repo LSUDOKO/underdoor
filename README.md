@@ -83,10 +83,10 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 
 ## Screens
 
-|                                                                                                                                        |                                                                                                                             |
-| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| ![Writing a report in three steps](docs/screens/report.png)<br>**Write.** Three steps, and the form shows who learns what.             | ![The return code, shown after sending](docs/screens/sent.png)<br>**Keep the code.** It is the only way back to the answer. |
-| ![A project reading a report and answering it](docs/screens/inbox.png)<br>**Read and answer.** The project's key opens it in the page. | ![A proof file that matches an envelope on chain](docs/screens/proof.png)<br>**Prove it.** The date comes from BNB Chain.   |
+|                                                                                                                                        |                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| ![Writing a report in three steps](docs/screens/report.png)<br>**Write.** Three steps, and the form shows who learns what.             | ![The return code, shown after sending](docs/screens/sent.png)<br>**Keep the code.** It is the only way back to the answer.                    |
+| ![A project reading a report and answering it](docs/screens/inbox.png)<br>**Read and answer.** The project's key opens it in the page. | ![The answer and a public badge, signed by the owner](docs/screens/badge.png)<br>**Get the badge.** The owner signs that the report was valid. |
 
 <sub>Taken by the browser tests on a local chain, with a stand-in for Nym. The recording above and the evidence page use the real one.</sub>
 
