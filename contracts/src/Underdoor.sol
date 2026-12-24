@@ -40,7 +40,9 @@ contract Underdoor is EIP712 {
         uint64 droppedAt;
     }
 
-    uint256 public constant ENVELOPE_SIZE = 4096;
+    /// @dev MegaFuel, BNB Chain's gas sponsor, refuses transactions over 2048 bytes. This is the size that still fits,
+    /// so a stranger with an empty account can drop an envelope without anyone's help.
+    uint256 public constant ENVELOPE_SIZE = 1792;
     uint256 public constant MAX_NAME = 64;
     uint256 private constant PROBE_GAS = 100_000;
     bytes32 private constant OPEN_TYPEHASH = keccak256(

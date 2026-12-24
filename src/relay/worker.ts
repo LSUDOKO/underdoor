@@ -22,7 +22,7 @@ import { type Door, doorAbi, ENVELOPE_SIZE, openInboxTypedData } from "../core/d
 import { isStamped } from "../core/stamp.ts";
 
 /**
- * Pays the gas for envelopes and inboxes, so nobody needs a wallet with funds.
+ * Pays the gas for inboxes, and for envelopes when MegaFuel does not, so nobody needs a wallet with funds.
  *
  * It sees a Nym exit address and bytes it cannot read. It keeps no logs. It can refuse to post, and it cannot do
  * anything else: the contract is open to everyone, and the page checks the chain, not this answer.
@@ -53,9 +53,9 @@ const InboxBody = v.object({
   signature: v.custom<Hex>((x) => isHex(x) && size(x) <= 4096, "expected a signature"),
 });
 
-const MAX_BODY = 16_384;
+const MAX_BODY = 12_288;
 /** Hard limits on what one stamp can cost. Opening an inbox runs code chosen by the caller. */
-const DROP_GAS = 1_500_000n;
+const DROP_GAS = 700_000n;
 const INBOX_GAS = 600_000n;
 
 /** How long a transaction may stay invisible before the relay stops counting on it. */

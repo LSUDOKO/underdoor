@@ -2,16 +2,17 @@
 
 Underdoor protects one thing first: the link between a report and the person who sent it. It protects the content of the report second.
 
-| Attacker                          | Learns                                               | Does not learn                                       | Why                                                                                              |
-| --------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| The project                       | The text, the time it landed                         | IP address, wallet, other reports by the same person | Traffic leaves from a Nym exit, the relay posts it, and each report has its own reply key        |
-| The relay                         | A Nym exit address, 4096 sealed bytes, the time      | Who sent it, who it is for, what it says             | It cannot open envelopes. It has request logs turned off, but the design does not depend on that |
-| A BSC RPC server                  | That someone read the whole list or all envelopes    | Which inbox or envelope matters                      | Every client downloads everything                                                                |
-| Two RPC servers that lie together | Could hand out a false inbox key and read the report | IP address or wallet                                 | The page compares two operators, so one liar is caught and two are not                           |
-| Someone watching the chain        | How many envelopes land, and when                    | Report or answer, sender, recipient                  | Same size, no recipient, same sender account                                                     |
-| Your Nym entry gateway            | Your IP address and that you use Nym                 | The destination and content                          | Packets are layered and mixed                                                                    |
-| Your internet provider            | That you loaded the page and use Nym                 | The rest                                             | As above                                                                                         |
-| Someone who takes your device     | Nothing from this page once it is closed             | The answers                                          | Codes are never saved in the browser. A saved proof file does hold the report                    |
+| Attacker                              | Learns                                               | Does not learn                                       | Why                                                                                                 |
+| ------------------------------------- | ---------------------------------------------------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| The project                           | The text, the time it landed                         | IP address, wallet, other reports by the same person | Traffic leaves from a Nym exit, a new empty account posts it, and each report has its own reply key |
+| MegaFuel, the gas sponsor             | A Nym exit address, 1792 sealed bytes, the time      | Who sent it, who it is for, what it says             | It cannot open envelopes, and each one comes from an account that was never used before             |
+| The relay, when MegaFuel does not pay | A Nym exit address, 1792 sealed bytes, the time      | Who sent it, who it is for, what it says             | It cannot open envelopes. It has request logs turned off, but the design does not depend on that    |
+| A BSC RPC server                      | That someone read the whole list or all envelopes    | Which inbox or envelope matters                      | Every client downloads everything                                                                   |
+| Two RPC servers that lie together     | Could hand out a false inbox key and read the report | IP address or wallet                                 | The page compares two operators, so one liar is caught and two are not                              |
+| Someone watching the chain            | How many envelopes land, and when                    | Report or answer, sender, recipient                  | Same size, no recipient, and every envelope has its own sender account that never held anything     |
+| Your Nym entry gateway                | Your IP address and that you use Nym                 | The destination and content                          | Packets are layered and mixed                                                                       |
+| Your internet provider                | That you loaded the page and use Nym                 | The rest                                             | As above                                                                                            |
+| Someone who takes your device         | Nothing from this page once it is closed             | The answers                                          | Codes are never saved in the browser. A saved proof file does hold the report                       |
 
 ## Attacks and answers
 
@@ -21,7 +22,9 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A project tries to unmask a reporter by timing.** Nym delays and mixes packets. A reporter who sends minutes after touching the contract with their own wallet gives that link away without us. Wait before you report.
 
-**The relay censors a report.** The page looks for the envelope on chain, whatever the relay says, and tells you if it is missing. Anyone can call `drop` directly.
+**MegaFuel or the relay censors a report.** The page asks MegaFuel first, and the relay if the envelope has not landed after 25 seconds. It looks for the envelope on chain, whatever either of them says, and tells you if it is missing. Anyone can call `drop` directly.
+
+**The MegaFuel budget is drained.** MegaFuel does not run a transaction before it pays, so it also pays for envelopes with a bad stamp, which the contract then refuses. Each account gets about one envelope, but accounts are free. The policy holds a small deposit, covers `drop` and nothing else, and when it is empty the relay takes over. The relay checks the stamp before it pays.
 
 **The relay is drained.** Each envelope and each new inbox needs a proof-of-work stamp that works once. The relay simulates every call before it pays, sets a gas limit on each transaction, and does not pay for the same request twice. One Durable Object holds that memory, so a restart does not clear it. It stores the hash of each request, its transaction and when it was sent. The chain shows the same. It stores nothing about the visitor. A determined attacker can still pay for hardware. The relay's balance is the ceiling on the loss.
 

@@ -9,7 +9,7 @@
   "durable_objects": { "bindings": [{ "name": "PAYER", "class_name": "Payer" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Payer"] }],
   "vars": {
-    "DOOR": "0xabb11f689fe030bb5797fa84e4dd0827ec99aa81",
+    "DOOR": "0xc0b80e76efbff43f5e6a6fca3d40030dadccd050",
     "STAMP_BITS": "20",
     "RPC_URL": "https://bsc-testnet-rpc.publicnode.com"
   }

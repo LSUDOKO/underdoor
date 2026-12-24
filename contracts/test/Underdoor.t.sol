@@ -231,9 +231,9 @@ contract UnderdoorTest is Test {
 
     function test_envelopes_of_any_other_size_are_refused() public {
         vm.expectRevert(Underdoor.BadSize.selector);
-        door.drop(new bytes(4095), 0);
+        door.drop(new bytes(1791), 0);
         vm.expectRevert(Underdoor.BadSize.selector);
-        door.drop(new bytes(4097), 0);
+        door.drop(new bytes(1793), 0);
     }
 
     function testFuzz_an_unstamped_envelope_is_refused(uint256 seed, uint256 stamp) public {

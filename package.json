@@ -17,6 +17,7 @@
     "exits": "node --experimental-strip-types --no-warnings scripts/exits.ts",
     "build": "bun scripts/build.ts",
     "deploy:contract": "doppler run --project underdoor --config dev -- bun scripts/deploy.ts",
+    "sponsor": "doppler run --project underdoor --config dev -- bun scripts/sponsor.ts",
     "deploy:relay": "wrangler deploy --config wrangler.relay.jsonc",
     "deploy:web": "bun run build && wrangler deploy --config wrangler.web.jsonc",
     "report": "node --experimental-strip-types --no-warnings scripts/report.ts",

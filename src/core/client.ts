@@ -13,7 +13,7 @@ import {
   toEventSelector,
   zeroHash,
 } from "viem";
-import type { PrivateKeyAccount } from "viem/accounts";
+import { generatePrivateKey, type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 import {
   type Door,
   doorAbi,
@@ -26,7 +26,7 @@ import {
 } from "./door.ts";
 import { type Flow, type Route, RPC_HOSTS, SPONSOR } from "./route.ts";
 
-const PAGE = 8;
+const PAGE = 16;
 const TRANSFER = toEventSelector("Transfer(address,address,uint256)");
 
 /** The relay sends a word, never a sentence. A hostile relay cannot put its own text on the page. */
@@ -41,6 +41,9 @@ const REFUSALS: Record<string, string> = {
 
 /** BSC testnet can take half a minute to put a transaction in a block. */
 const LANDING_MS = 90_000;
+/** MegaFuel usually needs three seconds. After this the relay is asked as well. The envelope still lands once. */
+const SPONSORED_MS = 25_000;
+const DROP_GAS = 700_000n;
 /** After a refusal the client looks once more, because a relay can post something and still answer with an error. */
 const REFUSED_MS = 4_000;
 
@@ -99,7 +102,7 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
   const call = async (flow: Flow, host: string, data: Hex, to: Address = door.address): Promise<Hex> =>
     v.parse(HexString, await rpc(flow, host, "eth_call", [{ to, data }, "latest"]));
 
-  async function relay(flow: "drop" | "openInbox", path: string, body: unknown): Promise<void> {
+  async function relay(flow: "dropByRelay" | "openInbox", path: string, body: unknown): Promise<void> {
     const reply = v.parse(RelayReply, await post(flow, `${route.relay}${path}`, body));
     if ("error" in reply) throw new Error(REFUSALS[reply.error] ?? "The relay refused this.");
   }
@@ -148,6 +151,19 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
       new Error("The transaction was sent, but it has not been confirmed yet."),
     );
 
+  /** Signs with gas price zero. Only MegaFuel can put such a transaction in a block, and it pays. */
+  const sponsoredTransaction = (account: PrivateKeyAccount, to: Address, data: Hex, gas: bigint) =>
+    account.signTransaction({ type: "legacy", chainId: door.chainId, nonce: 0, gasPrice: 0n, gas, to, data });
+
+  async function sponsor(flow: "drop" | "sponsor", raw: Hex): Promise<void> {
+    try {
+      await rpc(flow, SPONSOR, "eth_sendRawTransaction", [raw]);
+    } catch (error) {
+      // A repeat after a lost answer is refused as already known. The chain decides.
+      if (!(error instanceof RpcError) || !/known|nonce/i.test(error.detail)) throw error;
+    }
+  }
+
   /** Two servers rarely answer at the same block. Waits until each knows about everything the other mentioned. */
   async function envelopeCount(): Promise<number> {
     const data = encodeFunctionData({ abi: doorAbi, functionName: "envelopeCount" });
@@ -185,6 +201,8 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
     }));
   }
 
+  /** Sending the same envelope again repeats the same transaction, so MegaFuel cannot pay twice. */
+  const signed = new Map<Hex, Hex>();
   const known: StoredEnvelope[] = [];
   let syncing: Promise<unknown> = Promise.resolve();
 
@@ -237,12 +255,37 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
     directory,
     envelopes,
 
-    /** Resolves once the envelope is on chain. The relay's answer does not count, not even a refusal. */
-    async drop(envelope: Hex, stamp: bigint): Promise<StoredEnvelope> {
-      const refusal = await relay("drop", "/drop", { envelope, stamp: `${stamp}` }).then(() => null, asError);
-      return landedAfter(refusal, async () =>
-        (await envelopes()).find((stored) => stored.envelope === envelope),
+    /**
+     * Resolves once the envelope is on chain. No answer counts, not even a refusal.
+     *
+     * A new account with nothing in it drops the envelope, and MegaFuel pays. The account is never used again, so
+     * two envelopes have nothing in common. A relay is asked only when MegaFuel does not deliver.
+     */
+    async drop(envelope: Hex, stamp: bigint, by: "sponsor" | "relay" = "sponsor"): Promise<StoredEnvelope> {
+      const look = async () => (await envelopes()).find((stored) => stored.envelope === envelope);
+      if (by === "sponsor") {
+        const data = encodeFunctionData({ abi: doorAbi, functionName: "drop", args: [envelope, stamp] });
+        try {
+          const raw =
+            signed.get(envelope) ??
+            (await sponsoredTransaction(
+              privateKeyToAccount(generatePrivateKey()),
+              door.address,
+              data,
+              DROP_GAS,
+            ));
+          signed.set(envelope, raw);
+          await sponsor("drop", raw);
+          return await landed(look, new Error(NOT_YET), SPONSORED_MS);
+        } catch {
+          // Every reason has the same answer: ask the relay, also through Nym.
+        }
+      }
+      const refusal = await relay("dropByRelay", "/drop", { envelope, stamp: `${stamp}` }).then(
+        () => null,
+        asError,
       );
+      return landedAfter(refusal, look);
     },
 
     /**
@@ -297,22 +340,9 @@ export function createClient(options: { route: Route; door: Door; rpc?: readonly
       if (!v.is(v.object({ sponsorable: v.literal(true) }), offer)) {
         throw new Error("BNB Chain's gas sponsor is not paying for registrations right now.");
       }
-      const raw = await account.signTransaction({
-        type: "legacy",
-        chainId: door.chainId,
-        nonce: 0,
-        gasPrice: 0n,
-        gas,
-        to: IDENTITY_REGISTRY,
-        data,
-      });
+      const raw = await sponsoredTransaction(account, IDENTITY_REGISTRY, data, gas);
       const tx = keccak256(raw);
-      try {
-        await rpc("sponsor", SPONSOR, "eth_sendRawTransaction", [raw]);
-      } catch (error) {
-        // A repeat after a lost answer is refused as already known. The receipt decides.
-        if (!(error instanceof RpcError) || !/known|nonce/i.test(error.detail)) throw error;
-      }
+      await sponsor("sponsor", raw);
       const { status, logs } = await receipt(tx);
       const minted = logs
         .filter((log) => isAddressEqual(log.address, IDENTITY_REGISTRY) && log.topics[0] === TRANSFER)

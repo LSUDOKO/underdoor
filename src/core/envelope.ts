@@ -6,15 +6,15 @@ import { bytesToHex, concat, type Hex, hexToBytes, keccak256 } from "viem";
 import { ENVELOPE_SIZE } from "./door.ts";
 
 /**
- * Envelope, always 4096 bytes, no recipient and no message type visible:
+ * Envelope, always 1792 bytes, no recipient and no message type visible:
  *
- *   commitment 32 | HPKE encapsulated key 32 | ciphertext 4032
+ *   commitment 32 | HPKE encapsulated key 32 | ciphertext 1728
  *
  * Inside the ciphertext:
  *
- *   return key 32 | salt 32 | text length 2 | message JSON | zero padding
+ *   return key 32 | salt 32 | text length 2 | compressed message JSON | zero padding
  *
- * The commitment is keccak256(salt | length | JSON). It binds the envelope to one message, so a reporter can
+ * The commitment is keccak256(salt | length | compressed JSON). It binds the envelope to one message, so a reporter can
  * later open it in public and show what they wrote and when. The random salt keeps it from being guessed.
  *
  * Answers are sealed to the return key. Whoever knows it can pose as the project, so the commitment leaves it out and
@@ -27,8 +27,10 @@ const RETURN_KEY = 32;
 const SALT = 32;
 const PLAINTEXT = ENVELOPE_SIZE - COMMITMENT - ENCAPSULATED - TAG;
 export const MAX_MESSAGE_BYTES = PLAINTEXT - RETURN_KEY - SALT - 2;
+/** A few hundred bytes can unpack to gigabytes. Nothing an honest page sends comes near this. */
+const MAX_UNPACKED = 64 * 1024;
 
-const INFO = new TextEncoder().encode("underdoor/v1");
+const INFO = new TextEncoder().encode("underdoor/v2");
 const kem = new DhkemX25519HkdfSha256();
 const suite = new CipherSuite({ kem, kdf: new HkdfSha256(), aead: new Chacha20Poly1305() });
 
@@ -78,14 +80,37 @@ export class MessageTooLong extends Error {
   }
 }
 
-export const messageBytes = (message: Message) => new TextEncoder().encode(JSON.stringify(message)).length;
+/** The message as it goes into the envelope. The padding hides how well it was compressed. */
+export async function pack(message: Message): Promise<Uint8Array<ArrayBuffer>> {
+  const text = new Blob([JSON.stringify(message)]).stream();
+  return new Uint8Array(
+    await new Response(text.pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer(),
+  );
+}
+
+async function unpack(bytes: Uint8Array): Promise<string> {
+  const packed = new Blob([new Uint8Array(bytes)]).stream();
+  const reader = packed.pipeThrough(new DecompressionStream("deflate-raw")).getReader();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let text = "";
+  for (let size = 0; ; ) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.length;
+    if (size > MAX_UNPACKED) {
+      await reader.cancel();
+      throw new Error("The message unpacks to too much text.");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
 
 export async function seal(
   to: Hex,
   message: Message,
   returnKey: Hex,
 ): Promise<{ envelope: Hex; opening: Hex }> {
-  const text = new TextEncoder().encode(JSON.stringify(message));
+  const text = await pack(message);
   if (text.length > MAX_MESSAGE_BYTES) throw new MessageTooLong(text.length - MAX_MESSAGE_BYTES);
 
   const plaintext = new Uint8Array(PLAINTEXT);
@@ -123,15 +148,15 @@ export async function open(keys: Keys, envelope: Hex): Promise<Received | null> 
   }
   const length = new DataView(plaintext.buffer).getUint16(RETURN_KEY + SALT);
   const opening = bytesToHex(plaintext.slice(RETURN_KEY, RETURN_KEY + SALT + 2 + length));
-  const opened = openCommitment(bytesToHex(commitment), opening);
+  const opened = await openCommitment(bytesToHex(commitment), opening);
   return opened && { ...opened, returnKey: bytesToHex(plaintext.slice(0, RETURN_KEY)) };
 }
 
 /** Checks an opening against a commitment. Anyone can run this, no key needed. */
-export function openCommitment(commitment: Hex, opening: Hex): Opened | null {
+export async function openCommitment(commitment: Hex, opening: Hex): Promise<Opened | null> {
   if (keccak256(opening) !== commitment) return null;
   try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(hexToBytes(opening).slice(SALT + 2));
+    const text = await unpack(hexToBytes(opening).slice(SALT + 2));
     const parsed = v.safeParse(Message, JSON.parse(text));
     return parsed.success ? { message: parsed.output, opening } : null;
   } catch {

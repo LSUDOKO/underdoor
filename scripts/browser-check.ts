@@ -10,7 +10,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 import { PAGE } from "../src/core/config.ts";
 import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
-import { ECHO } from "../src/core/route.ts";
+import { ECHO, FLOWS } from "../src/core/route.ts";
 
 const browser = await chromium.launch({ channel: "chrome" });
 const size = { width: 1280, height: 800 };
@@ -135,7 +135,8 @@ console.log(JSON.stringify(result, null, 2));
 const expected = [PAGE, NYM_DIRECTORY, ...(await gatewayOrigins())];
 const strangers = Object.keys(contactedByApp).filter((origin) => !expected.includes(origin));
 if (!mixnet || mixnet === direct) throw new Error("The echo service did not see a different address.");
-if (flows.some(([, , sent]) => !Number(sent))) throw new Error("A flow was not used.");
+if (flows.some(([flow, , sent]) => flow !== FLOWS.dropByRelay.label && !Number(sent)))
+  throw new Error("A flow was not used.");
 if (toWebHostAfterLoading) throw new Error("The page contacted the web host while in use.");
 if (strangers.length) throw new Error(`Not the page and not Nym: ${strangers.join(", ")}`);
 if (attempts.some((line) => !line.endsWith("blocked by the page"))) throw new Error("A request leaked.");

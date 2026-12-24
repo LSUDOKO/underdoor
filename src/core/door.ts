@@ -3,7 +3,7 @@ import { type Address, getAddress, type Hex, parseAbi } from "viem";
 /** ERC-8004 identity registry on BSC testnet. Anyone can register there for free through MegaFuel. */
 export const IDENTITY_REGISTRY: Address = "0x8004A818BFB912233c491871b3d84c89A494BD9e";
 
-export const ENVELOPE_SIZE = 4096;
+export const ENVELOPE_SIZE = 1792;
 
 export const doorAbi = parseAbi([
   "struct Inbox { address target; uint64 openedAt; uint256 agentId; bytes32 key; address owner; string name; }",

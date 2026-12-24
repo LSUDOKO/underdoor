@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type Hex, hexToBytes, keccak256, size } from "viem";
+import { bytesToHex, concat, type Hex, hexToBytes, keccak256, size } from "viem";
 import { formatCode, newCode, parseCode } from "../src/core/code.ts";
 import { agentCard, type Door } from "../src/core/door.ts";
 import {
@@ -8,9 +8,9 @@ import {
   MAX_MESSAGE_BYTES,
   type Message,
   MessageTooLong,
-  messageBytes,
   open,
   openCommitment,
+  pack,
   seal,
 } from "../src/core/envelope.ts";
 import { findStamp, isStamped } from "../src/core/stamp.ts";
@@ -45,7 +45,7 @@ describe("envelope", () => {
       (await seal(a.publicKey, reply("ok"), returnKey)).envelope,
     ];
     for (const e of envelopes) {
-      expect(size(e)).toBe(4096);
+      expect(size(e)).toBe(1792);
       expect(e).not.toContain(a.publicKey.slice(2));
       expect(e).not.toContain(b.publicKey.slice(2));
     }
@@ -55,7 +55,7 @@ describe("envelope", () => {
   test("a changed byte anywhere makes it unreadable", async () => {
     const keys = await keysFrom(secret(1));
     const { envelope } = await seal(keys.publicKey, reply("ok"), returnKey);
-    for (const at of [0, 40, 70, 4095]) {
+    for (const at of [0, 40, 70, 1791]) {
       const bytes = hexToBytes(envelope);
       bytes[at] = (bytes[at] ?? 0) ^ 1;
       const changed = `0x${Buffer.from(bytes).toString("hex")}` as Hex;
@@ -68,19 +68,32 @@ describe("envelope", () => {
     const { envelope, opening } = await seal(keys.publicKey, reply("found on Monday"), returnKey);
     expect((await open(keys, envelope))?.returnKey).toBe(returnKey);
     expect(opening).not.toContain(returnKey.slice(2));
-    expect(openCommitment(commitmentOf(envelope), opening)?.message).toEqual(reply("found on Monday"));
+    expect((await openCommitment(commitmentOf(envelope), opening))?.message).toEqual(
+      reply("found on Monday"),
+    );
     const other = await seal(keys.publicKey, reply("found on Tuesday"), returnKey);
-    expect(openCommitment(commitmentOf(envelope), other.opening)).toBeNull();
+    expect(await openCommitment(commitmentOf(envelope), other.opening)).toBeNull();
   });
 
-  test("a message that fills the envelope fits, one byte more is refused", async () => {
+  test("an ordinary report of 2500 letters fits, and one that does not is refused", async () => {
     const keys = await keysFrom(secret(1));
-    const room = MAX_MESSAGE_BYTES - messageBytes(reply(""));
-    const { envelope } = await seal(keys.publicKey, reply("a".repeat(room)), returnKey);
-    expect((await open(keys, envelope))?.message).toEqual(reply("a".repeat(room)));
-    await expect(seal(keys.publicKey, reply("a".repeat(room + 1)), returnKey)).rejects.toBeInstanceOf(
-      MessageTooLong,
-    );
+    const lines = Array.from({ length: 50 }, (_, i) => `Step ${i}: call withdraw(${i * 7}) as a stranger.`);
+    const report = reply(`${lines.join("\n")}`.padEnd(2500, " and again"));
+    const { envelope } = await seal(keys.publicKey, report, returnKey);
+    expect((await open(keys, envelope))?.message).toEqual(report);
+
+    const noise = (length: number) =>
+      reply(Buffer.from(crypto.getRandomValues(new Uint8Array(length))).toString("base64"));
+    const long = noise(2000);
+    expect((await pack(long)).length).toBeGreaterThan(MAX_MESSAGE_BYTES);
+    await expect(seal(keys.publicKey, long, returnKey)).rejects.toBeInstanceOf(MessageTooLong);
+  });
+
+  test("a few bytes that unpack to megabytes are refused", async () => {
+    const bomb = concat([new Uint8Array(34), await pack(reply("a".repeat(5_000_000)))]);
+    expect(await openCommitment(keccak256(bomb), bytesToHex(bomb))).toBeNull();
+    const fine = concat([new Uint8Array(34), await pack(reply("a"))]);
+    expect((await openCommitment(keccak256(fine), bytesToHex(fine)))?.message).toEqual(reply("a"));
   });
 });
 

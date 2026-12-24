@@ -87,9 +87,14 @@ async function story(client: Client, route: Route): Promise<Story> {
   for (let i = 1; i < REPEATS || !inbox; i++) {
     inbox = (await client.directory()).find((entry) => entry.agentId === agentId);
   }
-  const drop = async (to: `0x${string}`, message: Parameters<typeof seal>[1], returnKey: `0x${string}`) => {
+  const drop = async (
+    to: `0x${string}`,
+    message: Parameters<typeof seal>[1],
+    returnKey: `0x${string}`,
+    by: "sponsor" | "relay" = "sponsor",
+  ) => {
     const { envelope } = await seal(to, message, returnKey);
-    const { index } = await client.drop(envelope, findStamp(DOOR, keccak256(envelope)));
+    const { index } = await client.drop(envelope, findStamp(DOOR, keccak256(envelope)), by);
     envelopes.push(index);
     step(`${message.kind} landed as envelope ${index}`);
   };
@@ -116,7 +121,8 @@ async function story(client: Client, route: Route): Promise<Story> {
   if (report?.message.kind !== "report") throw new Error("The project could not read the report.");
   step("the project read the report");
   await drop(report.returnKey, { kind: "reply", body: "Received." }, inbox.key);
-  await drop(inbox.key, { kind: "followup", body: "Thank you." }, reporter.publicKey);
+  // The app does this only when MegaFuel does not pay. Here it always happens, so the report covers it.
+  await drop(inbox.key, { kind: "followup", body: "Thank you." }, reporter.publicKey, "relay");
 
   for (let i = 0; i < REPEATS; i++) {
     const answers = await read(reporter);

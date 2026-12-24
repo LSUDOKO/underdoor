@@ -103,7 +103,7 @@ const STEPS = [
     art: "same",
     title: "Seal it",
     text: "Your browser locks the report with the project's key and pads it. Reports, answers and thank-you notes all come out the same size, with no recipient on them.",
-    fact: "Every envelope is 4,096 bytes",
+    fact: "Every envelope is 1,792 bytes",
   },
   {
     art: "mixnet",
@@ -114,7 +114,7 @@ const STEPS = [
   {
     art: "chain",
     title: "It lands on BNB Chain",
-    text: "Our relay pays the gas and drops the envelope in the contract. From then on nobody can delete it, change it or give it another date. That includes us.",
+    text: "A brand new account with nothing in it drops the envelope in the contract, and MegaFuel pays the gas. From then on nobody can delete it, change it or give it another date. That includes us.",
     fact: "The page checks the chain, not our word",
   },
   {
@@ -131,17 +131,17 @@ const STEPS = [
   },
 ];
 
-const PARTIES = ["The project", "Our relay", "BNB Chain", "Your Nym entry node", "Our web host"];
+const PARTIES = ["The project", "MegaFuel or our relay", "BNB Chain", "Your Nym entry node", "Our web host"];
 /** One value per party, in the same order. Empty means it does not learn this. */
 const SEES: [string, string[]][] = [
   ["What you wrote", ["Everything you typed", "", "", "", ""]],
   ["Which project it is for", ["That it is for them", "", "", "", ""]],
   ["When it arrived", ["The time it landed", "The time it was sent", "The time it landed", "", ""]],
-  ["IP address", ["", "A Nym exit's, not yours", "Our relay's", "Yours", "Yours"]],
+  ["IP address", ["", "A Nym exit's, not yours", "MegaFuel's or our relay's", "Yours", "Yours"]],
   ["Your wallet", ["", "", "", "", ""]],
   [
     "What else",
-    ["", "4,096 sealed bytes", "One more envelope", "That you use Nym", "That you opened the page"],
+    ["", "1,792 sealed bytes", "One more envelope", "That you use Nym", "That you opened the page"],
   ],
 ];
 
@@ -159,7 +159,7 @@ const STACK = [
   {
     logo: "bnb",
     name: "MegaFuel",
-    text: "Pays the gas when an empty account registers an identity. That is why trying Underdoor costs nothing.",
+    text: "Pays the gas for every envelope, so each one comes from a new, empty account and no server of ours is in the way.",
   },
   {
     logo: "nym",
@@ -171,7 +171,7 @@ const STACK = [
 const FAQ = [
   [
     "Is it free?",
-    "Yes. Our relay pays the gas on BSC testnet, and MegaFuel pays for practice identities. You need no wallet to report.",
+    "Yes. MegaFuel, BNB Chain's gas sponsor, pays for every envelope on BSC testnet. If it does not, our relay does. You need no wallet to report.",
   ],
   [
     "Why does it take half a minute?",
@@ -394,7 +394,7 @@ ${latency()}
 
 <section class="wrap band-s">
 <h2>One whole story on BSC testnet</h2>
-<p>It took ${story?.seconds} seconds through Nym. The last three transactions have the same sender, size and shape. Nothing in them says which one is the report.</p>
+<p>It took ${story?.seconds} seconds through Nym. The last three transactions have the same size and shape, and each has a sender that was never used before. Nothing in them says which one is the report.</p>
 <div class="scroll-x"><table><thead><tr><th>Step</th><th>Transaction</th></tr></thead><tbody>
 ${TOLD.map(([step, hash]) => `<tr><td>${step}</td><td>${hash ? tx(hash) : ""}</td></tr>`).join("\n")}
 </tbody></table></div>
