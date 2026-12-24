@@ -245,7 +245,12 @@ test("a report goes from a stranger to the project and back", async () => {
   await button("Confirm: valid and fixed").click();
   await view().getByRole("alert").waitFor();
   dropsFail = false;
+  // Here the message has its place above the letters, so on a phone it has to stay at the top of the screen.
+  await page.setViewportSize({ width: 375, height: 500 });
   await button("Confirm: valid and fixed").click();
+  const telling = await view().locator(".hint[role=status]").boundingBox();
+  expect(telling?.y).toBeGreaterThanOrEqual(0);
+  await page.setViewportSize({ width: 1280, height: 900 });
   await button("Confirmed in public").waitFor();
   await shot("inbox-confirmed");
   const badges = await createPublicClient({ chain: foundry, transport: http(RPC) }).getLogs({
