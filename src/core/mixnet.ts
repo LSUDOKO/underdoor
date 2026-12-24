@@ -13,29 +13,66 @@ function shuffled<T>(items: T[]): T[] {
     .map(({ item }) => item);
 }
 
+export type Mixnet = {
+  /** The only transport the app uses. */
+  transport: Transport;
+  /** Ends Nym at once, as a crash would. Every request fails until `renew`. */
+  cut: () => void;
+  /** Starts Nym again with a new identity and through another exit. Requests made meanwhile wait for it. */
+  renew: () => Promise<void>;
+};
+
 /**
- * Connects to the Nym mixnet and returns the only transport the app uses.
- *
  * Left alone, the tunnel first downloads the whole node directory to choose an exit, which took 40 seconds in our
  * tests. Instead it picks at random from a list that `bun run exits` built by sending real requests through each one.
- * When an exit does not answer, it tries another one. A tunnel that did connect cannot be started again in the same
- * page or process.
+ * When an exit does not answer, it tries another one.
  */
-export async function connectMixnet(): Promise<Transport> {
-  if (typeof document !== "undefined") allowOnly(await gatewayOrigins());
+async function enter(except?: string): Promise<string> {
   let failure: unknown;
-  for (const exit of shuffled(exits.addresses).slice(0, EXITS_TO_TRY)) {
+  for (const exit of shuffled(exits.addresses.filter((exit) => exit !== except)).slice(0, EXITS_TO_TRY)) {
     try {
       await setupMixTunnel({
         preferredIpr: exit,
         connectTimeoutMs: 30_000,
         clientId: `door-${crypto.randomUUID()}`,
       });
-      return mixFetch;
+      return exit;
     } catch (error) {
       failure = error;
       await disconnectMixTunnel().catch(() => {});
     }
   }
   throw failure;
+}
+
+/**
+ * Connects to the Nym mixnet. `renew` works in the browser only, with our patch to `mix-tunnel`: there the engine runs
+ * in a worker that can be replaced. In Node a process gets one tunnel.
+ */
+export async function connectMixnet(): Promise<Mixnet> {
+  if (typeof document !== "undefined") allowOnly(await gatewayOrigins());
+  let exit = await enter();
+  let ready: Promise<unknown> = Promise.resolve();
+  let line = new AbortController();
+  const end = (reason: string) => {
+    line.abort(new Error(reason));
+    return disconnectMixTunnel();
+  };
+  return {
+    async transport(url, init) {
+      await ready;
+      const signals = init?.signal ? [line.signal, init.signal] : [line.signal];
+      return mixFetch(url, { ...init, signal: AbortSignal.any(signals) });
+    },
+    cut: () => void end("Nym stopped. Nothing was sent another way."),
+    renew() {
+      const ended = end("Moving to another Nym exit.");
+      line = new AbortController();
+      const entered = ended.then(async () => {
+        exit = await enter(exit);
+      });
+      ready = entered;
+      return entered;
+    },
+  };
 }

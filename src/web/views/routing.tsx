@@ -78,6 +78,18 @@ async function tryToLeak(): Promise<Attempt[]> {
 export function RoutingView({ session, traces }: { session: Session | null; traces: Trace[] }) {
   const [ip, setIp] = useState("");
   const [attempts, setAttempts] = useState<Attempt[]>([]);
+  const [broken, setBroken] = useState<{ asked: string; attempts: Attempt[] } | null>(null);
+  const [armed, setArmed] = useState(false);
+
+  async function breakNym() {
+    if (!session) return;
+    session.cut("now");
+    const asked = await session.route.request("echo", ECHO).then(
+      () => "It got an answer. That must not happen.",
+      (error: unknown) => explain(error),
+    );
+    setBroken({ asked, attempts: await tryToLeak() });
+  }
 
   async function askEcho() {
     if (!session) return;
@@ -110,12 +122,51 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
             Try to leak
           </button>
           {attempts.length > 0 && (
-            <ul className="attempts" role="status">
+            <ul className="attempts" id="leaks" role="status">
               {attempts.map(({ host, result }) => (
                 <li key={host} data-result={result}>
                   {host}: {result === "blocked" ? "blocked by the page" : "LEAKED"}
                 </li>
               ))}
+            </ul>
+          )}
+        </div>
+        <div className="sheet glass">
+          <h2>What if Nym stops?</h2>
+          <p>Stops Nym for real, asks the echo service again, then tries to go around it.</p>
+          <div className="row">
+            <button type="button" onClick={() => void breakNym()} disabled={!session}>
+              Break Nym now
+            </button>
+            <button
+              type="button"
+              className="plain"
+              disabled={!session || armed}
+              onClick={() => {
+                session?.cut("next envelope");
+                setArmed(true);
+              }}
+            >
+              Break it when my next message goes out
+            </button>
+          </div>
+          {armed && (
+            <p className="hint" role="status">
+              Now <a href="#report">write a report</a> and send it. Nym will stop at that moment. Your text
+              stays, and sending it again connects through another exit.
+            </p>
+          )}
+          {broken && (
+            <ul className="attempts" role="status">
+              <li data-result="blocked">Through Nym: {broken.asked}</li>
+              <li
+                data-result={
+                  broken.attempts.every(({ result }) => result === "blocked") ? "blocked" : "leaked"
+                }
+              >
+                Around Nym: {broken.attempts.filter(({ result }) => result === "blocked").length} of{" "}
+                {broken.attempts.length} attempts blocked
+              </li>
             </ul>
           )}
         </div>

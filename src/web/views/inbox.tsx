@@ -76,6 +76,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
   const practise = () =>
     run(async () => {
       if (!session) return;
+      await session.freshExit();
       setBusy("Registering a free ERC-8004 identity. BNB Chain's MegaFuel pays the gas.");
       const label = "Practice project";
       if (!practice.current) {
@@ -91,6 +92,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
 
   const openForOwner = () =>
     run(async () => {
+      await session?.freshExit();
       setBusy("Waiting for your wallet. It only signs a message.");
       await publish(await browserWallet(), subjectFrom(kind, target.trim()), name.trim());
     });
@@ -103,7 +105,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
       setState({
         kind: "reading",
         keys,
-        letters: await lettersFor(session.client, keys),
+        letters: await lettersFor(session, keys),
         checking: false,
         sent,
       });
@@ -194,7 +196,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
                 onSend={async (body, onStep) => {
                   const reply = { kind: "reply", body } as const;
                   sealed.current = await sealOnce(sealed.current, returnKey, reply, state.keys.publicKey);
-                  await send(session.client, sealed.current, onStep);
+                  await send(session, sealed.current, onStep);
                   sealed.current = null;
                   setState({ ...state, sent: [...state.sent, { returnKey, body }] });
                 }}

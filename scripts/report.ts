@@ -150,7 +150,7 @@ type Session = {
 async function session(): Promise<Session> {
   const traces: Session["traces"] = { mixnet: [], direct: [] };
   const started = performance.now();
-  const transport = await connectMixnet();
+  const { transport } = await connectMixnet();
   const setupMs = Math.round(performance.now() - started);
   console.log(`Tunnel ready after ${(setupMs / 1000).toFixed(1)} s`);
 

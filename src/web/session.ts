@@ -1,19 +1,73 @@
 import { type Hex, keccak256 } from "viem";
 import { type Client, createClient } from "../core/client.ts";
 import { DOOR, RELAY } from "../core/config.ts";
-import type { Door } from "../core/door.ts";
+import { type Door, ENVELOPE_SIZE } from "../core/door.ts";
 import { type Keys, type Message, open, type Received, seal } from "../core/envelope.ts";
-import { createRoute, type Route, type Trace } from "../core/route.ts";
+import { createRoute, type Route, SPONSOR, type Trace } from "../core/route.ts";
 
-export type Session = { client: Client; route: Route };
+export type Line = "ready" | "moving" | "cut";
+export type Session = {
+  client: Client;
+  route: Route;
+  /**
+   * Every task starts with this. If something was sent through the current exit, or Nym was cut, it connects through
+   * another exit first. That way nobody at an exit or a server can tie two tasks of one visitor together.
+   */
+  freshExit: () => Promise<void>;
+  /** Stops Nym on purpose, now or at the moment the next envelope goes out. */
+  cut: (when: "now" | "next envelope") => void;
+};
 
-export async function connect(onTrace: (trace: Trace) => void): Promise<Session> {
+export async function connect(
+  onTrace: (trace: Trace) => void,
+  onLine: (line: Line) => void,
+): Promise<Session> {
   // Nym keeps its session keys in IndexedDB. Leave nothing from an earlier visit behind.
   for (const { name } of (await indexedDB.databases?.()) ?? []) if (name) indexedDB.deleteDatabase(name);
   // The Nym engine is large, so it loads after the page is readable.
   const { connectMixnet } = await import("../core/mixnet.ts");
-  const route = createRoute({ transport: await connectMixnet(), relay: RELAY, onTrace });
-  return { route, client: createClient({ route, door: DOOR }) };
+  const nym = await connectMixnet();
+  let used = false;
+  let cutNext = false;
+  const cut = () => {
+    used = true;
+    nym.cut();
+    onLine("cut");
+  };
+  const route = createRoute({
+    relay: RELAY,
+    onTrace,
+    transport(url, init) {
+      if (url === SPONSOR || url.startsWith(RELAY)) used = true;
+      const answer = nym.transport(url, init);
+      if (cutNext && url === SPONSOR && `${init?.body}`.length > 2 * ENVELOPE_SIZE) {
+        cutNext = false;
+        cut();
+      }
+      return answer;
+    },
+  });
+  return {
+    route,
+    client: createClient({ route, door: DOOR }),
+    async freshExit() {
+      if (!used) return;
+      used = false;
+      onLine("moving");
+      try {
+        await nym.renew();
+        onLine("ready");
+      } catch (error) {
+        used = true;
+        onLine("cut");
+        throw error;
+      }
+    },
+    cut(when) {
+      if (when === "now") cut();
+      else cutNext = true;
+    },
+  };
 }
 
 /**
@@ -39,7 +93,7 @@ export function stampInWorker(door: Door, id: Hex): Promise<bigint> {
 }
 
 export type Sealed = { to: Hex; text: string; envelope: Hex; opening: Hex };
-export type Step = "stamping" | "sending";
+export type Step = "moving" | "stamping" | "sending";
 export type Landed = { index: number; droppedAt: number };
 
 /** Seals once per message. After a failure the same envelope is sent again, so a report can never land twice. */
@@ -54,7 +108,13 @@ export async function sealOnce(
   return { to, text, ...(await seal(to, message, returnKey)) };
 }
 
-export async function send(client: Client, sealed: Sealed, onStep: (step: Step) => void): Promise<Landed> {
+export async function send(
+  { client, freshExit }: Session,
+  sealed: Sealed,
+  onStep: (step: Step) => void,
+): Promise<Landed> {
+  onStep("moving");
+  await freshExit();
   onStep("stamping");
   const stamp = await stampInWorker(client.door, keccak256(sealed.envelope));
   onStep("sending");
@@ -63,7 +123,8 @@ export async function send(client: Client, sealed: Sealed, onStep: (step: Step) 
 
 export type Letter = Landed & Received;
 
-export async function lettersFor(client: Client, keys: Keys): Promise<Letter[]> {
+export async function lettersFor({ client, freshExit }: Session, keys: Keys): Promise<Letter[]> {
+  await freshExit();
   const letters: Letter[] = [];
   for (const { index, droppedAt, envelope } of await client.envelopes()) {
     const opened = await open(keys, envelope);
