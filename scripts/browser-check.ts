@@ -1,6 +1,6 @@
 /**
  * Plays the whole story in Chrome on the published page, over the real mixnet: open a practice inbox, report, answer,
- * read the answer. Then asks an echo service for its address and tries to leak. Records every host Chrome contacts.
+ * read the answer, confirm the report in public, check the badge. Then asks an echo service for its address and tries to leak. Records every host Chrome contacts.
  *
  *   bun run report:browser [address]
  *
@@ -80,6 +80,10 @@ await button("Send").click();
 await view().getByText("You, just now").waitFor();
 await look();
 done("the project read it and answered");
+await button("Confirm: valid and fixed").click();
+await button("Confirmed in public").waitFor();
+await look();
+done("the project published a badge: valid and fixed");
 
 await tab("Read replies");
 await view().getByLabel("Return code").fill(code);
@@ -87,6 +91,10 @@ await button("Look for replies").click();
 await view().getByText("Received, thank you.").waitFor();
 await look();
 done("the reporter read the answer");
+await button("Check it on BNB Chain").click();
+await view().getByText("The project confirmed your report: valid and fixed.").waitFor();
+await look();
+done("the reporter found the badge on BNB Chain");
 
 await tab("Routing");
 /** The address an echo service saw, asked by the app. */
