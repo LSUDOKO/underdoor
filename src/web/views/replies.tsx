@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { parseCode } from "../../core/code.ts";
 import { type Keys, keysFrom } from "../../core/envelope.ts";
-import { CodeForm, WriteBack } from "../parts.tsx";
+import key from "../art/key.webp";
+import { Aside, CodeForm, WriteBack } from "../parts.tsx";
 import {
   explain,
   type Letter,
@@ -49,12 +50,24 @@ export function RepliesView({ session }: { session: Session | null }) {
 
   if (state.kind === "locked") {
     return (
-      <div className="sheet">
-        <CodeForm label="Return code" action="Look for replies" onCode={unlock} />
-        <p className="hint">
-          This page downloads every envelope and tries your code on each one, so no server learns which is
-          yours.
-        </p>
+      <div className="beside">
+        <div className="sheet glass">
+          <h2>Open your answer</h2>
+          <CodeForm label="Return code" action="Look for replies" onCode={unlock} />
+          <p className="hint">
+            This page downloads every envelope and tries your code on each one, so no server learns which is
+            yours.
+          </p>
+        </div>
+        <Aside
+          art={key}
+          title="One code, one report"
+          points={[
+            "You got the code when you sent the report.",
+            "It turns into a key inside this page. The code goes nowhere.",
+            "Write back as often as you like. The project still does not learn who you are.",
+          ]}
+        />
       </div>
     );
   }
@@ -64,7 +77,7 @@ export function RepliesView({ session }: { session: Session | null }) {
   );
   const inboxKey = replies.at(-1)?.returnKey;
   return (
-    <div className="sheet">
+    <div className="sheet glass">
       <h2>{replies.length ? "The project wrote back." : "No reply yet."}</h2>
       {!replies.length && <p>Keep your code and look again later. Replies stay on BNB Chain.</p>}
       <ol className="letters">
