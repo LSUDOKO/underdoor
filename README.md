@@ -174,18 +174,19 @@ The link chooses the project in the form, but only from the list that BNB Chain 
 
 The page sends everything with Nym's [`mix-fetch`](https://www.npmjs.com/package/@nymproject/mix-fetch), and [`src/core/route.ts`](src/core/route.ts) is the only module that calls it. Every request names a flow, and each flow lists the hosts it may reach.
 
-| Flow                                      | Goes to                 | Route                                                 |
-| ----------------------------------------- | ----------------------- | ----------------------------------------------------- |
-| Read project inboxes                      | Two BSC RPC operators   | Nym                                                   |
-| Read envelopes, and confirm one landed    | Two BSC RPC operators   | Nym                                                   |
-| Read the signing nonce of a project owner | BSC RPC                 | Nym                                                   |
-| Wait for a transaction                    | BSC RPC                 | Nym                                                   |
-| Drop an envelope                          | BNB Attestation Service | Holds badges that say a report was valid and is fixed | Reporters would have to choose between credit and staying unknown |
-| MegaFuel                                  | Nym                     |
-| Drop it when MegaFuel does not pay        | Our relay               | Nym                                                   |
-| Open an inbox                             | Our relay               | Nym                                                   |
-| Register an ERC-8004 identity             | MegaFuel                | Nym                                                   |
-| Ask which IP servers see                  | api.ipify.org           | Nym                                                   |
+| Flow                                      | Goes to               | Route |
+| ----------------------------------------- | --------------------- | ----- |
+| Read project inboxes                      | Two BSC RPC operators | Nym   |
+| Read envelopes, and confirm one landed    | Two BSC RPC operators | Nym   |
+| Read the signing nonce of a project owner | BSC RPC               | Nym   |
+| Wait for a transaction                    | BSC RPC               | Nym   |
+| Drop an envelope                          | MegaFuel              | Nym   |
+| Drop it when MegaFuel does not pay        | Our relay             | Nym   |
+| Open an inbox                             | Our relay             | Nym   |
+| Publish a badge                           | Our relay             | Nym   |
+| Check a badge                             | Two BSC RPC operators | Nym   |
+| Register an ERC-8004 identity             | MegaFuel              | Nym   |
+| Ask which IP servers see                  | api.ipify.org         | Nym   |
 
 These connections do not use the mixnet:
 
@@ -240,11 +241,12 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 
 ## Use of the BNB stack
 
-| Part                       | What it does here                                                                                                                                                                                                           | Without it                                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                                                                                                                                           | The relay could drop or reorder reports in secret |
-| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service                                                                                                                  | Agents have no `owner()` to check                 |
-| MegaFuel                   | Pays for every envelope and for practice identities. A policy with a small deposit sponsors `drop` on our contract, so a report comes from a new, empty account and not from a server of ours. `bun run sponsor` sets it up | Our relay would have to post every report         |
+| Part                       | What it does here                                                                                                                                                                                                           | Without it                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| BNB Smart Chain            | Holds inbox keys and envelopes that no one can delete or backdate                                                                                                                                                           | The relay could drop or reorder reports in secret                 |
+| ERC-8004 identity registry | Lets an AI agent's owner open a verified inbox. The agent's card names Underdoor as its `security` service                                                                                                                  | Agents have no `owner()` to check                                 |
+| BNB Attestation Service    | Holds badges that say a report was valid and is fixed                                                                                                                                                                       | Reporters would have to choose between credit and staying unknown |
+| MegaFuel                   | Pays for every envelope and for practice identities. A policy with a small deposit sponsors `drop` on our contract, so a report comes from a new, empty account and not from a server of ours. `bun run sponsor` sets it up | Our relay would have to post every report                         |
 
 ## Limits
 
@@ -297,7 +299,8 @@ Use a new account that holds a little tBNB and nothing else. Put HTTPS in front 
 | ------------------------------- | ------------------------------------------------------------------- |
 | [`contracts/`](contracts)       | The contract and its Foundry tests                                  |
 | [`src/core/`](src/core)         | Sealing, stamps, routing, chain client                              |
-| [`src/relay/`](src/relay)       | Cloudflare Worker that pays the gas                                 |
+| [`src/relay/`](src/relay)       | Pays the gas. Runs on Cloudflare, or on any computer with Bun       |
+| [`src/agent/`](src/agent)       | The MCP server for AI agents, and the watcher                       |
 | [`src/web/`](src/web)           | The app, one page with five views                                   |
 | [`src/web/site/`](src/web/site) | The public pages, written at build time from the reports in `docs/` |
 | [`scripts/`](scripts)           | Build, deploy, Nym exit test, routing report                        |
