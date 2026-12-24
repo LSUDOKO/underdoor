@@ -175,7 +175,16 @@ test("a report goes from a stranger to the project and back", async () => {
   const loaded = toWebHost.length;
   await tab("Project inbox");
   await shot("inbox");
+  // On a phone, what the app is doing shows above the menu while it works.
+  await page.setViewportSize({ width: 375, height: 700 });
   await button("Open a practice inbox").click();
+  const menu = await page.getByRole("navigation").boundingBox();
+  const doing = await view().locator(".hint[role=status]").boundingBox();
+  if (!menu || !doing) throw new Error("The menu or the message is missing.");
+  expect(doing.y).toBeGreaterThan(0);
+  expect(doing.y + doing.height).toBeLessThanOrEqual(menu.y);
+  await page.screenshot({ path: `${SHOTS}/phone-working.png` });
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.getByText("Practice project has an inbox.").waitFor();
   await shot("inbox-opened");
 
