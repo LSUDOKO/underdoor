@@ -1,96 +1,96 @@
 {
-  "createdAt": "2026-12-23T20:54:00.422Z",
-  "run": "https://github.com/LSUDOKO/underdoor/actions/runs/51435231780",
+  "createdAt": "2026-12-24T11:08:58.194Z",
+  "run": "https://github.com/LSUDOKO/underdoor/actions/runs/51571850091",
   "page": "https://underdoor.adoranto737.workers.dev",
   "steps": [
     {
       "step": "connected to Nym",
-      "atSecond": 12
+      "atSecond": 13
     },
     {
       "step": "registered an ERC-8004 agent and opened its inbox",
-      "atSecond": 69
+      "atSecond": 57
     },
     {
       "step": "dropped a report",
-      "atSecond": 96
+      "atSecond": 106
     },
     {
       "step": "the project read it and answered",
-      "atSecond": 132
+      "atSecond": 118
     },
     {
       "step": "the reporter read the answer",
-      "atSecond": 134
+      "atSecond": 123
     }
   ],
   "sourceIp": {
-    "mixnet": "213.183.63.103",
-    "direct": "20.83.231.19",
+    "mixnet": "157.173.36.4",
+    "direct": "20.115.230.109",
     "directIsRedacted": false
   },
   "contacted": {
-    "https://underdoor.adoranto737.workers.dev": 9,
+    "https://underdoor.adoranto737.workers.dev": 10,
     "https://validator.nymtech.net": 7,
-    "wss://nym-exit.ro-21.lunardao.net:9001": 2
+    "wss://node-05.privacymeow.fyi:9001": 2
   },
   "toWebHostAfterLoading": 0,
   "flows": [
     {
       "flow": "Read the list of project inboxes",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
-      "sent": "8",
+      "sent": "10",
       "failed": "0",
-      "median": "1.6 s"
+      "median": "2.5 s"
     },
     {
       "flow": "Read sealed envelopes, and confirm one landed",
       "host": "bsc-testnet-rpc.publicnode.com, bsc-testnet-dataseed.bnbchain.org",
-      "sent": "48",
+      "sent": "36",
       "failed": "0",
-      "median": "0.9 s"
+      "median": "5.5 s"
     },
     {
       "flow": "Read the signing nonce of a project owner",
       "host": "bsc-testnet-rpc.publicnode.com",
       "sent": "1",
       "failed": "0",
-      "median": "0.8 s"
+      "median": "0.6 s"
     },
     {
       "flow": "Wait for a transaction",
       "host": "bsc-testnet-rpc.publicnode.com",
-      "sent": "10",
+      "sent": "2",
       "failed": "0",
-      "median": "0.8 s"
+      "median": "2.5 s"
     },
     {
       "flow": "Drop an envelope",
       "host": "underdoor-relay.adoranto737.workers.dev",
       "sent": "2",
       "failed": "0",
-      "median": "3.1 s"
+      "median": "1.9 s"
     },
     {
       "flow": "Open a project inbox",
       "host": "underdoor-relay.adoranto737.workers.dev",
       "sent": "1",
       "failed": "0",
-      "median": "9.4 s"
+      "median": "5.1 s"
     },
     {
       "flow": "Register an ERC-8004 identity, gas paid by MegaFuel",
       "host": "bsc-megafuel-testnet.nodereal.io",
       "sent": "2",
       "failed": "0",
-      "median": "17.3 s"
+      "median": "17.8 s"
     },
     {
       "flow": "Ask an echo service which IP it sees",
       "host": "api.ipify.org",
       "sent": "1",
       "failed": "0",
-      "median": "7.9 s"
+      "median": "9.0 s"
     }
   ],
   "attempts": [

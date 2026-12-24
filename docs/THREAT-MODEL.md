@@ -39,7 +39,7 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A script on the page goes around Nym.** The page's security policy allows connections only to Nym's directory and gateways, and WebRTC is removed. This stops mistakes and careless libraries. Hostile code inside the page itself could still read what you type, so the page loads no outside scripts.
 
-**The web host notices when a visitor sends something.** The page loads everything it needs at the start and does not contact the web host again. Both browser checks fail if it does.
+**The web host notices when a visitor sends something.** The app loads everything it needs at the start, pictures included, and does not contact the web host again. Both browser checks fail if it does. The public pages, such as this one on the website, are ordinary pages and make ordinary requests.
 
 **The relay links two actions of one visitor.** One page session uses one Nym exit. The page warns a visitor who opened an inbox and then writes a report in the same tab.
 

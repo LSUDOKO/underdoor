@@ -112,8 +112,8 @@ h2 {
   position: absolute;
   top: 12%;
   left: 50%;
-  width: clamp(12rem, 22vw, 21rem);
-  margin-left: calc(clamp(12rem, 22vw, 21rem) / -2);
+  width: clamp(12rem, min(22vw, 36vh), 21rem);
+  margin-left: calc(clamp(12rem, min(22vw, 36vh), 21rem) / -2);
   transform: rotateX(62deg);
   filter: drop-shadow(0 30px 24px rgb(0 0 0 / 75%));
 }
@@ -316,6 +316,8 @@ h2 {
   border-radius: 1.75rem;
 }
 .tour video {
+  display: block;
+  height: auto;
   width: 100%;
   border-radius: 1.25rem;
 }

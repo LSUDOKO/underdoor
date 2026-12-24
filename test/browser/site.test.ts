@@ -102,6 +102,21 @@ test("the card shows what each party learns, and hides the rest", async () => {
   await page.context().close();
 }, 30_000);
 
+test("the menu closes on a phone, and leads to the first step", async () => {
+  const [page] = await open("/", { viewport: { width: 375, height: 812 } });
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.locator("#menu").getByRole("link", { name: "Who sees what" }).click();
+  await page.locator("#menu").waitFor({ state: "hidden" });
+  await page.context().close();
+
+  const [wide] = await open("/#sees", { viewport: { width: 1440, height: 900 } });
+  await wide.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "How it works" }).click();
+  await wide.waitForTimeout(1500);
+  expect(await wide.getByText("Step 1 of 6").isVisible()).toBe(true);
+  expect(await wide.getByText("Step 6 of 6").isVisible()).toBe(false);
+  await wide.context().close();
+}, 30_000);
+
 test("an old link into the app still opens the app", async () => {
   const [page] = await open("/#report");
   await page.waitForURL(at("/app#report"));

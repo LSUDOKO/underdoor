@@ -1,3 +1,5 @@
+import browserCheck from "../../../docs/browser-check.json" with { type: "json" };
+
 /** The parts of the front page that rest on outside sources, and the film. Each source was opened on 24 December 2026. */
 export const problem = `<a href="https://state.disclose.io/">disclose.io lists 75 confirmed legal threats</a> against people who reported security holes in good faith, from 2000 to 2026. In a 2016 survey of 414 researchers, <a href="https://www.ntia.gov/files/ntia/publications/2016_ntia_a_a_vulnerability_disclosure_insights_report.pdf">60 percent named legal action</a> as a reason they might not work with a vendor.`;
 
@@ -31,4 +33,12 @@ export const cases = `<ul class="wrap cases">
 ${CASES.map(({ title, text, source, href }) => `<li><h3>${title}</h3><p>${text}</p><a href="${href}">${source}</a></li>`).join("\n")}
 </ul>`;
 
-export const tour = "";
+const seconds = browserCheck.steps.at(-1)?.atSecond ?? 0;
+export const tour = `<section class="wrap band tour">
+<div class="copy">
+<h2>The whole story, on the real thing</h2>
+<p>Recorded on this site on ${browserCheck.createdAt.slice(0, 10)}, over the real Nym mixnet and BSC testnet.</p>
+</div>
+<div class="tour-frame glass"><video src="./media/tour.mp4" poster="./media/tour.webp" width="1280" height="868" controls muted loop playsinline preload="none" aria-label="A practice inbox opens, a report is written, sealed and sent, the project answers, the stranger reads the answer, and nine attempts to go around Nym are refused"></video></div>
+<p class="hint">Getting to the answer took ${seconds} seconds. The waits are sped up and marked in the film. A script did the clicking.</p>
+</section>`;
