@@ -1,6 +1,7 @@
 import { gsap } from "gsap";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Hex } from "viem";
+import type { BadgeKey } from "../core/client.ts";
 import { DOOR } from "../core/config.ts";
 import envelope from "./art/envelope.webp";
 import { calm } from "./glass.ts";
@@ -111,6 +112,25 @@ export function ProofButton({ landed, opening }: { landed: Landed; opening: Hex 
       }}
     >
       Save proof file
+    </button>
+  );
+}
+
+/** What the reporter shows to others. It does not hold the report, only which envelope was confirmed. */
+export function BadgeButton({ index, uid, salt }: { index: number } & BadgeKey) {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        save(`underdoor-badge-${index}.json`, {
+          door: DOOR.address,
+          chainId: DOOR.chainId,
+          index,
+          badge: { uid, salt },
+        })
+      }
+    >
+      Save badge file
     </button>
   );
 }

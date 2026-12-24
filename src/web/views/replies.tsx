@@ -1,8 +1,9 @@
 import { useRef, useState } from "react";
+import type { CheckedBadge } from "../../core/client.ts";
 import { parseCode } from "../../core/code.ts";
-import { type Keys, keysFrom } from "../../core/envelope.ts";
+import { commitmentOf, type Keys, keysFrom } from "../../core/envelope.ts";
 import key from "../art/key.webp";
-import { Aside, CodeForm, WriteBack } from "../parts.tsx";
+import { Aside, BadgeButton, CodeForm, WriteBack } from "../parts.tsx";
 import {
   explain,
   type Letter,
@@ -16,6 +17,51 @@ import {
 
 type State =
   { kind: "locked" } | { kind: "open"; keys: Keys; letters: Letter[]; sent: string[]; checking: boolean };
+
+type BadgeMessage = Extract<Letter["message"], { kind: "badge" }>;
+
+/** The envelope only says that a badge exists. Looking it up tells a server which one, so the visitor decides when. */
+function BadgeCard({ session, badge }: { session: Session | null; badge: BadgeMessage }) {
+  const [checked, setChecked] = useState<CheckedBadge | null>(null);
+  const [note, setNote] = useState("");
+
+  async function check() {
+    if (!session) return;
+    setNote("Asking two BNB Chain servers through Nym.");
+    try {
+      await session.freshExit();
+      const stored = (await session.client.envelopes())[badge.index];
+      if (!stored) throw new Error(`There is no envelope ${badge.index} on chain.`);
+      setChecked(await session.client.checkBadge(commitmentOf(stored.envelope), badge));
+      setNote("");
+    } catch (cause) {
+      setNote(explain(cause));
+    }
+  }
+
+  return (
+    <div className="code-card">
+      <h3>
+        {checked
+          ? "The project confirmed your report: valid and fixed."
+          : "The project says it confirmed your report in public."}
+      </h3>
+      <p>
+        {checked
+          ? `Its owner signed that on BNB Chain on ${when(checked.confirmedAt)} and cannot take it back. The badge does not say which report it was. Only you and the project can show that.`
+          : "Check that the badge is on BNB Chain and comes from the owner of the project."}
+      </p>
+      {checked ? (
+        <BadgeButton {...badge} />
+      ) : (
+        <button type="button" onClick={() => void check()}>
+          Check it on BNB Chain
+        </button>
+      )}
+      {note && <p role="status">{note}</p>}
+    </div>
+  );
+}
 
 export function RepliesView({ session }: { session: Session | null }) {
   const [state, setState] = useState<State>({ kind: "locked" });
@@ -75,11 +121,19 @@ export function RepliesView({ session }: { session: Session | null }) {
   const replies = state.letters.flatMap((letter) =>
     letter.message.kind === "reply" ? [{ ...letter, message: letter.message }] : [],
   );
-  const inboxKey = replies.at(-1)?.returnKey;
+  const badges = state.letters.flatMap((letter) =>
+    letter.message.kind === "badge" ? [{ ...letter, message: letter.message }] : [],
+  );
+  const inboxKey = [...replies, ...badges].sort((a, b) => a.index - b.index).at(-1)?.returnKey;
   return (
     <div className="sheet glass">
-      <h2>{replies.length ? "The project wrote back." : "No reply yet."}</h2>
-      {!replies.length && <p>Keep your code and look again later. Replies stay on BNB Chain.</p>}
+      <h2>{replies.length || badges.length ? "The project wrote back." : "No reply yet."}</h2>
+      {badges.map(({ index, message }) => (
+        <BadgeCard key={index} session={session} badge={message} />
+      ))}
+      {!replies.length && !badges.length && (
+        <p>Keep your code and look again later. Replies stay on BNB Chain.</p>
+      )}
       <ol className="letters">
         {replies.map((letter) => (
           <li key={letter.index}>

@@ -12,7 +12,7 @@ import {
   type Subject,
   securityTxt,
 } from "../../core/door.ts";
-import { type Keys, keysFrom } from "../../core/envelope.ts";
+import { commitmentOf, type Keys, keysFrom } from "../../core/envelope.ts";
 import { CodeCard, CodeForm, CopyButton, ProofButton, WriteBack } from "../parts.tsx";
 import {
   explain,
@@ -77,6 +77,9 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
   const sealed = useRef<Sealed | null>(null);
   /** Kept across retries. The relay can post an inbox and still answer with an error. */
   const code = useRef("");
+  /** Owners of practice projects from this tab. A real owner signs with a wallet. */
+  const practised = useRef(new Map<bigint, ReturnType<typeof privateKeyToAccount>>());
+  const [confirmed, setConfirmed] = useState<number[]>([]);
   const practice = useRef<{ account: ReturnType<typeof privateKeyToAccount>; agentId: bigint } | null>(null);
 
   async function publish(signer: Signer, subject: Subject, label: string) {
@@ -112,6 +115,7 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
           account,
           agentId: await session.client.registerIdentity(account, agentCard(label, PAGE)),
         };
+        practised.current.set(practice.current.agentId, account);
       }
       const { account, agentId } = practice.current;
       await publish(account, { target: IDENTITY_REGISTRY, agentId }, label);
@@ -122,6 +126,27 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
       await session?.freshExit();
       setBusy("Waiting for your wallet. It only signs a message.");
       await publish(await browserWallet(), subjectFrom(kind, target.trim()), name.trim());
+    });
+
+  /** Publishes the badge, then sends the reporter what connects it to their report. */
+  const confirm = (letter: Letter) =>
+    run(async () => {
+      if (!session || state.kind !== "reading" || letter.message.kind !== "report") return;
+      const stored = (await session.client.envelopes())[letter.index];
+      if (!stored) return;
+      const subject = { target: letter.message.target, agentId: BigInt(letter.message.agentId) };
+      await session.freshExit();
+      setBusy("Sign that this report was valid and is fixed. Then it goes to BNB Attestation Service.");
+      const own = subject.target === IDENTITY_REGISTRY && practised.current.get(subject.agentId);
+      const key = await session.client.confirm(
+        own || (await browserWallet()),
+        { ...subject, commitment: commitmentOf(stored.envelope) },
+        (id) => stampInWorker(session.client.door, id),
+      );
+      setBusy("Telling the reporter, in a sealed envelope.");
+      const message = { kind: "badge", index: letter.index, ...key } as const;
+      await send(session, await sealOnce(null, letter.returnKey, message, state.keys.publicKey), () => {});
+      setConfirmed((all) => [...all, letter.index]);
     });
 
   async function read(keys: Keys) {
@@ -185,6 +210,11 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
           </button>
         </div>
         {!reports.length && <p>Nothing has come under the door yet.</p>}
+        {busy && (
+          <p className="hint" role="status">
+            {busy}
+          </p>
+        )}
         {error && (
           <p className="problem" role="alert">
             {error}
@@ -230,7 +260,21 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
                 }}
               />
             )}
-            <ProofButton landed={{ index, droppedAt }} opening={opening} />
+            <div className="row">
+              <ProofButton landed={{ index, droppedAt }} opening={opening} />
+              <button
+                type="button"
+                className="plain"
+                disabled={!!busy || confirmed.includes(index)}
+                onClick={() => confirm({ index, droppedAt, opening, returnKey, message })}
+              >
+                {confirmed.includes(index) ? "Confirmed in public" : "Confirm: valid and fixed"}
+              </button>
+            </div>
+            <p className="hint">
+              Confirming is public and final. It says that your project got a valid report and fixed it, not
+              which one. Do it only after the fix is live.
+            </p>
           </article>
         ))}
       </div>

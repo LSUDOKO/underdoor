@@ -12,10 +12,12 @@ import {
   isHex,
   keccak256,
   numberToHex,
+  type TypedDataDefinition,
   toEventSelector,
   zeroHash,
 } from "viem";
 import { generatePrivateKey, type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
+import { BAS, type Badge, badgeTypedData, basAbi, decodeBadge, reportHash, SCHEMA_UID } from "./badge.ts";
 import {
   type Door,
   doorAbi,
@@ -32,6 +34,7 @@ import shipped from "./snapshot.json" with { type: "json" };
 const PAGE = 16;
 /** The servers only answer with a hash here, so one question can cover more. */
 const SNAPSHOT_PAGE = 256;
+const ATTESTED = toEventSelector("Attested(address,address,bytes32,bytes32)");
 const TRANSFER = toEventSelector("Transfer(address,address,uint256)");
 
 /** The relay sends a word, never a sentence. A hostile relay cannot put its own text on the page. */
@@ -39,6 +42,7 @@ const REFUSALS: Record<string, string> = {
   NotOwner: "This account does not control that project.",
   BadSignature: "The signature does not match, or it was already used.",
   BadName: "The name must be 1 to 64 bytes.",
+  InvalidSignature: "The signature does not match, or it was already used.",
   Expired: "The signature is older than 15 minutes. Sign again.",
   BadStamp: "The stamp is not valid. Try again.",
   Unavailable: "The relay could not reach BNB Chain. Try again.",
@@ -60,7 +64,10 @@ const RpcReply = v.union([
   v.object({ result: v.unknown() }),
   v.object({ error: v.object({ message: v.string() }) }),
 ]);
-const RelayReply = v.union([v.object({ ok: v.literal(true) }), v.object({ error: v.string() })]);
+const RelayReply = v.union([
+  v.object({ ok: v.literal(true), tx: v.optional(HexString) }),
+  v.object({ error: v.string() }),
+]);
 const Receipt = v.nullable(
   v.object({
     status: v.picklist(["0x0", "0x1"]),
@@ -80,10 +87,14 @@ class RpcError extends Error {
 /** A private key account, or a browser wallet. */
 export type Signer = {
   address: Address;
-  signTypedData: (data: ReturnType<typeof openInboxTypedData>) => Promise<Hex>;
+  signTypedData: (data: TypedDataDefinition) => Promise<Hex>;
 };
 
 export type StoredEnvelope = { index: number; droppedAt: number; envelope: Hex };
+
+/** What connects a public badge to one report. Whoever has it can show that this report was confirmed. */
+export type BadgeKey = { uid: Hex; salt: Hex };
+export type CheckedBadge = Subject & { attester: Address; confirmedAt: number };
 
 /** Envelopes that ship with the app, written by `bun run snapshot`: when each landed, and its bytes in base64. */
 const Snapshot = v.object({ door: v.string(), envelopes: v.array(v.tuple([v.number(), v.string()])) });
@@ -116,9 +127,14 @@ export function createClient(options: {
   const call = async (flow: Flow, host: string, data: Hex, to: Address = door.address): Promise<Hex> =>
     v.parse(HexString, await rpc(flow, host, "eth_call", [{ to, data }, "latest"]));
 
-  async function relay(flow: "dropByRelay" | "openInbox", path: string, body: unknown): Promise<void> {
+  async function relay(
+    flow: "dropByRelay" | "openInbox" | "publishBadge",
+    path: string,
+    body: unknown,
+  ): Promise<Hex | undefined> {
     const reply = v.parse(RelayReply, await post(flow, `${route.relay}${path}`, body));
     if ("error" in reply) throw new Error(REFUSALS[reply.error] ?? "The relay refused this.");
+    return reply.tx;
   }
 
   async function inboxesFrom(host: string): Promise<Inbox[]> {
@@ -285,6 +301,34 @@ export function createClient(options: {
       );
   }
 
+  /** Reads a badge from two servers. Throws unless the project's owner confirmed exactly this envelope. */
+  async function checkBadge(commitment: Hex, { uid, salt }: BadgeKey): Promise<CheckedBadge> {
+    const ask = async (to: Address, data: Hex) => {
+      const answers = await Promise.all(hosts.map((host) => call("badge", host, data, to)));
+      if (new Set(answers).size > 1) throw new Error("Two servers gave different answers. Try again later.");
+      return answers[0] ?? "0x";
+    };
+    const { schema, attester, time, revocationTime, data } = decodeFunctionResult({
+      abi: basAbi,
+      functionName: "getAttestation",
+      data: await ask(BAS, encodeFunctionData({ abi: basAbi, functionName: "getAttestation", args: [uid] })),
+    });
+    const badge = decodeBadge(data);
+    if (schema !== SCHEMA_UID || revocationTime || badge?.report !== reportHash(commitment, salt)) {
+      throw new Error("BNB Chain has no such badge for this report.");
+    }
+    const { target, agentId } = badge;
+    const owns = encodeFunctionData({
+      abi: doorAbi,
+      functionName: "controls",
+      args: [attester, target, agentId],
+    });
+    if (!hexToBigInt(await ask(door.address, owns))) {
+      throw new Error("The account that signed this badge does not control the project.");
+    }
+    return { target, agentId, attester, confirmedAt: Number(time) };
+  }
+
   return {
     door,
 
@@ -368,6 +412,53 @@ export function createClient(options: {
     },
 
     /** Registers a new ERC-8004 identity from an empty account. MegaFuel, BNB Chain's gas sponsor, pays. */
+    checkBadge,
+
+    /** The project says in public that a report was valid and is fixed, without saying which one. */
+    async confirm(
+      account: Signer,
+      { commitment, ...subject }: Subject & { commitment: Hex },
+      stampFor: (id: Hex) => bigint | Promise<bigint>,
+    ): Promise<BadgeKey> {
+      const salt = bytesToHex(crypto.getRandomValues(new Uint8Array(32)));
+      const badge: Badge = {
+        target: subject.target,
+        agentId: subject.agentId,
+        report: reportHash(commitment, salt),
+      };
+      const attester = account.address;
+      const ask = encodeFunctionData({ abi: basAbi, functionName: "getNonce", args: [attester] });
+      const nonce = hexToBigInt(await call("nonce", primary, ask, BAS));
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 15 * 60);
+      const typed = badgeTypedData(door.chainId, badge, {
+        attester,
+        nonce,
+        deadline,
+      });
+      const tx = await relay("publishBadge", "/badge", {
+        report: badge.report,
+        target: badge.target,
+        agentId: `${badge.agentId}`,
+        attester,
+        nonce: `${nonce}`,
+        deadline: `${deadline}`,
+        stamp: `${await stampFor(hashTypedData(typed))}`,
+        signature: await account.signTypedData(typed),
+      });
+      if (!tx) throw new Error("The relay did not say where the badge is.");
+      const { logs } = await receipt(tx);
+      const uid = logs.find((log) => isAddressEqual(log.address, BAS) && log.topics[0] === ATTESTED)?.data;
+      if (!uid) throw new Error("The badge was not published.");
+      // The relay named the transaction, so its word is worth nothing until both servers show the badge.
+      const key = { uid, salt };
+      await landed(
+        () => checkBadge(commitment, key).catch(() => null),
+        new Error("BNB Chain does not show the badge yet. Try again."),
+        SPONSORED_MS,
+      );
+      return key;
+    },
+
     async registerIdentity(account: PrivateKeyAccount, uri: string): Promise<bigint> {
       const data = encodeFunctionData({ abi: registryAbi, functionName: "register", args: [uri] });
       const gas = 700_000n;

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, setDefaultTimeout, test } from "bun:test";
 import {
   type Abi,
   type Address,
+  concat,
   createPublicClient,
   createWalletClient,
   getAddress,
@@ -10,10 +11,12 @@ import {
   http,
   keccak256,
   toFunctionSelector,
+  zeroAddress,
   zeroHash,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
+import { BAS, SCHEMA, SCHEMA_REGISTRY, schemaAbi } from "../src/core/badge.ts";
 import { type Client, createClient, type Snapshot } from "../src/core/client.ts";
 import { type Door, openInboxTypedData } from "../src/core/door.ts";
 import { commitmentOf, keysFrom, type Message, open, openCommitment, seal } from "../src/core/envelope.ts";
@@ -121,6 +124,17 @@ beforeAll(async () => {
     CHAIN_ID: `${foundry.id}`,
   };
   relay = new Payer(memory(kept), env);
+  const { contracts } = await Bun.file("test/fixtures/bas.json").json();
+  for (const [at, code] of Object.entries(contracts))
+    await reader.request({ method: "anvil_setCode", params: [at, code] } as never);
+  await reader.waitForTransactionReceipt({
+    hash: await wallet.writeContract({
+      address: SCHEMA_REGISTRY,
+      abi: schemaAbi,
+      functionName: "register",
+      args: [SCHEMA, zeroAddress, false],
+    }),
+  });
 });
 afterAll(() => chain.kill());
 
@@ -214,7 +228,9 @@ test("more envelopes than fit in one page all come back", async () => {
   const keys = await keysOf(3);
   for (let i = 0; i < 17; i++) await drop(c, (await seal(keys.publicKey, reply(`${i}`), zeroHash)).envelope);
   const mine = await Promise.all((await client().envelopes()).map((e) => open(keys, e.envelope)));
-  expect(mine.flatMap((o) => o?.message.body ?? [])).toEqual(Array.from({ length: 17 }, (_, i) => `${i}`));
+  expect(mine.flatMap((o) => (o?.message.kind === "reply" ? o.message.body : []))).toEqual(
+    Array.from({ length: 17 }, (_, i) => `${i}`),
+  );
 });
 
 test("envelopes that ship with the app are not downloaded again, and a wrong one is not believed", async () => {
@@ -359,6 +375,32 @@ test("one stamp pays for one inbox, and a costly wallet contract gets nothing", 
   expect(await spent(() => post("/inbox", costly))).toBe(0n);
 });
 
+test("a project confirms a report in public, and only the salt says which one", async () => {
+  const target = await newVault();
+  const reporter = await keysOf(30);
+  const c = client();
+  const { envelope } = await drop(c, (await seal(reporter.publicKey, reply("bug"), zeroHash)).envelope);
+  const other = await drop(c, (await seal(reporter.publicKey, reply("other"), zeroHash)).envelope);
+  const commitment = commitmentOf(envelope);
+  const key = await c.confirm(owner, { target, agentId: 0n, commitment }, stampFor);
+
+  expect(await client().checkBadge(commitment, key)).toMatchObject({ target, attester: owner.address });
+  await expect(c.checkBadge(commitmentOf(other.envelope), key)).rejects.toThrow("no such badge");
+  await expect(c.checkBadge(commitment, { ...key, salt: zeroHash })).rejects.toThrow("no such badge");
+  const stored = await reader.request({
+    method: "eth_call",
+    params: [{ to: BAS, data: concat([toFunctionSelector("getAttestation(bytes32)"), key.uid]) }, "latest"],
+  });
+  expect(stored).not.toContain(commitment.slice(2));
+
+  const thief = privateKeyToAccount(generatePrivateKey());
+  const before = await relayBalance();
+  await expect(c.confirm(thief, { target, agentId: 0n, commitment }, stampFor)).rejects.toThrow(
+    "does not control",
+  );
+  expect(await relayBalance()).toBe(before);
+});
+
 test("two reports sent in the same moment both land", async () => {
   // Public servers share the load, and one that has not heard of the last transaction gives its number out again.
   let first: string | undefined;
@@ -420,7 +462,7 @@ test("requests that only wait on the chain do not hold up a report", async () =>
   });
   const { envelope } = await seal((await keysOf(14)).publicKey, reply("quick"), zeroHash);
   const stamp = `${stampFor(keccak256(envelope))}`;
-  expect(await (await post("/drop", { envelope, stamp })).json()).toEqual({ ok: true });
+  expect(await (await post("/drop", { envelope, stamp })).json()).toMatchObject({ ok: true });
   expect(junkAnswered).toBe(false);
   await waiting;
   relay = new Payer(memory(kept), env);

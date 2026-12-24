@@ -22,6 +22,12 @@ Underdoor protects one thing first: the link between a report and the person who
 
 **A project tries to unmask a reporter by timing.** Nym delays and mixes packets. A reporter who sends minutes after touching the contract with their own wallet gives that link away without us. Wait before you report.
 
+**A public badge gives a reporter away.** The badge holds a salted hash, so nobody can match it to an envelope without the salt. It does show that the project confirmed some report at that time. A project that has received one report only has little to hide behind, so it can wait before it confirms.
+
+**A project hands out badges for nothing.** It can confirm a report that it sent itself. A badge is worth as much as the project that signed it.
+
+**A project says it confirmed a report, and did not.** The page repeats that as a claim. It calls the report confirmed only after two servers showed the badge and the contract said that its signer controls the project.
+
 **MegaFuel or the relay censors a report.** The page asks MegaFuel first, and the relay if the envelope has not landed after 25 seconds. It looks for the envelope on chain, whatever either of them says, and tells you if it is missing. Anyone can call `drop` directly.
 
 **The MegaFuel budget is drained.** MegaFuel does not run a transaction before it pays, so it also pays for envelopes with a bad stamp, which the contract then refuses. Each account gets about one envelope, but accounts are free. The policy holds a small deposit, covers `drop` and nothing else, and when it is empty the relay takes over. The relay checks the stamp before it pays.

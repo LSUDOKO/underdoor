@@ -10,9 +10,11 @@ import {
   getAddress,
   type Hex,
   http,
+  zeroAddress,
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
+import { SCHEMA, SCHEMA_REGISTRY, schemaAbi } from "../../src/core/badge.ts";
 import { createClient } from "../../src/core/client.ts";
 import { ENVELOPE_SIZE, IDENTITY_REGISTRY } from "../../src/core/door.ts";
 import { keysFrom } from "../../src/core/envelope.ts";
@@ -77,15 +79,26 @@ beforeAll(async () => {
     chain: foundry,
     transport: http(RPC),
   });
+  const chainAdmin = createTestClient({ mode: "anvil", chain: foundry, transport: http(RPC) });
+  const { contracts } = await Bun.file("test/fixtures/bas.json").json();
+  for (const [address, bytecode] of Object.entries(contracts) as [Hex, Hex][])
+    await chainAdmin.setCode({ address, bytecode });
   const hash = await wallet.deployContract({
     abi,
     bytecode,
     args: [IDENTITY_REGISTRY, BigInt(DOOR.stampBits)],
   });
   await reader.waitForTransactionReceipt({ hash });
-  await createTestClient({ mode: "anvil", chain: foundry, transport: http(RPC) }).setCode({
+  await chainAdmin.setCode({
     address: IDENTITY_REGISTRY,
     bytecode: (await artifact("Underdoor.t.sol/Agents")).deployed,
+  });
+
+  await wallet.writeContract({
+    address: SCHEMA_REGISTRY,
+    abi: schemaAbi,
+    functionName: "register",
+    args: [SCHEMA, zeroAddress, false],
   });
 
   const project = await artifact("Underdoor.t.sol/OwnedProject");
@@ -201,13 +214,37 @@ test("a report goes from a stranger to the project and back", async () => {
   // Three envelopes, three exits, none of them the one that opened the inbox, and reading uses yet another.
   expect(new Set([1, ...exits, readThrough]).size).toBe(5);
 
+  // The project confirms in public. The reporter finds the badge with the same code and can show it to anyone.
+  await button("Confirm: valid and fixed").click();
+  await button("Confirmed in public").waitFor();
+  await shot("inbox-confirmed");
+  await tab("Read replies");
+  await button("Look again").click();
+  await button("Check it on BNB Chain").click();
+  await view().getByText("The project confirmed your report: valid and fixed.").waitFor();
+  await shot("replies-badge");
+  const badgeDownload = page.waitForEvent("download");
+  await button("Save badge file").click();
+  const badge = JSON.parse(await Bun.file(await (await badgeDownload).path()).text());
+  const show = (content: unknown) =>
+    page.getByLabel("Proof or badge file").setInputFiles({
+      name: "badge.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(content)),
+    });
   await tab("Prove a report");
-  await page.getByLabel("Proof file").setInputFiles(proof);
+  await show(badge);
+  await page.getByText("The project confirmed envelope 0: valid and fixed.").waitFor();
+  await shot("proof-badge");
+  await show({ ...badge, index: 1 });
+  await page.getByText("BNB Chain has no such badge for this report.").waitFor();
+
+  await page.getByLabel("Proof or badge file").setInputFiles(proof);
   await page.getByText(/^The text matches envelope 0/).waitFor();
   await shot("proof");
   const forged = JSON.parse(await Bun.file(proof).text());
   forged.index = 1;
-  await page.getByLabel("Proof file").setInputFiles({
+  await page.getByLabel("Proof or badge file").setInputFiles({
     name: "forged.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(forged)),

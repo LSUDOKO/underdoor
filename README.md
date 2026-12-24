@@ -119,6 +119,17 @@ sequenceDiagram
 4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
 
+### Get credit without giving your name
+
+When a report was valid and is fixed, the project can say so in public. "Confirm: valid and fixed" in its inbox publishes a badge on [BNB Attestation Service](https://doc.bas.io), signed by the owner, paid by our relay.
+
+- The badge names the project, not the report. It holds a hash of the envelope's commitment and a random salt.
+- The salt goes to the reporter in a sealed envelope that looks like any other. The reporter can keep it, or save a badge file and show it.
+- Anyone can drop the badge file into "Prove a report". The page checks the badge on two servers, and that the signer controls the project.
+- The project cannot take a badge back.
+
+The [schema](https://www.testnet.bascan.io/schema/0x0612daba59b1186a2b615cad58ab2f9b3fac57c12eec36a76f1850893da7712a) is registered on BSC testnet, and [this](https://www.testnet.bascan.io/attestation/0x1e82fcdf596d1fdb64ade92abc6f700ace00161a029705d162f132193abe3322) is a real badge.
+
 ### Keep an offline copy
 
 [`underdoor-offline.html`](https://underdoor.adoranto737.workers.dev/offline) is the whole app in one file, Nym included. Open it from your disk and no web host learns that you use Underdoor. The first download still shows your address, so fetch it with Tor Browser or get it from someone else, and compare its SHA-256 with [docs/offline.json](docs/offline.json). `bun run build` makes the same file from this source, byte for byte, and a test keeps the fingerprint current.
@@ -138,17 +149,18 @@ The link chooses the project in the form, but only from the list that BNB Chain 
 
 The page sends everything with Nym's [`mix-fetch`](https://www.npmjs.com/package/@nymproject/mix-fetch), and [`src/core/route.ts`](src/core/route.ts) is the only module that calls it. Every request names a flow, and each flow lists the hosts it may reach.
 
-| Flow                                      | Goes to               | Route |
-| ----------------------------------------- | --------------------- | ----- |
-| Read project inboxes                      | Two BSC RPC operators | Nym   |
-| Read envelopes, and confirm one landed    | Two BSC RPC operators | Nym   |
-| Read the signing nonce of a project owner | BSC RPC               | Nym   |
-| Wait for a transaction                    | BSC RPC               | Nym   |
-| Drop an envelope                          | MegaFuel              | Nym   |
-| Drop it when MegaFuel does not pay        | Our relay             | Nym   |
-| Open an inbox                             | Our relay             | Nym   |
-| Register an ERC-8004 identity             | MegaFuel              | Nym   |
-| Ask which IP servers see                  | api.ipify.org         | Nym   |
+| Flow                                      | Goes to                 | Route                                                 |
+| ----------------------------------------- | ----------------------- | ----------------------------------------------------- |
+| Read project inboxes                      | Two BSC RPC operators   | Nym                                                   |
+| Read envelopes, and confirm one landed    | Two BSC RPC operators   | Nym                                                   |
+| Read the signing nonce of a project owner | BSC RPC                 | Nym                                                   |
+| Wait for a transaction                    | BSC RPC                 | Nym                                                   |
+| Drop an envelope                          | BNB Attestation Service | Holds badges that say a report was valid and is fixed | Reporters would have to choose between credit and staying unknown |
+| MegaFuel                                  | Nym                     |
+| Drop it when MegaFuel does not pay        | Our relay               | Nym                                                   |
+| Open an inbox                             | Our relay               | Nym                                                   |
+| Register an ERC-8004 identity             | MegaFuel                | Nym                                                   |
+| Ask which IP servers see                  | api.ipify.org           | Nym                                                   |
 
 These connections do not use the mixnet:
 
