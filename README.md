@@ -237,7 +237,9 @@ The last three transactions have the same size and shape, and three senders that
 
 Ordinary contracts work too. The owner of [this example contract](https://testnet.bscscan.com/address/0xe275155d7f3588cf7b6c1f2100dc209025499385) opened [its inbox](https://testnet.bscscan.com/tx/0xfff262d5ff27e889dc9722853649c8e19436e69d6b1c6ffba53d3a7fb8b9a065).
 
-Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.bscscan.com/address/0x6CFf30AF031051b9A21D168D47f0e3465670f157) that owns a contract opened [its inbox](https://testnet.bscscan.com/tx/0x11254feb36c5ca48fd94ba6dc68560b102d424244ed0bcb0fc77b2d8d6cf2ffc). With one signature the relay refused it, with both it went through. Both examples used the client code directly. On the page, the owner signs with a browser wallet, one signature.
+MetaMask works on the live page. The owner of [this contract](https://testnet.bscscan.com/address/0x2662FE11f77dA618A53b3f61b549e3F939942a7F) signed one message with it, and [the inbox](https://testnet.bscscan.com/tx/0x01a6df9519c1f84fe2fb5b1c80cfe18a55e152293ef6af6c68386a3c847f22ab) was open. The owner sent no transaction and paid nothing.
+
+Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.bscscan.com/address/0x6CFf30AF031051b9A21D168D47f0e3465670f157) that owns a contract opened [its inbox](https://testnet.bscscan.com/tx/0x11254feb36c5ca48fd94ba6dc68560b102d424244ed0bcb0fc77b2d8d6cf2ffc). With one signature the relay refused it, with both it went through. The Safe example used the client code directly. On the page, the owner signs with a browser wallet, one signature.
 
 ## Use of the BNB stack
 

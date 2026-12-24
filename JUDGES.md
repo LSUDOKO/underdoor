@@ -28,7 +28,7 @@ Each row is a claim, the code that makes it true, and the command that checks it
 
 - No independent audit has been done.
 - `test/browser` replaces Nym with a local stand-in, so that CI does not depend on a live network. `bun run report:browser` uses the real one.
-- A real Safe opened an inbox once on BSC testnet through the client code, not through the page. Browser wallets are tested with one that signs the exact JSON it gets, not with each product.
+- A real Safe opened an inbox once on BSC testnet through the client code, not through the page. MetaMask opened [an inbox](https://testnet.bscscan.com/tx/0x01a6df9519c1f84fe2fb5b1c80cfe18a55e152293ef6af6c68386a3c847f22ab) on the live page once. The automated tests use a stand-in that signs the exact JSON it gets, and no other wallet product has been tried.
 - Anonymity depends on Nym's own guarantees. We test routing, not the mixnet itself.
 - The two-agent run over live Nym has passed once from start to end, on 24 December 2026, after earlier runs were stopped by an unstable connection.
 - No outside project uses Underdoor yet.
