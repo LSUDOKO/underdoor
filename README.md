@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Network: Nym mix-fetch" src="https://img.shields.io/badge/network-Nym%20mix--fetch-17453f?style=for-the-badge&labelColor=060d0c">
   <img alt="Chain: BSC testnet, verified" src="https://img.shields.io/badge/BSC%20testnet-verified-ffc93c?style=for-the-badge&labelColor=060d0c">
-  <img alt="Tests: 54 passing" src="https://img.shields.io/badge/tests-54%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
+  <img alt="Tests: 55 passing" src="https://img.shields.io/badge/tests-55%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-0f322e?style=for-the-badge&labelColor=060d0c">
 </p>
 
@@ -44,13 +44,13 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 
 **The problem.** You found a bug that lets anyone empty a contract. Telling the team is the right thing to do, and it is risky.
 
-| What happened to people who told                                                                                                          | Source                                                                                                                        |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **75 confirmed legal threats** against people who reported security holes in good faith, 2000 to 2026                                     | [disclose.io](https://state.disclose.io/)                                                                                     |
-| **60%** of 414 researchers named legal action as a reason they might not work with a vendor (2016)                                        | [NTIA working group](https://www.ntia.gov/files/ntia/publications/2016_ntia_a_a_vulnerability_disclosure_insights_report.pdf) |
-| Malta: students **emailed** a company about holes in its app. The email went to the police, and they were arrested. A pardon came in 2025 | [Times of Malta](https://timesofmalta.com/article/pardon-issued-students-lecturer-ethical-hacking-case.1112315)               |
-| Crypto: researchers told IOTA about a flaw in private. One founder answered with vague legal threats                                      | [IEEE Spectrum](https://spectrum.ieee.org/cryptographers-urge-users-and-researchers-to-abandon-iota-after-leaked-emails)      |
-| A wallet does not hide you: the server that takes your transaction receives your **IP address together with your wallet address**         | [Consensys](https://consensys.com/blog/privacy-policy-update)                                                                 |
+| What happened to people who told                                                                                                                                                    | Source                                                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **75 confirmed legal threats** against people who reported security holes in good faith, 2000 to 2026                                                                               | [disclose.io](https://state.disclose.io/)                                                                                     |
+| **60%** of 414 researchers named legal action as a reason they might not work with a vendor (2016)                                                                                  | [NTIA working group](https://www.ntia.gov/files/ntia/publications/2016_ntia_a_a_vulnerability_disclosure_insights_report.pdf) |
+| Malta: students **emailed** a company about holes in its app, and its founder told the police. Four were arrested. Three students and a lecturer were charged, and pardoned in 2025 | [Times of Malta](https://timesofmalta.com/article/pardon-issued-students-lecturer-ethical-hacking-case.1112315)               |
+| Crypto: researchers told IOTA about a flaw in private. The exchange ended with vague legal threats from one founder                                                                 | [IEEE Spectrum](https://spectrum.ieee.org/cryptographers-urge-users-and-researchers-to-abandon-iota-after-leaked-emails)      |
+| A wallet does not hide you: the server that takes your transaction receives your **IP address together with your wallet address**                                                   | [Consensys](https://consensys.com/blog/privacy-policy-update)                                                                 |
 
 **What Underdoor does.** You write the report. The page seals it with the project's key, sends it through the [Nym mixnet](https://nym.com/docs) and drops it on BNB Chain. The project opens it and answers. You come back with a code and read the answer. You need no account, no wallet and no BNB.
 
@@ -68,7 +68,7 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 | The web host does not notice when you send    | 0 requests to it once the app is open                            | [Browser check](docs/browser-check.json) |
 | Reports, answers and follow-ups look the same | 4,096 bytes each, same sender, no recipient                      | [Transactions](#on-bnb-chain)            |
 | It works from start to finish on BSC testnet  | Report, answer and follow-up in 111 seconds                      | [Transactions](#on-bnb-chain)            |
-| The code is tested                            | 16 contract, 24 core and flow, 14 browser tests, on every change | [CI](.github/workflows/ci.yml)           |
+| The code is tested                            | 16 contract, 24 core and flow, 15 browser tests, on every change | [CI](.github/workflows/ci.yml)           |
 
 ## How the judging criteria are met
 
@@ -149,7 +149,7 @@ These connections do not use the mixnet:
 
 - **Source IP:** through Nym, the echo service saw `185.243.217.180` and `172.245.232.60`. Directly, it saw `52.183.219.49`, the machine's own address.
 - **Bypass check:** Node reported every TCP and UDP socket. Until the direct run, the script allows only Nym's directory and gateways, and stops at any other host.
-- **Latency:** the report compares every flow with and without Nym. Over 191 requests, reading envelopes goes from 0.1 s to 1.0 s, and dropping one from 0.3 s to 2.2 s. The first request to each server is slower, with a median of 8.3 s.
+- **Latency:** the report compares every flow with and without Nym. Over 191 requests, reading envelopes goes from 0.1 s to 1.0 s, and dropping one from 0.3 s to 2.2 s. The first request to each server is slower, with a median of 8.3 s. Nym's speed varies: in one run in Chrome on 24 December, reading envelopes took 5.5 s, and waiting for a transaction took 2.5 s instead of 16.1 s. The [evidence page](https://underdoor.adoranto737.workers.dev/evidence) shows both.
 
 `bun run report:browser` plays the same story in Chrome on the published page and records every host Chrome contacts: [result](docs/browser-check.json), [screenshot](docs/browser-check.png).
 
