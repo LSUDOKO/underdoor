@@ -35,12 +35,15 @@ for (const button of parties) {
 }
 
 gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
-  if (document.querySelector(".hero")) {
+  const hero = document.querySelector(".hero");
+  if (hero) {
+    // Sticky, not pinned: a pin moves the picture in the page, which would start the light again.
+    hero.classList.add("long");
     // Scrolling pushes the note under the door. The floor is cut off at the gap, so it disappears there.
     gsap
       .timeline({
         defaults: { ease: "none" },
-        scrollTrigger: { trigger: ".hero-stage", start: "top top", end: "+=85%", scrub: 0.6, pin: true },
+        scrollTrigger: { trigger: hero, start: "top top", end: "bottom bottom", scrub: 0.6 },
       })
       .fromTo(
         ".hero-note",

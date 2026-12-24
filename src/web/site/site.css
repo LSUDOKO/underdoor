@@ -93,6 +93,13 @@ h2 {
   min-height: 38rem;
   overflow: hidden;
 }
+.hero.long {
+  height: 185svh;
+}
+.long .hero-stage {
+  position: sticky;
+  top: 0;
+}
 .hero-door {
   position: absolute;
   inset: 0;
