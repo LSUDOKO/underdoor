@@ -117,6 +117,14 @@ test("the menu closes on a phone, and leads to the first step", async () => {
   await wide.context().close();
 }, 30_000);
 
+test("the film plays", async () => {
+  const [page, problems] = await open("/", { viewport: { width: 1440, height: 900 } });
+  await page.locator(".tour video").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => (document.querySelector("video")?.currentTime ?? 0) > 0.3);
+  expect(problems).toEqual([]);
+  await page.context().close();
+}, 30_000);
+
 test("an old link into the app still opens the app", async () => {
   const [page] = await open("/#report");
   await page.waitForURL(at("/app#report"));
