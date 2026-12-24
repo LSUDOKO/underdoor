@@ -1,0 +1,168 @@
+WEBVTT
+
+1
+00:00:00.300 --> 00:00:03.745
+You found a hole in a smart
+contract. Anyone can empty it.
+
+2
+00:00:05.200 --> 00:00:06.399
+So you tell the team.
+
+3
+00:00:06.399 --> 00:00:11.309
+And your report can give away your wallet,
+your IP address, and in the end, your name.
+
+4
+00:00:12.700 --> 00:00:17.391
+75 times, on public record, people
+who did that got a legal threat.
+
+5
+00:00:18.100 --> 00:00:19.286
+Or you say nothing.
+
+6
+00:00:19.286 --> 00:00:22.845
+And the hole stays open, until
+the wrong person finds it.
+
+7
+00:00:25.200 --> 00:00:28.453
+This is Underdoor. Report
+the hole. Stay unknown.
+
+8
+00:00:30.800 --> 00:00:33.289
+Open the page. No account, no wallet.
+
+9
+00:00:33.289 --> 00:00:35.577
+It connects through Nym by itself.
+
+10
+00:00:37.700 --> 00:00:41.271
+Pick the project. Say what is
+wrong. Say how to repeat it.
+
+11
+00:00:45.700 --> 00:00:47.313
+Then slide it under the door.
+
+12
+00:00:50.100 --> 00:00:51.769
+You get one code. Keep it.
+
+13
+00:00:51.769 --> 00:00:54.210
+It is the only way back to the answer.
+
+14
+00:00:56.000 --> 00:01:00.031
+The project opens its inbox, reads
+the report, and writes back.
+
+15
+00:01:00.031 --> 00:01:02.271
+It still does not know who you are.
+
+16
+00:01:05.300 --> 00:01:09.971
+When the hole is fixed, it says so in
+public, on BNB Attestation Service.
+
+17
+00:01:11.400 --> 00:01:13.525
+And you read the answer, with your code.
+
+18
+00:01:16.300 --> 00:01:19.890
+So how does it work? Your
+page seals the report first.
+
+19
+00:01:19.890 --> 00:01:24.811
+Every envelope is the same size, so
+nobody can tell a report from a reply.
+
+20
+00:01:25.800 --> 00:01:28.004
+Then the Nym mixnet carries it.
+
+21
+00:01:28.004 --> 00:01:30.351
+One entry, three mixes, one exit.
+
+22
+00:01:30.351 --> 00:01:33.623
+No single stop knows both you and the project.
+
+23
+00:01:35.300 --> 00:01:37.612
+It lands on BNB Smart Chain.
+
+24
+00:01:37.612 --> 00:01:41.080
+MegaFuel pays the gas, so you need no BNB.
+
+25
+00:01:41.800 --> 00:01:48.486
+Only the real owner of a contract, or of
+an ERC-8004 agent, can open an inbox.
+
+26
+00:01:51.700 --> 00:01:53.827
+Do not believe us. Measure it.
+
+27
+00:01:54.900 --> 00:01:57.111
+Without Nym, servers saw this address.
+
+28
+00:01:57.111 --> 00:01:58.916
+Through Nym, they saw this one.
+
+29
+00:02:00.300 --> 00:02:05.384
+All 11 kinds of request go
+through the mixnet. 249 requests.
+
+30
+00:02:05.384 --> 00:02:06.401
+None failed.
+
+31
+00:02:07.400 --> 00:02:10.687
+Then the page tries to get
+around Nym. Nine ways.
+
+32
+00:02:10.687 --> 00:02:11.962
+Nine times blocked.
+
+33
+00:02:13.400 --> 00:02:15.871
+Stop Nym in the middle, and nothing leaves.
+
+34
+00:02:15.871 --> 00:02:17.078
+Your text just waits.
+
+35
+00:02:18.800 --> 00:02:22.558
+AI agents can report too. Keep
+the whole app as one file.
+
+36
+00:02:22.558 --> 00:02:26.052
+Get an alert when a letter
+comes. Run your own relay.
+
+37
+00:02:29.900 --> 00:02:32.190
+Found a hole? Slide it under the door.
+
+38
+00:02:33.300 --> 00:02:36.526
+Underdoor. Live now, on BNB Chain testnet.
