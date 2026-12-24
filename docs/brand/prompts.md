@@ -1,7 +1,7 @@
 # Pictures
 
 Every 3D picture in Underdoor was generated with Codex (its built-in image tool) from the prompts below, then trimmed and
-converted to WebP. The vector logo `mark.svg` is drawn by hand and is the reference for the 3D one. The BNB Chain
+converted to WebP. The logo is a vector drawing, see [Logo](#logo). The BNB Chain
 mark comes from the logo on [bnbchain.org](https://www.bnbchain.org/en/brand-guidelines), the Nym mark from
 [nymtech/nym](https://github.com/nymtech/nym/tree/develop/assets/logo). Their shapes and colours are not altered.
 
@@ -29,18 +29,11 @@ Asset type: full-bleed website section background, very wide landscape, the wide
 Primary request: The other side of the door. The inside of a calm, warmly lit room at night, camera low at floor level, looking at the bottom of a closed deep green panelled door across the full width of the frame. On the polished wooden floor in the right third lies one sealed off-white envelope that has just been slid in under the door, softly lit from a lamp out of frame. The dark gap under the door is a straight horizontal line across the frame. The left half is empty and dark enough to carry white headline text.
 Constraints: no people, no furniture in the foreground, straight horizontal lines.
 
-## icon
+## Logo
 
-App icon and social card.
-
-The attached image is our vector logo mark: a tall door panel, a pool of warm light on the floor in front of it, and a white note sliding out from under the door, seen lying flat on the light. Use the built-in image_gen tool to generate ONE image that renders this exact mark as a premium 3D app icon, then copy the result to ./icon.png in the current directory. Do not write code to draw it. Do not do anything else.
-
-Use case: logo-brand
-Asset type: 1024x1024 app icon and social avatar.
-Primary request: Keep the geometry, proportions and layout of the attached mark precisely: a tall plain door slab with two softly rounded upper corners, a narrow dark gap, a flared trapezoid of light on the floor, and a plain white trapezoid note lying on the light, its top edge disappearing under the door. Render it as physical material.
-Materials: the door is a thick slab of deep green translucent glass, polished bevelled edges, a crisp rim highlight along the top left, gentle internal refraction, liquid-glass quality like a modern system icon. The light pool is a glowing warm frosted-glass plate, brightest where it touches the door. The note is thick matte off-white paper with crisp edges and a soft dark contact shadow around it.
-Composition: the mark fills about 70 percent of the square height, perfectly centred and frontal, on a full-bleed square of near-black green (#060D0C) with a faint warm glow behind the lower half. Full-bleed square corners, no rounded tile border.
-Constraints: must read clearly at 32 pixels: bold simple shapes, no handle, no keyhole, no envelope flap, no extra details.
+`mark.svg` is the mark, `icon.svg` the same on a tile. A letter U with one end loose: the golden dot is the message that
+leaves without its writer. Codex and we explored it in sketches first, and the final shape is drawn as exact vectors: a
+stroke of 15 units, two concentric half circles, and a dot of 16.
 
 ## envelope
 
