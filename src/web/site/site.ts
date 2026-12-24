@@ -13,6 +13,9 @@ gsap.defaults({ ease: "power3.out" });
 
 const all = (selector: string) => gsap.utils.toArray<HTMLElement>(selector);
 
+const menu = document.querySelector<HTMLElement>("#menu");
+menu?.addEventListener("click", () => menu.hidePopover());
+
 const card = document.querySelector<HTMLElement>(".card");
 const parties = all("[data-party][aria-pressed]");
 for (const button of parties) {

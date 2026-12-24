@@ -239,7 +239,7 @@ ${picture("exposed", "A letter with a glowing fingerprint on it, a name tag, and
 </section>
 {{cases}}
 
-<section class="how" id="how">
+<div id="how"><section class="how">
 <div class="wrap how-in">
 <div class="how-head"><h2>From your keyboard to their desk, without your name on it</h2></div>
 <ol class="how-steps">
@@ -252,7 +252,7 @@ ${STEPS.map(
 </ol>
 <div class="how-bar" aria-hidden="true"><i></i></div>
 </div>
-</section>
+</section></div>
 
 {{tour}}
 
