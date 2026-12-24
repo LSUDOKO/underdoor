@@ -10,6 +10,7 @@ let server: ReturnType<typeof Bun.serve>;
 let browser: Browser;
 
 beforeAll(async () => {
+  expect(await Bun.spawn(["bun", "scripts/build.ts", "--local"], { stdout: "ignore" }).exited).toBe(0);
   mkdirSync(SHOTS, { recursive: true });
   server = Bun.serve({
     port: 0,
