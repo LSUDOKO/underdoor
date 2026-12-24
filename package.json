@@ -47,5 +47,8 @@
     "playwright": "^1.66.1",
     "typescript": "^7.1.2",
     "wrangler": "^4.177.0"
+  },
+  "patchedDependencies": {
+    "@nymproject/mix-tunnel@0.3.7": "patches/@nymproject%2Fmix-tunnel@0.3.7.patch"
   }
 }

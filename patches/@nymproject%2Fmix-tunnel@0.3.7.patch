@@ -1,0 +1,40 @@
+diff --git a/dist/esm/index.js b/dist/esm/index.js
+index d2ed98ece9827b82bcc5eb6e6ebc7a44b2ec0b78..2954132b9f4d99c0d1986eed2f09a12af4547257 100644
+--- a/dist/esm/index.js
++++ b/dist/esm/index.js
+@@ -401,6 +401,7 @@ var EventKinds;
+ // import `getMixTunnel()` and call into the same worker, so they share
+ // one IPR connection + one smoltcp stack + one DNS cache.
+ let tunnelPromise;
++let tunnelWorker;
+ const createWorker = async () => new Promise((resolve, reject) => {
+     const worker = new WorkerFactory();
+     worker.addEventListener('error', reject);
+@@ -415,8 +416,8 @@ const createWorker = async () => new Promise((resolve, reject) => {
+     }, { once: true });
+ });
+ const createTunnel = async () => {
+-    const worker = await createWorker();
+-    return wrap(worker);
++    tunnelWorker = await createWorker();
++    return wrap(tunnelWorker);
+ };
+ /**
+  * Get the singleton tunnel worker handle. The first call spawns the worker
+@@ -437,12 +438,11 @@ const setupMixTunnel = async (opts) => {
+     const tunnel = await getMixTunnel();
+     await tunnel.setupMixTunnel(opts);
+ };
+-/** Tear the tunnel down. After this, the WASM is unusable until page reload. */
++/** Patched by Underdoor: ends the worker, WASM included, so that the next setup starts a new one. */
+ const disconnectMixTunnel = async () => {
+-    if (!tunnelPromise)
+-        return;
+-    const tunnel = await tunnelPromise;
+-    await tunnel.disconnectMixTunnel();
++    tunnelWorker?.terminate();
++    tunnelWorker = undefined;
++    tunnelPromise = undefined;
+ };
+ /** Inspect the current tunnel state. Pre-setup reads as `connecting`. */
+ const getTunnelState = async () => {
