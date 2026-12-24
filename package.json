@@ -23,6 +23,7 @@
     "deploy:relay": "wrangler deploy --config wrangler.relay.jsonc",
     "deploy:web": "bun run build && wrangler deploy --config wrangler.web.jsonc",
     "mcp": "node --experimental-strip-types --no-warnings src/agent/mcp.ts",
+    "watch": "node --experimental-strip-types --no-warnings src/agent/watch.ts",
     "relay": "bun src/relay/serve.ts",
     "report": "node --experimental-strip-types --no-warnings scripts/report.ts",
     "report:agent": "bun scripts/agent-check.ts",

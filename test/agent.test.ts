@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { watch } from "../src/agent/watch.ts";
 
 /** Talks to the real server process, as an agent does. The tasks behind it are tested in flow.test.ts. */
 const agent = new Client({ name: "test", version: "1" });
@@ -37,4 +38,24 @@ test("a wrong code or project is refused before anything connects", async () => 
   ]) {
     expect(await agent.callTool(call)).toMatchObject({ isError: true });
   }
+});
+
+test("the watcher reports only new letters, and a failed look loses none", async () => {
+  const letter = (envelope: number) => ({ envelope, kind: "report" });
+  const looks = [[letter(1)], [letter(1)], null, [letter(1), letter(5)], [letter(1), letter(5)]];
+  const look = async () => {
+    const found = looks.shift();
+    if (!found) throw new Error("Nym is away.");
+    return found;
+  };
+  const news = watch(look, async () => {});
+  const heard = [];
+  for (let i = 0; i < 5; i++) heard.push((await news.next()).value);
+  expect(heard).toEqual([
+    { first: [letter(1)] },
+    { fresh: [] },
+    { failed: "Nym is away." },
+    { fresh: [letter(5)] },
+    { fresh: [] },
+  ]);
 });
