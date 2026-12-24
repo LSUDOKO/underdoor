@@ -1,0 +1,57 @@
+{
+  "createdAt": "2026-12-24T16:55:51.625Z",
+  "door": {
+    "address": "0xc0b80e76efbff43f5e6a6fca3d40030dadccd050",
+    "chainId": 97,
+    "stampBits": 20
+  },
+  "agentId": "3430",
+  "envelopes": [
+    9,
+    10
+  ],
+  "steps": [
+    {
+      "tool": "find_projects",
+      "seconds": 32,
+      "throughNymTo": [
+        "bsc-testnet-rpc.publicnode.com",
+        "bsc-testnet-dataseed.bnbchain.org"
+      ]
+    },
+    {
+      "tool": "report_hole",
+      "seconds": 69,
+      "throughNymTo": [
+        "bsc-testnet-rpc.publicnode.com",
+        "bsc-testnet-dataseed.bnbchain.org",
+        "bsc-megafuel-testnet.nodereal.io"
+      ]
+    },
+    {
+      "tool": "read_letters",
+      "seconds": 28,
+      "throughNymTo": [
+        "bsc-testnet-rpc.publicnode.com",
+        "bsc-testnet-dataseed.bnbchain.org"
+      ]
+    },
+    {
+      "tool": "answer_letter",
+      "seconds": 123,
+      "throughNymTo": [
+        "bsc-testnet-rpc.publicnode.com",
+        "bsc-testnet-dataseed.bnbchain.org",
+        "bsc-megafuel-testnet.nodereal.io"
+      ]
+    },
+    {
+      "tool": "read_letters",
+      "seconds": 38,
+      "throughNymTo": [
+        "bsc-testnet-rpc.publicnode.com",
+        "bsc-testnet-dataseed.bnbchain.org"
+      ]
+    }
+  ]
+}
