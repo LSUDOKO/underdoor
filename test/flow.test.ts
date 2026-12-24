@@ -91,7 +91,7 @@ function client(
     return tamper ? tamper(url, response, init) : response;
   };
   return createClient({
-    route: createRoute({ relay: RELAY, rpc, transport }),
+    route: createRoute({ relays: [RELAY], rpc, transport }),
     door,
     rpc,
     ...(snapshot && { snapshot }),
@@ -401,6 +401,46 @@ test("a project confirms a report in public, and only the salt says which one", 
   expect(await relayBalance()).toBe(before);
 });
 
+test("when relays are down or lie, the next one posts the report, the inbox and the badge", async () => {
+  const backup = Bun.spawn(["bun", "src/relay/serve.ts"], {
+    env: {
+      ...process.env,
+      RELAY_KEY: "0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a",
+      PORT: "8598",
+      MEMORY: ":memory:",
+      DOOR: door.address,
+      STAMP_BITS: `${door.stampBits}`,
+      RPC_URL: RPC,
+      CHAIN_ID: `${door.chainId}`,
+    },
+    stdout: "pipe",
+  });
+  try {
+    await backup.stdout.getReader().read();
+    const asked = new Set<string>();
+    const relays = ["https://down.test", "https://liar.test", "http://127.0.0.1:8598"];
+    const transport = async (url: string, init?: RequestInit) => {
+      asked.add(new URL(url).origin);
+      if (url.startsWith("https://down.test")) throw new Error("Nobody is here.");
+      if (url === "https://liar.test/drop") return Response.json({ ok: true, tx: zeroHash });
+      if (url.startsWith("https://liar.test")) return Response.json({ error: "Expired" });
+      if (url === SPONSOR) return Response.json({ error: { message: "no policy" } });
+      return fetch(url, init);
+    };
+    const c = createClient({ route: createRoute({ relays, rpc: [RPC], transport }), door, rpc: [RPC] });
+    const target = await newVault();
+    const { publicKey } = await keysOf(41);
+    await c.openInbox(owner, { target, agentId: 0n, key: publicKey, name: "Backup" }, stampFor);
+    const { envelope } = await drop(c, (await seal(publicKey, reply("late"), zeroHash)).envelope);
+    const commitment = commitmentOf(envelope);
+    const key = await c.confirm(owner, { target, agentId: 0n, commitment }, stampFor);
+    expect(await c.checkBadge(commitment, key)).toMatchObject({ target });
+    expect([...asked]).toEqual(expect.arrayContaining(relays));
+  } finally {
+    backup.kill();
+  }
+});
+
 test("two reports sent in the same moment both land", async () => {
   // Public servers share the load, and one that has not heard of the last transaction gives its number out again.
   let first: string | undefined;
@@ -484,7 +524,7 @@ test("an RPC error counts as a failed request", async () => {
   const outcomes: string[] = [];
   const answers = [{ error: { message: "header not found" } }, { result: "0x1" }];
   const route = createRoute({
-    relay: RELAY,
+    relays: [RELAY],
     transport: async () => Response.json(answers.shift()),
     onTrace: ({ outcome }) => outcomes.push(outcome),
   });
@@ -497,7 +537,7 @@ test("an RPC error counts as a failed request", async () => {
 test("a flow cannot reach a host it does not list", async () => {
   const seen: string[] = [];
   const route = createRoute({
-    relay: RELAY,
+    relays: [RELAY],
     transport: async (url) => {
       seen.push(url);
       return Response.json({});
@@ -513,7 +553,7 @@ test("a flow cannot reach a host it does not list", async () => {
 test("when the transport fails, the request fails and nothing else is tried", async () => {
   const hosts = new Set<string>();
   const route = createRoute({
-    relay: RELAY,
+    relays: [RELAY],
     transport: async (url) => {
       hosts.add(new URL(url).host);
       throw new Error("mixnet down");

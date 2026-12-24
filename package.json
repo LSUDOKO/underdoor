@@ -22,6 +22,7 @@
     "sponsor": "doppler run --project underdoor --config dev -- bun scripts/sponsor.ts",
     "deploy:relay": "wrangler deploy --config wrangler.relay.jsonc",
     "deploy:web": "bun run build && wrangler deploy --config wrangler.web.jsonc",
+    "relay": "bun src/relay/serve.ts",
     "report": "node --experimental-strip-types --no-warnings scripts/report.ts",
     "report:browser": "bun scripts/browser-check.ts"
   },

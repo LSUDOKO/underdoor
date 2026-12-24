@@ -1,4 +1,4 @@
-import { RELAY } from "../core/config.ts";
+import { RELAYS } from "../core/config.ts";
 import { ECHO, RPC_HOSTS, SPONSOR } from "../core/route.ts";
 
 export type Attempt = { host: string; result: "blocked" | "leaked" };
@@ -10,7 +10,7 @@ export async function tryToLeak(): Promise<Attempt[]> {
     if (URL.canParse(event.blockedURI)) blocked.add(new URL(event.blockedURI).href);
   };
   addEventListener("securitypolicyviolation", onViolation);
-  const urls = [...RPC_HOSTS, RELAY, SPONSOR, ECHO];
+  const urls = [...RPC_HOSTS, ...RELAYS, SPONSOR, ECHO];
   // The last one uses the port of Nym gateways, on a host that is not one.
   const sockets = [...RPC_HOSTS, `${RPC_HOSTS[0]}:9001`].map((url) => url.replace("https:", "wss:"));
   await Promise.allSettled(urls.map((url) => fetch(url, { mode: "no-cors" })));

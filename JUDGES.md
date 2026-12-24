@@ -19,6 +19,7 @@ Each row is a claim, the code that makes it true, and the command that checks it
 | End to end on BNB Chain | One lying RPC server cannot swap an inbox key                                  | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "swaps"`               |
 | End to end on BNB Chain | A server cannot hide a key change or alter an envelope                         | [`src/core/client.ts`](src/core/client.ts)     | `bun test test/flow.test.ts -t "a server"`            |
 | End to end on BNB Chain | One stamp pays for one request, even after a restart                           | [`src/relay/worker.ts`](src/relay/worker.ts)   | `bun test test/flow.test.ts -t "one stamp"`           |
+| End to end on BNB Chain | If a relay is down or lies, the next one posts                                 | [`src/relay/serve.ts`](src/relay/serve.ts)     | `bun test test/flow.test.ts -t "relays are down"`     |
 | Use of the BNB stack    | An empty account registers an ERC-8004 agent, paid by MegaFuel                 | [`src/core/client.ts`](src/core/client.ts)     | `bun run report`                                      |
 
 ## What is not proven

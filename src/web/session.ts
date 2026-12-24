@@ -1,6 +1,6 @@
 import { type Hex, keccak256 } from "viem";
 import { type Client, createClient } from "../core/client.ts";
-import { DOOR, RELAY } from "../core/config.ts";
+import { DOOR, RELAYS } from "../core/config.ts";
 import { type Door, ENVELOPE_SIZE } from "../core/door.ts";
 import { type Keys, type Message, open, type Received, seal } from "../core/envelope.ts";
 import { createRoute, type Route, SPONSOR, type Trace } from "../core/route.ts";
@@ -43,10 +43,10 @@ export async function connect(
     onLine("cut");
   };
   const route = createRoute({
-    relay: RELAY,
+    relays: RELAYS,
     onTrace,
     transport(url, init) {
-      if (url === SPONSOR || url.startsWith(RELAY)) used = true;
+      if (url === SPONSOR || RELAYS.some((relay) => url.startsWith(relay))) used = true;
       const answer = nym.transport(url, init);
       if (cutNext && url === SPONSOR && `${init?.body}`.length > 2 * ENVELOPE_SIZE) {
         cutNext = false;
@@ -151,5 +151,6 @@ export const explain = (error: unknown) => (error instanceof Error ? error.messa
 export const when = (seconds: number) =>
   new Date(seconds * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 export const short = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
+
 /** Projects choose their own names. Drop invisible and direction-changing characters that could disguise one. */
 export const plain = (name: string) => name.replace(/\p{C}/gu, "").trim();

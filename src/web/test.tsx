@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "../core/client.ts";
-import { DOOR, RELAY } from "../core/config.ts";
+import { DOOR, RELAYS } from "../core/config.ts";
 import { createRoute, ECHO, type Trace, type Transport } from "../core/route.ts";
 import { followPointer } from "./glass.ts";
 import { type Attempt, tryToLeak } from "./leak.ts";
@@ -23,7 +23,7 @@ type Result = { direct: Side; startMs: number; nym: Side; attempts: Attempt[] };
 
 async function measure(transport: Transport, say: (text: string) => void): Promise<Side> {
   const traces: Trace[] = [];
-  const route = createRoute({ transport, relay: RELAY, onTrace: (trace) => traces.push(trace) });
+  const route = createRoute({ transport, relays: RELAYS, onTrace: (trace) => traces.push(trace) });
   let address = "";
   for (let round = 1; round <= ROUNDS; round++) {
     say(`Round ${round} of ${ROUNDS}`);

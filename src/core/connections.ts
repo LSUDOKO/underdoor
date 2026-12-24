@@ -1,4 +1,4 @@
-import { RELAY } from "./config.ts";
+import { RELAYS } from "./config.ts";
 import { ECHO, FLOWS, type Flow, RPC_HOSTS, SPONSOR } from "./route.ts";
 
 /** Every connection Underdoor causes, for the app, the reports and `data/connections.json`. */
@@ -15,7 +15,7 @@ export type Connection = {
 const HOSTS: Record<(typeof FLOWS)[Flow]["to"], readonly string[]> = {
   rpc: RPC_HOSTS,
   primary: RPC_HOSTS.slice(0, 1),
-  relay: [RELAY],
+  relay: RELAYS,
   sponsor: [SPONSOR],
   echo: [ECHO],
 };

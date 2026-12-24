@@ -5,11 +5,11 @@
  *   bun run snapshot
  */
 import { createClient, type Snapshot } from "../src/core/client.ts";
-import { DOOR, RELAY } from "../src/core/config.ts";
+import { DOOR, RELAYS } from "../src/core/config.ts";
 import { createRoute } from "../src/core/route.ts";
 
 // A server that builds the site has nothing to hide, so this connects directly.
-const client = createClient({ route: createRoute({ transport: fetch, relay: RELAY }), door: DOOR });
+const client = createClient({ route: createRoute({ transport: fetch, relays: RELAYS }), door: DOOR });
 const snapshot: Snapshot = {
   door: DOOR.address,
   envelopes: (await client.envelopes()).map(({ droppedAt, envelope }) => [

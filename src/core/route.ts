@@ -115,7 +115,7 @@ export type Trace = {
 
 export type Route = {
   request: (flow: Flow, url: string, init?: RequestInit) => Promise<Response>;
-  relay: string;
+  relays: readonly string[];
 };
 
 /** These servers report an error with status 200, so the answer has to be read to know whether it worked. */
@@ -126,16 +126,16 @@ const ATTEMPTS = 3;
 
 export function createRoute(options: {
   transport: Transport;
-  relay: string;
+  relays: readonly string[];
   onTrace?: (trace: Trace) => void;
   /** Only tests pass this, to point the RPC flows at a local chain. */
   rpc?: readonly string[];
 }): Route {
-  const { transport, relay, onTrace, rpc = RPC_HOSTS } = options;
+  const { transport, relays, onTrace, rpc = RPC_HOSTS } = options;
   const allowed: Record<FlowSpec["to"], readonly string[]> = {
     rpc,
     primary: rpc.slice(0, 1),
-    relay: [relay],
+    relay: relays,
     sponsor: [SPONSOR],
     echo: [ECHO],
   };
@@ -166,7 +166,7 @@ export function createRoute(options: {
   }
 
   return {
-    relay,
+    relays,
     async request(flow, url, init = {}) {
       const origins = allowed[FLOWS[flow].to].map((host) => new URL(host).origin);
       if (!origins.includes(new URL(url).origin)) throw new Error(`Flow "${flow}" may not reach ${url}`);

@@ -21,7 +21,7 @@ import { keysFrom } from "../../src/core/envelope.ts";
 import { createRoute, ECHO, SPONSOR } from "../../src/core/route.ts";
 import { findStamp } from "../../src/core/stamp.ts";
 import { Payer } from "../../src/relay/worker.ts";
-import { DOOR, RELAY } from "./config.local.ts";
+import { DOOR, RELAYS } from "./config.local.ts";
 
 /** Drives the built page in Chromium: open an inbox, report, answer, read the answer, prove it. */
 const RPC = "http://127.0.0.1:8598";
@@ -60,7 +60,7 @@ const artifact = async (path: string): Promise<{ abi: Abi; bytecode: Hex; deploy
 
 /** Plays every remote host the page talks to. */
 async function proxy(url: string, body: string): Promise<Response> {
-  if (url.startsWith(RELAY)) return relay.fetch(new Request(url, { method: "POST", body }));
+  if (url.startsWith(RELAYS[0])) return relay.fetch(new Request(url, { method: "POST", body }));
   if (url.startsWith(SPONSOR) && body.includes("pm_isSponsorable")) {
     return Response.json({ jsonrpc: "2.0", id: 1, result: { sponsorable: true } });
   }
@@ -293,7 +293,7 @@ const elsewhere = createClient({
   door: DOOR,
   rpc: [RPC],
   route: createRoute({
-    relay: RELAY,
+    relays: RELAYS,
     rpc: [RPC],
     transport: async (url, init) => proxy(url, `${init?.body}`),
   }),
