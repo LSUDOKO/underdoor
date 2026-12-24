@@ -171,6 +171,26 @@ h2 {
   align-items: center;
 }
 
+/* The light comes on. This is CSS because a script would start after the first paint and make it blink. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-door {
+    animation: light 1.1s ease-out;
+  }
+  .hero-note {
+    animation: appear 0.8s ease-out;
+  }
+}
+@keyframes light {
+  from {
+    filter: brightness(0.35);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
 .problem,
 .sees,
 .faq {
