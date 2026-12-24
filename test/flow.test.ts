@@ -14,7 +14,7 @@ import {
 } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { foundry } from "viem/chains";
-import { type Client, createClient } from "../src/core/client.ts";
+import { type Client, createClient, type Snapshot } from "../src/core/client.ts";
 import { type Door, openInboxTypedData } from "../src/core/door.ts";
 import { commitmentOf, keysFrom, type Message, open, openCommitment, seal } from "../src/core/envelope.ts";
 import { createRoute, SPONSOR } from "../src/core/route.ts";
@@ -68,9 +68,10 @@ function client(
     beforeRelay?: () => boolean;
     /** MegaFuel turns everything down unless a test gives it a policy. */
     sponsored?: boolean;
+    snapshot?: Snapshot;
   } = {},
 ): Client {
-  const { rpc = [RPC], tamper, atBlock, beforeRelay, sponsored = false } = options;
+  const { rpc = [RPC], tamper, atBlock, beforeRelay, sponsored = false, snapshot } = options;
   const transport = async (url: string, init?: RequestInit) => {
     let response: Response;
     if (url.startsWith(RELAY)) {
@@ -86,7 +87,12 @@ function client(
     }
     return tamper ? tamper(url, response, init) : response;
   };
-  return createClient({ route: createRoute({ relay: RELAY, rpc, transport }), door, rpc });
+  return createClient({
+    route: createRoute({ relay: RELAY, rpc, transport }),
+    door,
+    rpc,
+    ...(snapshot && { snapshot }),
+  });
 }
 
 const stampFor = (id: Hex) => findStamp(door, id);
@@ -209,6 +215,38 @@ test("more envelopes than fit in one page all come back", async () => {
   for (let i = 0; i < 17; i++) await drop(c, (await seal(keys.publicKey, reply(`${i}`), zeroHash)).envelope);
   const mine = await Promise.all((await client().envelopes()).map((e) => open(keys, e.envelope)));
   expect(mine.flatMap((o) => o?.message.body ?? [])).toEqual(Array.from({ length: 17 }, (_, i) => `${i}`));
+});
+
+test("envelopes that ship with the app are not downloaded again, and a wrong one is not believed", async () => {
+  const all = await client().envelopes();
+  const snapshot: Snapshot = {
+    door: door.address,
+    envelopes: all
+      .slice(0, -2)
+      .map(({ droppedAt, envelope }) => [
+        droppedAt,
+        Buffer.from(envelope.slice(2), "hex").toString("base64"),
+      ]),
+  };
+  const downloads = async (snapshot: Snapshot) => {
+    const ranges: string[] = [];
+    const list = await client({
+      snapshot,
+      tamper: async (_, response, init) => {
+        const [, range] = `${init?.body}`.split(toFunctionSelector("envelopes(uint256,uint256)"));
+        if (range) ranges.push(range.slice(0, 64));
+        return response;
+      },
+    }).envelopes();
+    expect(list).toEqual(all);
+    return ranges.map((from) => Number(`0x${from}`));
+  };
+  expect(await downloads(snapshot)).toEqual([all.length - 2]);
+
+  const [first, ...rest] = snapshot.envelopes;
+  const changed: Snapshot = { ...snapshot, envelopes: [[(first?.[0] ?? 0) + 1, first?.[1] ?? ""], ...rest] };
+  expect(await downloads(changed)).toContain(0);
+  expect(await downloads({ ...snapshot, door: "0x0000000000000000000000000000000000000000" })).toContain(0);
 });
 
 test("what the relay says does not matter, only what is on chain", async () => {

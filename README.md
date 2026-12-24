@@ -115,7 +115,7 @@ sequenceDiagram
 
 1. **Only the real project can open an inbox.** The contract checks that the signer is its `owner()`, holds its default admin role, or owns its ERC-8004 agent. Contract wallets such as a Safe sign through ERC-1271. Without this check, a scammer could collect other teams' bugs.
 2. **All envelopes look the same.** Reports, answers and follow-ups are each 1792 bytes, name no recipient, and each comes from an account that was made for it and never used again. A watcher sees that one more envelope exists.
-3. **Readers download everything.** The page fetches all inboxes and all envelopes and tries its key on each. Someone sending a report downloads the same list, so a server cannot tell senders from readers.
+3. **Readers download everything.** The page fetches all inboxes and all envelopes that did not ship with it, and tries its key on each. Someone sending a report downloads the same list, so a server cannot tell senders from readers.
 4. **A lying server gets caught.** The page reads inboxes and envelopes from two RPC operators and compares them. It stops when a key or an envelope differs, and it ignores entries that only one of them shows.
 5. **You can prove it later.** Each envelope carries a salted commitment to its text. Publish the proof file and anyone can check that the text existed on that date.
 
@@ -215,7 +215,7 @@ Teams with a multisig can use it as well. A [2-of-2 Safe 1.4.1](https://testnet.
 - MegaFuel does not check stamps before it pays, so its budget can be drained. Then our relay posts envelopes. If both refuse, `drop` is open to everyone.
 - Underdoor cannot hide what you write. Leave out details only you would know.
 - Envelopes stay on chain for good. Their X25519 encryption is not safe against a future quantum computer.
-- Each visit downloads every envelope ever sent. That suits thousands, not millions.
+- Each visit downloads every envelope that is newer than the app. The older ones ship with it, the same for everyone, and two servers confirm them by hash. That suits thousands, not millions.
 - Each task after a send takes a new Nym exit, which adds 10 to 25 seconds. Nym cannot do this in a running page, so we [patched 12 lines](patches) of its tunnel package.
 - A proof shows the text and the date. It does not show who wrote it, or that the project could open it.
 - The stamp slows spam down. It does not stop someone with a lot of hardware.
