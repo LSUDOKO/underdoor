@@ -5,6 +5,9 @@ import { type Door, ENVELOPE_SIZE } from "../core/door.ts";
 import { type Keys, type Message, open, type Received, seal } from "../core/envelope.ts";
 import { createRoute, type Route, SPONSOR, type Trace } from "../core/route.ts";
 
+/** The start of the names that Nym connections of this app get. */
+const CLIENT = "door-";
+
 export type Line = "ready" | "moving" | "cut";
 export type Session = {
   client: Client;
@@ -18,12 +21,17 @@ export type Session = {
   cut: (when: "now" | "next envelope") => void;
 };
 
+/** Nym keeps the keys of each connection in IndexedDB. Pages opened from disk share that with others, so check names. */
+async function forgetOldKeys(): Promise<void> {
+  for (const { name } of (await indexedDB.databases?.()) ?? [])
+    if (name?.startsWith(`wasm-client-storage-${CLIENT}`)) indexedDB.deleteDatabase(name);
+}
+
 export async function connect(
   onTrace: (trace: Trace) => void,
   onLine: (line: Line) => void,
 ): Promise<Session> {
-  // Nym keeps its session keys in IndexedDB. Leave nothing from an earlier visit behind.
-  for (const { name } of (await indexedDB.databases?.()) ?? []) if (name) indexedDB.deleteDatabase(name);
+  await forgetOldKeys();
   // The Nym engine is large, so it loads after the page is readable.
   const { connectMixnet } = await import("../core/mixnet.ts");
   const nym = await connectMixnet();
@@ -55,7 +63,7 @@ export async function connect(
       used = false;
       onLine("moving");
       try {
-        await nym.renew();
+        await nym.renew(forgetOldKeys);
         onLine("ready");
       } catch (error) {
         used = true;

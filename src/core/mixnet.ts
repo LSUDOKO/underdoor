@@ -18,8 +18,11 @@ export type Mixnet = {
   transport: Transport;
   /** Ends Nym at once, as a crash would. Every request fails until `renew`. */
   cut: () => void;
-  /** Starts Nym again with a new identity and through another exit. Requests made meanwhile wait for it. */
-  renew: () => Promise<void>;
+  /**
+   * Starts Nym again with a new identity and through another exit. Requests made meanwhile wait for it.
+   * `between` runs when the old connection is gone and the new one does not exist yet.
+   */
+  renew: (between?: () => Promise<void>) => Promise<void>;
 };
 
 /**
@@ -65,10 +68,11 @@ export async function connectMixnet(): Promise<Mixnet> {
       return mixFetch(url, { ...init, signal: AbortSignal.any(signals) });
     },
     cut: () => void end("Nym stopped. Nothing was sent another way."),
-    renew() {
+    renew(between) {
       const ended = end("Moving to another Nym exit.");
       line = new AbortController();
       const entered = ended.then(async () => {
+        await between?.();
         exit = await enter(exit);
       });
       ready = entered;
