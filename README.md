@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Network: Nym mix-fetch" src="https://img.shields.io/badge/network-Nym%20mix--fetch-17453f?style=for-the-badge&labelColor=060d0c">
   <img alt="Chain: BSC testnet, verified" src="https://img.shields.io/badge/BSC%20testnet-verified-ffc93c?style=for-the-badge&labelColor=060d0c">
-  <img alt="Tests: 55 passing" src="https://img.shields.io/badge/tests-55%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
+  <img alt="Tests: 73 passing" src="https://img.shields.io/badge/tests-73%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-0f322e?style=for-the-badge&labelColor=060d0c">
 </p>
 
