@@ -39,7 +39,7 @@ const tab = async (name: string) => {
   await link.and(page.locator("[aria-current=page]")).waitFor();
 };
 
-await page.goto(PAGE);
+await page.goto(`${PAGE}/app`);
 await page.getByText("Connected through Nym").waitFor();
 done("connected to Nym");
 const toWebHost = () => contacted.get(PAGE) ?? 0;
@@ -53,8 +53,10 @@ await view().getByRole("link", { name: "Send it a test report" }).click();
 const projects = view().getByRole("combobox");
 await projects.locator("option:not([disabled])").last().waitFor({ state: "attached" });
 await projects.selectOption({ index: (await projects.locator("option").count()) - 1 });
+await button("Continue to the report").click();
 await view().getByLabel("What is wrong, in one line").fill("Browser check");
 await view().getByLabel("How to reproduce it").fill("Sent by scripts/browser-check.ts");
+await button("Continue to the check").click();
 await button("Slide it under the door").click();
 await view().getByText("Your report is under the door.").waitFor();
 const code = await view().locator("output").innerText();

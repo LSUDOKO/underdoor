@@ -85,7 +85,9 @@ beforeAll(async () => {
     port: 0,
     fetch(request) {
       const { pathname } = new URL(request.url);
-      return new Response(Bun.file(`dist-local${pathname === "/" ? "/index.html" : pathname}`));
+      // Cloudflare serves /app from app.html.
+      const file = pathname === "/" ? "/index.html" : pathname.includes(".") ? pathname : `${pathname}.html`;
+      return new Response(Bun.file(`dist-local${file}`));
     },
   });
   browser = await chromium.launch({ channel: "chrome" });
@@ -112,7 +114,7 @@ beforeAll(async () => {
           : null;
     Object.assign(window, { ethereum: { request } });
   }, owner.address);
-  await page.goto(server.url.href);
+  await page.goto(`${server.url.href}app`);
 }, 40_000);
 
 afterAll(async () => {
@@ -126,7 +128,11 @@ const tab = async (name: string) => {
   await link.click();
   await link.and(page.locator("[aria-current=page]")).waitFor();
 };
-const shot = (name: string) => page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+const shot = async (name: string) => {
+  await page.evaluate(() => scrollTo(0, 0));
+  await page.waitForTimeout(700); // Entrances take half a second.
+  await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
+};
 const button = (name: string) => page.getByRole("button", { name, exact: true });
 const view = () => page.locator("section:not([hidden])");
 
@@ -141,12 +147,15 @@ test("a report goes from a stranger to the project and back", async () => {
 
   await page.getByRole("link", { name: "Send it a test report" }).click();
   await page.getByRole("combobox").selectOption({ index: 1 });
+  await button("Continue to the report").click();
   await page.getByLabel("critical").check();
   await page.getByLabel("What is wrong, in one line").fill("Anyone can drain the vault");
   await page
     .getByLabel("How to reproduce it")
     .fill("withdraw() never checks msg.sender.\nCall it from any account.");
   await shot("report");
+  await button("Continue to the check").click();
+  await shot("report-check");
   await button("Slide it under the door").click();
   await page.getByText("Your report is under the door.").waitFor();
   const code = await view().locator("output").innerText();
@@ -188,6 +197,10 @@ test("a report goes from a stranger to the project and back", async () => {
     buffer: Buffer.from(JSON.stringify(forged)),
   });
   await page.getByText("The proof is false.").waitFor();
+  await tab("Routing");
+  await page.getByRole("heading", { name: "Can this page go around Nym?" }).waitFor();
+  // Every view has now been open, pictures included.
+  expect(await page.evaluate(() => [...document.images].every((image) => image.naturalWidth > 0))).toBe(true);
   expect(toWebHost.slice(loaded)).toEqual([]);
 }, 60_000);
 
@@ -219,8 +232,10 @@ test("a report is not sealed with a key the project has just replaced", async ()
   await projects.selectOption({
     label: (await projects.locator("option", { hasText: "Vault" }).innerText()).trim(),
   });
+  await button("Continue to the report").click();
   await page.getByLabel("What is wrong, in one line").fill("Written slowly");
   await page.getByLabel("How to reproduce it").fill("Slowly.");
+  await button("Continue to the check").click();
   const { publicKey } = await keysFrom(new Uint8Array(32).fill(5));
   const before = (await elsewhere.envelopes()).length;
   await elsewhere.openInbox(owner, { target: vault, agentId: 0n, key: publicKey, name: "Vault" }, (id) =>
