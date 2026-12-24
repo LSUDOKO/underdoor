@@ -6,7 +6,7 @@ import type { Trace } from "../core/route.ts";
 import door from "./art/door.webp";
 import { calm, followPointer } from "./glass.ts";
 import { RouteStrip } from "./route-strip.tsx";
-import { connect, explain, type Line, type Session } from "./session.ts";
+import { connect, explain, type Line, OFFLINE, type Session } from "./session.ts";
 import { InboxView } from "./views/inbox.tsx";
 import { ProofView } from "./views/proof.tsx";
 import { RepliesView } from "./views/replies.tsx";
@@ -129,7 +129,15 @@ function App() {
     <div className="scene" data-link={link}>
       <header className="bar">
         <div className="bar-in glass">
-          <a className="brand" href="./" target="_blank" rel="noopener" title="About Underdoor, in a new tab">
+          <a
+            className="brand"
+            {...(!OFFLINE && {
+              href: "./",
+              target: "_blank",
+              rel: "noopener",
+              title: "About Underdoor, in a new tab",
+            })}
+          >
             <img src={MARK} alt="" />
             Underdoor
           </a>
@@ -210,12 +218,24 @@ function App() {
       </main>
       <footer className="wrap foot">
         BSC testnet. Nothing you type is stored in this browser.{" "}
-        <a href="./evidence" target="_blank" rel="noopener">
-          Routing evidence
-        </a>{" "}
-        <a href="./security" target="_blank" rel="noopener">
-          Threat model and limits
-        </a>
+        {OFFLINE ? (
+          "This is the offline copy. Opening it told no web host anything."
+        ) : (
+          <>
+            <a href="./offline" target="_blank" rel="noopener">
+              Offline copy
+            </a>{" "}
+            <a href="./test" target="_blank" rel="noopener">
+              Test it yourself
+            </a>{" "}
+            <a href="./evidence" target="_blank" rel="noopener">
+              Routing evidence
+            </a>{" "}
+            <a href="./security" target="_blank" rel="noopener">
+              Threat model and limits
+            </a>
+          </>
+        )}
       </footer>
     </div>
   );

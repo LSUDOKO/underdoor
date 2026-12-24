@@ -76,7 +76,7 @@ ${body}
 <p>Sealed security reports for BNB Chain projects, carried by the Nym mixnet. On BSC testnet. MIT licensed.</p>
 </div>
 <nav aria-label="Use it"><h2>Use it</h2>
-<a href="./app">Report a hole</a><a href="./app#replies">Read replies</a><a href="./app#inbox">Open a project inbox</a><a href="./app#proof">Check a proof</a></nav>
+<a href="./app">Report a hole</a><a href="./app#replies">Read replies</a><a href="./app#inbox">Open a project inbox</a><a href="./app#proof">Check a proof</a><a href="./offline">Offline copy</a></nav>
 <nav aria-label="Check it"><h2>Check it</h2>
 <a href="./test">Test it yourself</a><a href="./evidence">Routing evidence</a><a href="./security">Threat model</a><a href="${SCAN}/address/${DOOR.address}">Contract on BscScan</a><a href="${REPO}">Source code</a></nav>
 </div>
@@ -432,6 +432,40 @@ async function security(): Promise<string> {
 }
 
 /** File name without its ending, and the page. */
+export const OFFLINE_FILE = "underdoor-offline.html";
+
+export const offlinePage = (print: { bytes: number; sha256: string }) =>
+  page({
+    path: "/offline",
+    title: "Offline copy of Underdoor",
+    description: "The whole app in one file. Open it from your disk and no web host learns that you use it.",
+    body: `<section class="wrap title">
+<h1>Keep your own copy</h1>
+<p class="lead">Opening our page tells our web host your IP address, and that you came. A copy on your disk never asks us for anything.</p>
+</section>
+<section class="wrap band-s">
+<div class="pair">
+<div class="glass panel"><h2>1. Download it</h2>
+<p>One file of ${(print.bytes / 1_000_000).toFixed(0)} MB, with Nym inside. Then open it from your disk.</p>
+<p><a class="button" href="./${OFFLINE_FILE}" download="${OFFLINE_FILE}">Download the file</a></p>
+<p class="hint">This one download still shows us your address, like any other. If that matters, use Tor Browser for it, or get the file from someone else. The fingerprint tells you that it is the right one.</p></div>
+<div class="glass panel"><h2>2. Check the fingerprint</h2>
+<p>SHA-256 of the file:</p>
+<p><code class="fingerprint">${print.sha256}</code></p>
+<dl><dt>Linux</dt><dd><code>sha256sum ${OFFLINE_FILE}</code></dd><dt>macOS</dt><dd><code>shasum -a 256 ${OFFLINE_FILE}</code></dd><dt>Windows</dt><dd><code>certutil -hashfile ${OFFLINE_FILE} SHA256</code></dd></dl>
+<p class="hint">Compare it with <a href="${REPO}/blob/main/docs/offline.json">the one in the source code</a>, so that you do not have to believe this page. Building the code yourself gives the same file.</p></div>
+</div>
+</section>
+<section class="wrap band-s prose">
+<h2>What it changes, and what it does not</h2>
+<ul>
+<li>It never contacts our web host. The browser refuses every connection except Nym's directory and gateways.</li>
+<li>Your provider can still see that you use Nym.</li>
+<li>It does not update itself. A new version has a new fingerprint.</li>
+</ul>
+</section>`,
+  });
+
 export async function pages(): Promise<Record<string, string>> {
   const { problem, cases, tour } = await import("./story.ts");
   const index = landing.replace("{{problem}}", problem).replace("{{cases}}", cases).replace("{{tour}}", tour);

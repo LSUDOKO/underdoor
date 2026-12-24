@@ -817,3 +817,9 @@ footer {
     font-size: 0.875rem;
   }
 }
+
+.fingerprint {
+  overflow-wrap: anywhere;
+  color: var(--light);
+  font-size: 1.0625rem;
+}
