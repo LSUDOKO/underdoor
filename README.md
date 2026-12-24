@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/brand/icon.png" alt="Underdoor logo: a green glass door with light and a note coming from under it" width="128">
+  <img src="docs/brand/icon.png" alt="Underdoor logo: a letter U with one end loose, a golden dot" width="128">
 </p>
 
 <h1 align="center">Underdoor</h1>
@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <a href="https://underdoor.adoranto737.workers.dev"><img src="docs/brand/banner.jpg" alt="Underdoor. Found a hole? Slide it under the door." width="100%"></a>
+  <a href="https://underdoor.adoranto737.workers.dev"><img src="docs/brand/banner.jpg" alt="Underdoor. Report a hole. Stay unknown." width="100%"></a>
 </p>
 
 Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), Nym track.

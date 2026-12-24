@@ -1,6 +1,7 @@
 import { gsap } from "gsap";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
+import mark from "../../docs/brand/mark.svg";
 import { type Inbox, parseSubject, type Subject } from "../core/door.ts";
 import type { Trace } from "../core/route.ts";
 import door from "./art/door.webp";
@@ -60,8 +61,6 @@ const viewFromHash = (): View => {
 /** `#report/0x…` and `#report/3404` are the links projects put on their own sites. */
 const linkedFromHash = () => parseSubject(location.hash.split("/")[1] ?? "");
 
-/** The icon in the page itself, so that no image is fetched for it. */
-const MARK = document.querySelector<HTMLLinkElement>("link[rel=icon]")?.href;
 const SLOW_AFTER_MS = 25_000;
 
 function App() {
@@ -138,7 +137,7 @@ function App() {
               title: "About Underdoor, in a new tab",
             })}
           >
-            <img src={MARK} alt="" />
+            <img src={mark} alt="" />
             Underdoor
           </a>
           <nav aria-label="Sections">

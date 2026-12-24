@@ -14,8 +14,8 @@ await rm(outdir, { recursive: true, force: true });
 const pictures: BunPlugin = {
   name: "pictures",
   setup(build) {
-    build.onLoad({ filter: /\.webp$/ }, async ({ path }) => ({
-      contents: `export default "data:image/webp;base64,${(await Bun.file(path).bytes()).toBase64()}"`,
+    build.onLoad({ filter: /\.(webp|svg)$/ }, async ({ path }) => ({
+      contents: `export default "data:${path.endsWith("svg") ? "image/svg+xml" : "image/webp"};base64,${(await Bun.file(path).bytes()).toBase64()}"`,
       loader: "js",
     }));
   },
@@ -54,7 +54,7 @@ const app = await Bun.build({
 const site = await Bun.build({ ...common, entrypoints: ["src/web/site/site.ts"] });
 for (const { success, logs } of [app, site]) if (!success) throw new AggregateError(logs, "Build failed");
 
-const icon = `data:image/svg+xml;base64,${Buffer.from(await Bun.file("docs/brand/mark.svg").bytes()).toString("base64")}`;
+const icon = `data:image/svg+xml;base64,${Buffer.from(await Bun.file("docs/brand/icon.svg").bytes()).toString("base64")}`;
 const appPage = await Bun.file("src/web/app.html").text();
 await Bun.write(`${outdir}/app.html`, appPage.replace("{{icon}}", icon));
 /** The same page with another script. It may also reach the servers directly, to compare. */
@@ -69,7 +69,7 @@ for (const [name, html] of Object.entries(await pages())) await Bun.write(`${out
 for (const file of ["base.css", "app.css", "_headers"]) await cp(`src/web/${file}`, `${outdir}/${file}`);
 await cp("src/web/site/site.css", `${outdir}/site.css`);
 await cp("src/web/site/media", `${outdir}/media`, { recursive: true });
-await cp("docs/brand/mark.svg", `${outdir}/mark.svg`);
+for (const file of ["mark.svg", "icon.svg"]) await cp(`docs/brand/${file}`, `${outdir}/${file}`);
 await mkdir(`${outdir}/data`, { recursive: true });
 await Bun.write(`${outdir}/data/connections.json`, `${JSON.stringify(CONNECTIONS, null, 2)}\n`);
 for (const file of ["routing-report.json", "browser-check.json"])
