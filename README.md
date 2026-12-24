@@ -148,15 +148,19 @@ The page sends everything with Nym's [`mix-fetch`](https://www.npmjs.com/package
 
 These connections do not use the mixnet:
 
-| Connection                                    | Why                                                                                        | What it reveals                                                  |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
-| Nym's directory, `validator.nymtech.net`      | The tunnel needs a map, and refreshes it now and then. The page reads which gateways exist | That you use Nym                                                 |
-| The Nym entry gateway                         | It carries your encrypted packets in                                                       | Your IP address, not the destination                             |
-| Loading the page                              | A browser has to fetch it first. A local copy avoids this                                  | That you opened Underdoor                                        |
-| A project owner's wallet extension            | Extensions run outside the page. Reporters never use one                                   | That the owner, who is public, signed                            |
-| Our relay to `bsc-testnet-rpc.publicnode.com` | It is a server. It checks and posts transactions there                                     | Cloudflare's address, and sealed bytes that become public anyway |
+| Connection                           | Host                             | When                                                    | What it reveals                                                       |
+| ------------------------------------ | -------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
+| Load the page                        | The web host                     | Once, before Nym can start. The offline copy avoids it  | Your IP address, and that you opened Underdoor                        |
+| Read Nym's directory                 | `validator.nymtech.net`          | When Nym starts, and now and then after that            | Your IP address, and that you use Nym                                 |
+| Carry the encrypted packets into Nym | One Nym entry gateway            | All the time while the page is open                     | Your IP address and packet timing. Not the destination or the content |
+| The project owner's wallet extension | Chosen by the wallet             | Only when an owner signs with a browser wallet          | That the owner, who is public, signed                                 |
+| The relay posts to BNB Chain         | `bsc-testnet-rpc.publicnode.com` | When a project opens an inbox, or MegaFuel does not pay | Cloudflare's address, and bytes that become public anyway             |
+
+That is the whole list. [`src/core/connections.ts`](src/core/connections.ts) holds it once, with what every server learns. The app, the report and [connections.json](https://underdoor.adoranto737.workers.dev/data/connections.json) read it from there. The Routing view can save it together with every request your own tab made.
 
 ## Routing report
+
+**Measure it yourself:** the [test page](https://underdoor.adoranto737.workers.dev/test) takes a minute. It shows the address servers see with and without Nym, times the same requests both ways, tries to get around Nym, and saves the result without your own address in it.
 
 [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md) is the full report. `bun run report` plays the whole story three times through Nym and three times directly, and writes it.
 
