@@ -48,7 +48,16 @@ export async function capture() {
   process.once("exit", cleanup);
   const browser = await chromium.launch({
     ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: "chrome" }),
-    args: [`--log-net-log=${path}`],
+    // Background Chrome services are outside page CSP and can contact unrelated hosts.
+    // Keep the destination check strict even with background services disabled.
+    args: [
+      `--log-net-log=${path}`,
+      "--disable-component-update",
+      "--disable-background-networking",
+      "--disable-sync",
+      "--disable-domain-reliability",
+      "--disable-features=AutofillServerCommunication,OptimizationHints,MediaRouter,Translate,CertificateTransparencyComponentUpdater,OnDeviceModel,PasswordManagerOnboarding,AutofillEnableAccountWalletStorage",
+    ],
   });
   return {
     browser,

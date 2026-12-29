@@ -259,7 +259,12 @@ const median = (values: number[]) => {
 const timing = (traces: Trace[], flow: Flow) => {
   const ok = traces.filter((trace) => trace.flow === flow && trace.outcome === "ok").map((trace) => trace.ms);
   const failed = traces.filter((trace) => trace.flow === flow && trace.outcome === "failed").length;
-  if (!ok.length) throw new Error(`No request was measured for "${FLOWS[flow].label}".`);
+  if (!ok.length) {
+    if (flow !== "drop" || !failed) throw new Error(`No request was measured for "${FLOWS[flow].label}".`);
+    // All sponsored drops failed. The story can only finish if the independent relay landed the envelopes.
+    console.warn(`MegaFuel drop unavailable (${failed} failed attempts). No latency claimed.`);
+    return { samples: 0, failed, medianMs: null, minMs: null, maxMs: null };
+  }
   return { samples: ok.length, failed, medianMs: median(ok), minMs: Math.min(...ok), maxMs: Math.max(...ok) };
 };
 const firsts: number[] = [];
@@ -330,7 +335,7 @@ const failures = traces.mixnet
   .filter(({ outcome }) => outcome === "failed")
   .map(({ flow, ms, reason }) => `- ${FLOWS[flow].label}, after ${ms} ms: ${reason}`);
 const link = (tx: string) => `[${tx.slice(0, 6)}…${tx.slice(-4)}](https://testnet.bscscan.com/tx/${tx})`;
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const seconds = (ms: number | null) => (ms === null ? "Unavailable" : `${(ms / 1000).toFixed(1)} s`);
 const list = (hosts: Map<string, number>) => [...hosts].map(([host, n]) => `- \`${host}\` (${n})`).join("\n");
 writeFileSync(
   "docs/ROUTING-REPORT.md",
@@ -397,12 +402,12 @@ Starting the three tunnels took ${report.setupMs.map(seconds).join(", ")}. A vis
       : ""
   }
 
-| Flow | Nym median | Nym range | Samples | Failed tries | Direct median |
-| --- | --- | --- | --- | --- | --- |
+| Flow | Nym median | Nym range | Samples | Failed tries | Direct median | Direct failures |
+| --- | --- | --- | --- | --- | --- | --- |
 ${flows
   .map(
     ({ label, mixnet, direct }) =>
-      `| ${label} | ${seconds(mixnet.medianMs)} | ${seconds(mixnet.minMs)} to ${seconds(mixnet.maxMs)} | ${mixnet.samples} | ${mixnet.failed} | ${seconds(direct.medianMs)} |`,
+      `| ${label} | ${seconds(mixnet.medianMs)} | ${seconds(mixnet.minMs)} to ${seconds(mixnet.maxMs)} | ${mixnet.samples} | ${mixnet.failed} | ${seconds(direct.medianMs)} | ${direct.failed} |`,
   )
   .join("\n")}
 
@@ -412,7 +417,7 @@ ${failures.length ? `These tries failed. Underdoor tried again through Nym, neve
 
 ## 5. Transactions
 
-| Story | Agent | Time | Register, paid by MegaFuel | Open inbox | Report, answer, thanks | Badge |
+| Story | Agent | Time | Register via MegaFuel | Open inbox | Report, answer, thanks | Badge |
 | --- | --- | --- | --- | --- | --- | --- |
 ${Object.entries(stories)
   .flatMap(([side, all]) =>
