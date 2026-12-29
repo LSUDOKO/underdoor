@@ -47,7 +47,7 @@ export async function capture() {
   const cleanup = () => rmSync(dir, { recursive: true, force: true });
   process.once("exit", cleanup);
   const browser = await chromium.launch({
-    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: "chrome" }),
+    ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
     // Background Chrome services are outside page CSP and can contact unrelated hosts.
     // Keep the destination check strict even with background services disabled.
     args: [
@@ -56,7 +56,7 @@ export async function capture() {
       "--disable-background-networking",
       "--disable-sync",
       "--disable-domain-reliability",
-      "--disable-features=AutofillServerCommunication,OptimizationHints,MediaRouter,Translate,CertificateTransparencyComponentUpdater,OnDeviceModel,PasswordManagerOnboarding,AutofillEnableAccountWalletStorage",
+      "--disable-features=AutofillServerCommunication,OptimizationHints,MediaRouter,Translate",
     ],
   });
   return {
