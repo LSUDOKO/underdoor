@@ -46,6 +46,8 @@ Each row is a claim, the code that makes it true, and the command that checks it
 
 ## Live checks on 29 December 2026
 
+[Release measurements](docs/live-checks.json) summarize the [hosted Chromium capture](https://github.com/LSUDOKO/underdoor/actions/runs/52602515947), the [agent story](https://github.com/LSUDOKO/underdoor/actions/runs/52603067014) and the [six-story comparison](https://github.com/LSUDOKO/underdoor/actions/runs/52601930901). In that comparison all 15 sponsored envelope attempts failed. The primary relay delivered the messages. The standby could answer readiness checks through Nym but had no tBNB for delivery.
+
 - [Browser walkthrough](https://github.com/LSUDOKO/underdoor/actions/runs/52599906243) and [two-agent test](https://github.com/LSUDOKO/underdoor/actions/runs/52599858555) ran against the primary deployment. The [redacted benchmark](docs/benchmark.json) is a separate three-round comparison on the pre-standby build.
 - [Offline Chromium capture](docs/network-audit.json) includes the SHA-256 of the build with the standby. The live observer saw no unexpected requests. The earlier routing report covers the primary only.
 - The standby has a separate payer and RPC, with the same hosting provider. A successful readiness response alone does not establish funded delivery. Run `bun run report:backup --write` for that check.

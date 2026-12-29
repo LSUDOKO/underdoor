@@ -5,6 +5,7 @@
 
 import benchmark from "../../../docs/benchmark.json" with { type: "json" };
 import browserCheck from "../../../docs/browser-check.json" with { type: "json" };
+import live from "../../../docs/live-checks.json" with { type: "json" };
 import audit from "../../../docs/network-audit.json" with { type: "json" };
 import report from "../../../docs/routing-report.json" with { type: "json" };
 import { DOOR, PAGE } from "../../core/config.ts";
@@ -327,7 +328,7 @@ ${SEES.map(
 <p>A script plays the whole story on BSC testnet, three times through Nym and three times directly, and records every connection. Another one does it in Chrome on this site.</p>
 </div>
 <ul class="numbers">
-<li class="glass"><b data-count="${throughNym}">${throughNym}</b><span>requests through Nym in the last report, ${failed || "none"} failed</span></li>
+<li class="glass"><b data-count="${throughNym}">${throughNym}</b><span>requests through Nym in the ${report.createdAt.slice(0, 10)} report, ${failed || "none"} failed</span></li>
 <li class="glass"><b data-count="${blocked}">${blocked}</b><span>of ${browserCheck.attempts.length} attempts to go around Nym refused by the browser</span></li>
 <li class="glass"><b>${browserCheck.toWebHostAfterLoading}</b><span>requests to our web host once the app was open</span></li>
 <li class="glass"><b>${report.sourceIp.mixnet[0]}</b><span>is what servers saw. The machine's own address was ${report.sourceIp.direct[0]}</span></li>
@@ -397,8 +398,18 @@ const evidence = page({
   path: "/evidence",
   body: `<section class="wrap title">
 <h1>Every request, where it went, and how long it took</h1>
-<p class="lead">Measured on ${report.createdAt.slice(0, 10)} on a GitHub machine, against BSC testnet and the real Nym mixnet. No measurement here is typed in by hand. The build reads them from the files the scripts wrote.</p>
+<p class="lead">Start with the latest checks on BSC testnet and Nym. The original measurements below are from ${report.createdAt.slice(0, 10)} and include the raw traces.</p>
 <div class="row"><a class="button quiet" href="./data/routing-report.json">Routing report, raw</a><a class="button quiet" href="./data/browser-check.json">Browser check, raw</a><a class="button quiet" href="${report.run}">Log of the run</a></div>
+</section>
+
+<section class="wrap band-s" id="release">
+<h2>Live checks on ${live.day}</h2>
+<div class="pair">
+<div class="glass panel"><h3>Hosted browser walkthrough</h3><p class="big">${live.browser.netLog.unexpected} unexpected requests</p><p>Chromium Headless Shell recorded ${live.browser.netLog.assets} website requests, ${live.browser.netLog.directory} directory requests and ${live.browser.netLog.gateway} gateway requests. All ${live.browser.probes.length} bypass probes were blocked. The reporter verified the badge and reconnected after a deliberate Nym shutdown.</p><a href="${REPO}/actions/runs/${live.browser.run}">Review the browser run</a></div>
+<div class="glass panel"><h3>Six testnet journeys</h3><p class="big">${live.comparison.sponsorshipFailures} failed sponsorship attempts</p><p>MegaFuel did not sponsor the envelope drops. The relay delivered them. Time to verify the badge was ${live.comparison.nymSeconds.join(", ")} seconds through Nym and ${live.comparison.directSeconds.join(", ")} seconds directly. This comparison predates the standby.</p><a href="${REPO}/actions/runs/${live.comparison.run}">Review the comparison</a></div>
+</div>
+<p>The standby has a separate payer and RPC. It had no gas at verification time. The browser and agent runs used the primary relay. Both Workers depend on Cloudflare.</p>
+<div class="row"><a class="button quiet" href="./data/live-checks.json">Download the results</a><a class="button quiet" href="${REPO}/actions/runs/${live.agent.run}">See the two-agent run</a></div>
 </section>
 
 <section class="wrap band-s" id="independent">
@@ -409,7 +420,7 @@ const evidence = page({
 <div class="glass panel"><h3>Direct and Nym timings</h3><p class="big">${benchmark.rounds} rounds per route</p><p>A separate browser run compared three BSC testnet reads plus IP echo. Nym startup took ${seconds(benchmark.startingNymMs)}. The direct phase discloses your IP to the benchmark servers.</p><a href="./data/benchmark.json">Inspect the redacted measurements</a></div>
 </div>
 <p class="hint">The network log covers browser URL requests, including worker traffic. Chrome can contact separate browser services such as autofill and updates. Use a clean profile with cloud spellcheck and autofill disabled. It cannot prove anonymity or account for operating system DNS. The benchmark ran before the standby relay was added. The older routing data below covers the primary relay.</p>
-<div class="row"><a class="button" href="./test">Run the comparison</a><a class="button quiet" href="${REPO}/actions/runs/52599858555">See the live agent run</a></div>
+<div class="row"><a class="button" href="./test">Run the comparison</a></div>
 </section>
 
 <section class="wrap band-s">

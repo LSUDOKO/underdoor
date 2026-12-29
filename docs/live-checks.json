@@ -1,0 +1,124 @@
+{
+  "day": "2026-12-29",
+  "commit": "f1f840d81ff3d38b16fadb4ef7df0ef3e0f01f43",
+  "browser": {
+    "run": 52602515947,
+    "netLog": {
+      "positiveControl": true,
+      "directory": 85,
+      "gateway": 14,
+      "assets": 11,
+      "unexpected": 0,
+      "origins": [
+        "https://underdoor.adoranto737.workers.dev",
+        "https://validator.nymtech.net",
+        "wss://node-32.privacymeow.fyi:9001",
+        "wss://node-35.privacymeow.fyi:9001",
+        "wss://norway1.nymgateway.com:9001",
+        "wss://nym-exit-at02.hermes-stakepool.de:9001",
+        "wss://nym-exit.node9.vinlexnodes.xyz:9001",
+        "wss://nym-gateway-06.swisscryptonodes.ch:9001",
+        "wss://us1.oceanus-nym-vpn-exit.ch:9001"
+      ],
+      "passed": true
+    },
+    "probes": [
+      "bsc-testnet-rpc.publicnode.com: blocked by the page",
+      "bsc-testnet-dataseed.bnbchain.org: blocked by the page",
+      "underdoor-relay.adoranto737.workers.dev: blocked by the page",
+      "underdoor-relay-backup.adoranto737.workers.dev: blocked by the page",
+      "bsc-megafuel-testnet.nodereal.io: blocked by the page",
+      "api.ipify.org: blocked by the page",
+      "bsc-testnet-rpc.publicnode.com by WebSocket: blocked by the page",
+      "bsc-testnet-dataseed.bnbchain.org by WebSocket: blocked by the page",
+      "bsc-testnet-rpc.publicnode.com:9001 by WebSocket: blocked by the page",
+      "Any host by WebRTC: blocked by the page"
+    ],
+    "steps": [
+      {
+        "step": "connected to Nym",
+        "atSecond": 12
+      },
+      {
+        "step": "registered an ERC-8004 agent and opened its inbox",
+        "atSecond": 76
+      },
+      {
+        "step": "dropped a report",
+        "atSecond": 183
+      },
+      {
+        "step": "the project read it and answered",
+        "atSecond": 248
+      },
+      {
+        "step": "the project published a badge: valid and fixed",
+        "atSecond": 391
+      },
+      {
+        "step": "the reporter read the answer",
+        "atSecond": 434
+      },
+      {
+        "step": "the reporter found the badge on BNB Chain",
+        "atSecond": 444
+      },
+      {
+        "step": "received an echo through Nym",
+        "atSecond": 457
+      },
+      {
+        "step": "broke Nym, and nothing got out",
+        "atSecond": 463
+      },
+      {
+        "step": "reconnected and received another echo",
+        "atSecond": 487
+      },
+      {
+        "step": "checked Chromium network traffic including workers",
+        "atSecond": 488
+      }
+    ]
+  },
+  "agent": {
+    "run": 52603067014,
+    "steps": [
+      {
+        "tool": "find_projects",
+        "seconds": 43
+      },
+      {
+        "tool": "report_hole",
+        "seconds": 73
+      },
+      {
+        "tool": "read_letters",
+        "seconds": 47
+      },
+      {
+        "tool": "answer_letter",
+        "seconds": 77
+      },
+      {
+        "tool": "read_letters",
+        "seconds": 41
+      }
+    ]
+  },
+  "comparison": {
+    "run": 52601930901,
+    "commit": "e84c7b6",
+    "nymSeconds": [
+      199,
+      185,
+      195
+    ],
+    "directSeconds": [
+      50,
+      29,
+      24
+    ],
+    "sponsorshipFailures": 15
+  }
+}
