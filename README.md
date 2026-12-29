@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Network: Nym mix-fetch" src="https://img.shields.io/badge/network-Nym%20mix--fetch-17453f?style=for-the-badge&labelColor=060d0c">
   <img alt="Chain: BSC testnet, verified" src="https://img.shields.io/badge/BSC%20testnet-verified-ffc93c?style=for-the-badge&labelColor=060d0c">
-  <img alt="Tests: 73 passing" src="https://img.shields.io/badge/tests-73%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
+  <img alt="Tests: 79 passing" src="https://img.shields.io/badge/tests-79%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-0f322e?style=for-the-badge&labelColor=060d0c">
 </p>
 
@@ -31,6 +31,8 @@
 
 Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon), Nym track.
 
+[Verify the recorded results](JUDGES.md#verify-the-nym-submission) with `bun test test/evidence.test.ts test/measure.test.ts` after installing dependencies. This checks the saved measurements locally without contacting the chain or an IP echo service.
+
 ## See it work
 
 <p align="center">
@@ -38,7 +40,7 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
   <sub>A part of the film on the <a href="https://underdoor.adoranto737.workers.dev">website</a>. The screens were captured on the live site on 24 December 2026, over the real Nym mixnet and BSC testnet, the waits are cut, and it plays 1.5 times faster here. <a href="docs/browser-check.json">Data of an earlier full run</a>.</sub>
 </p>
 
-**Try it in two minutes, free, without a wallet.** Open [the project inbox](https://underdoor.adoranto737.workers.dev/app#inbox), choose "Open a practice inbox", and send yourself a report.
+**Try it free, without a wallet.** Open [the project inbox](https://underdoor.adoranto737.workers.dev/app#inbox), choose "Open a practice inbox", and send yourself a report.
 
 ## In one minute
 

@@ -11,6 +11,7 @@ import { chromium } from "playwright";
 import { PAGE } from "../src/core/config.ts";
 import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
 import { ECHO, FLOWS } from "../src/core/route.ts";
+import { readEcho } from "../src/web/measure.ts";
 
 /** Another address is for trying a build before it is published. */
 const site = process.argv[2] ?? PAGE;
@@ -106,7 +107,7 @@ const seenAddress = async () => {
   return /saw (\S+)\. /.exec(answer)?.[1] ?? "";
 };
 const mixnet = await seenAddress();
-done(`the echo service saw ${mixnet}`);
+done("received an echo through Nym");
 /** The page's own table: every flow, where it went and how it did. */
 const flows = await view()
   .locator("table")
@@ -131,16 +132,16 @@ await look();
 done("broke Nym, and nothing got out");
 mkdirSync("docs", { recursive: true });
 await page.evaluate(() => scrollTo(0, 0));
-await page.screenshot({ path: "docs/browser-check.png", fullPage: true });
+const screenshot = await page.screenshot({ fullPage: true });
 await page.getByRole("button", { name: "Connect again" }).click();
 await page.getByText("Connected through Nym").waitFor();
 const afterRestart = await seenAddress();
 await look();
-done(`connected again without loading the page, and the echo service saw ${afterRestart}`);
+done("reconnected and received another echo");
 await page.close(); // Finishes the film.
 await browser.close();
 
-const direct = (await (await fetch(ECHO)).text()).trim();
+const direct = await readEcho(await fetch(ECHO));
 const run = process.env.GITHUB_RUN_ID
   ? `https://github.com/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}`
   : null;
@@ -157,9 +158,6 @@ const result = {
   attempts,
   broken: { whileBroken, afterRestart },
 };
-writeFileSync("docs/browser-check.json", `${JSON.stringify(result, null, 2)}\n`);
-console.log(JSON.stringify(result, null, 2));
-
 const expected = [new URL(site).origin, NYM_DIRECTORY, ...(await gatewayOrigins())];
 const strangers = Object.keys(contactedByApp).filter((origin) => !expected.includes(origin));
 if (!mixnet || mixnet === direct) throw new Error("The echo service did not see a different address.");
@@ -167,8 +165,18 @@ if (flows.some(([flow, , sent]) => flow !== FLOWS.dropByRelay.label && !Number(s
   throw new Error("A flow was not used.");
 if (toWebHostAfterLoading) throw new Error("The page contacted the web host while in use.");
 if (strangers.length) throw new Error(`Not the page and not Nym: ${strangers.join(", ")}`);
-if (!afterRestart || afterRestart === mixnet) throw new Error("Nym did not come back through another exit.");
-if (whileBroken.length !== 2 || whileBroken[0]?.includes("must not") || !whileBroken[1]?.includes("9 of 9"))
+if (!afterRestart || afterRestart === mixnet || afterRestart === direct)
+  throw new Error("Nym did not come back through another exit.");
+if (
+  whileBroken.length !== 2 ||
+  !whileBroken[0]?.includes("Nothing was sent another way") ||
+  whileBroken[1] !== `Around Nym: ${attempts.length} of ${attempts.length} attempts blocked`
+)
   throw new Error("Something got out while Nym was broken.");
-if (attempts.some((line) => !line.endsWith("blocked by the page"))) throw new Error("A request leaked.");
+if (!attempts.length || attempts.some((line) => !line.endsWith("blocked by the page")))
+  throw new Error("A request leaked.");
+writeFileSync("docs/browser-check.png", screenshot);
+writeFileSync("docs/browser-check.json", `${JSON.stringify(result, null, 2)}\n`);
+console.log(JSON.stringify(result, null, 2));
+
 process.exit(0);

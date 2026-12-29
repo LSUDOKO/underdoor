@@ -352,8 +352,19 @@ export function createClient(options: {
     return { target, agentId, attester, confirmedAt: Number(time) };
   }
 
+  async function inboxNonce(owner: Address) {
+    return hexToBigInt(
+      await call(
+        "nonce",
+        primary,
+        encodeFunctionData({ abi: doorAbi, functionName: "nonces", args: [owner] }),
+      ),
+    );
+  }
+
   return {
     door,
+    inboxNonce,
 
     /**
      * Current inboxes, newest entry per project, closed ones removed.
@@ -403,13 +414,7 @@ export function createClient(options: {
       stampFor: (id: Hex) => bigint | Promise<bigint>,
     ): Promise<void> {
       const owner = account.address;
-      const nonce = hexToBigInt(
-        await call(
-          "nonce",
-          primary,
-          encodeFunctionData({ abi: doorAbi, functionName: "nonces", args: [owner] }),
-        ),
-      );
+      const nonce = await inboxNonce(owner);
       const deadline = BigInt(Math.floor(Date.now() / 1000) + 15 * 60);
       const typed = openInboxTypedData(door, { ...inbox, owner, nonce, deadline });
       const stamp = await stampFor(hashTypedData(typed));

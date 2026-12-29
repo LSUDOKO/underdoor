@@ -21,7 +21,9 @@ beforeAll(async () => {
       return (await file.exists()) ? new Response(file) : new Response("No such file", { status: 404 });
     },
   });
-  browser = await chromium.launch({ channel: "chrome" });
+  browser = await chromium.launch(
+    process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: "chrome" },
+  );
 }, 60_000);
 afterAll(async () => {
   await browser.close();

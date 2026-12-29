@@ -2,15 +2,16 @@ import { useState } from "react";
 import { CONNECTIONS, DIRECT, THROUGH_NYM } from "../../core/connections.ts";
 import { ECHO, type Trace } from "../../core/route.ts";
 import { type Attempt, tryToLeak } from "../leak.ts";
+import { median, readEcho } from "../measure.ts";
 import { save } from "../parts.tsx";
 import { explain, OFFLINE, type Session } from "../session.ts";
-
-const median = (values: number[]) => values.toSorted((a, b) => a - b)[Math.floor(values.length / 2)];
 
 export function RoutingView({ session, traces }: { session: Session | null; traces: Trace[] }) {
   const [ip, setIp] = useState("");
   const [attempts, setAttempts] = useState<Attempt[]>([]);
-  const [broken, setBroken] = useState<{ asked: string; attempts: Attempt[] } | null>(null);
+  const [broken, setBroken] = useState<{ answered: boolean; asked: string; attempts: Attempt[] } | null>(
+    null,
+  );
   /** How many requests had ended when the break was prepared. The next envelope after that uses it up. */
   const [armedAt, setArmedAt] = useState(Number.POSITIVE_INFINITY);
   const armed = armedAt <= traces.length && !traces.slice(armedAt).some(({ flow }) => flow === "drop");
@@ -19,10 +20,10 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
     if (!session) return;
     session.cut("now");
     const asked = await session.route.request("echo", ECHO).then(
-      () => "It got an answer. That must not happen.",
-      (error: unknown) => explain(error),
+      () => ({ answered: true, asked: "Unexpected response after stopping Nym." }),
+      (error: unknown) => ({ answered: false, asked: explain(error) }),
     );
-    setBroken({ asked, attempts: await tryToLeak() });
+    setBroken({ ...asked, attempts: await tryToLeak() });
   }
 
   async function askEcho() {
@@ -30,7 +31,7 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
     setIp("Asking through Nym.");
     try {
       const response = await session.route.request("echo", ECHO);
-      setIp(`api.ipify.org saw ${await response.text()}. Compare it with your own address.`);
+      setIp(`api.ipify.org saw ${await readEcho(response)}. Compare it with your own address.`);
     } catch (error) {
       setIp(explain(error));
     }
@@ -92,7 +93,7 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
           )}
           {broken && (
             <ul className="attempts" role="status">
-              <li data-result="blocked">Through Nym: {broken.asked}</li>
+              <li data-result={broken.answered ? "leaked" : "blocked"}>Through Nym: {broken.asked}</li>
               <li
                 data-result={
                   broken.attempts.every(({ result }) => result === "blocked") ? "blocked" : "leaked"
@@ -128,7 +129,13 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
                   <td>{hosts.join(", ")}</td>
                   <td>{mine.length}</td>
                   <td>{mine.filter((trace) => trace.outcome === "failed").length}</td>
-                  <td>{time === undefined ? "Not used yet" : `${(time / 1000).toFixed(1)} s`}</td>
+                  <td>
+                    {time === null
+                      ? mine.length
+                        ? "No successes"
+                        : "Not used yet"
+                      : `${(time / 1000).toFixed(1)} s`}
+                  </td>
                   <td>
                     {reveals}. <span className="hint">{when}.</span>
                   </td>
@@ -165,13 +172,18 @@ export function RoutingView({ session, traces }: { session: Session | null; trac
           </tbody>
         </table>
         <p>
-          That is the whole list. The file adds every request this tab has made, with its time and result, and
-          nothing about you.
+          That is the whole list. The file adds every request this tab has made, with its duration and result.
+          It omits timestamps and error messages. Request order can still reveal activity.
         </p>
         <button
           type="button"
           className="plain"
-          onClick={() => save("underdoor-connections.json", { connections: CONNECTIONS, requests: traces })}
+          onClick={() =>
+            save("underdoor-connections.json", {
+              connections: CONNECTIONS,
+              requests: traces.map(({ flow, host, ms, outcome }) => ({ flow, host, ms, outcome })),
+            })
+          }
         >
           Save the list
         </button>

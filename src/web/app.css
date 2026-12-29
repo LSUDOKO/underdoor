@@ -678,3 +678,29 @@ input[type="file"]::file-selector-button {
 .sheet table + p {
   margin-top: 1.5rem;
 }
+
+.run-progress progress {
+  display: block;
+  margin: 1.5rem 0 0.5rem;
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--glow);
+}
+.run-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  padding-block: 1rem;
+  margin: 1.25rem 0;
+  border-block: 1px solid var(--line);
+}
+.run-summary dt {
+  color: var(--quiet);
+  font-size: 0.95rem;
+}
+.run-summary dd {
+  margin: 0;
+  color: var(--light);
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}

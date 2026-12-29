@@ -2,6 +2,17 @@
 
 Live app: <https://underdoor.adoranto737.workers.dev/app>. Film and measurements: [front page](https://underdoor.adoranto737.workers.dev), [evidence page](https://underdoor.adoranto737.workers.dev/evidence). Contract and transactions: [README](README.md#on-bnb-chain). Routing report: [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md).
 
+## Verify the Nym submission
+
+The [track brief](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon) weights network-flow coverage at 30%, routing evidence at 25%, end-to-end BNB Chain functionality at 25% and use of the BNB stack at 20%.
+
+1. **Check the recorded run.** With Bun 1.4.4, run `bun install --frozen-lockfile` and `bun test test/evidence.test.ts test/measure.test.ts`. The first file checks the deployment, allowed hosts, flow inventory, sample counts, failures, medians, ranges and browser observations against committed data. It requires a public runner baseline. Keep personal runs redacted and separate. These checks verify internal consistency, not the origin of the data.
+2. **Inspect the chain evidence.** Follow the [six recorded stories](docs/ROUTING-REPORT.md#5-transactions) from registration through the inbox and three messages to a BAS badge. The deployment uses BSC testnet, chain 97. The [raw observations](docs/routing-report.json) predate this revision.
+3. **Measure independently.** In this build, the separate `/test` page makes three rounds of directory, public signing nonce, envelope and IPv4 echo requests directly, then three through Nym. The direct phase exposes your IP to the echo and RPC services. No wallet is required. The app itself never runs this direct comparison. The page compares all returned addresses, rejects invalid echo responses and checks bypass attempts. The version 2 download omits IPs, browser identity and timestamps. It replaces the earlier export format.
+4. **Test a failure.** Use a harmless message in a practice inbox. In Routing, choose “Break it when my next message goes out”. Confirm the draft remains and retry. The browser suite exercises this with a local transport. To run with an installed Chromium build, set `CHROMIUM_PATH` to its executable.
+
+## Verification index
+
 Each row is a claim, the code that makes it true, and the command that checks it. Run `bun install && forge build` first.
 
 | Criterion               | Claim                                                                          | Code                                           | Check                                                 |

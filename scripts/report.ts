@@ -27,6 +27,7 @@ import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
 import { connectMixnet } from "../src/core/mixnet.ts";
 import { createRoute, ECHO, FLOWS, type Flow, type Route, RPC_HOSTS, type Trace } from "../src/core/route.ts";
 import { findStamp } from "../src/core/stamp.ts";
+import { readEcho } from "../src/web/measure.ts";
 
 /** Stories per side, each through a new tunnel and a randomly picked exit, and extra reads inside each story. */
 const STORIES = 3;
@@ -144,7 +145,7 @@ async function story(client: Client, route: Route): Promise<Story> {
   const seconds = Math.round((performance.now() - started) / 1000);
 
   const sourceIps: string[] = [];
-  for (let i = 0; i < REPEATS; i++) sourceIps.push((await (await route.request("echo", ECHO)).text()).trim());
+  for (let i = 0; i < REPEATS; i++) sourceIps.push(await readEcho(await route.request("echo", ECHO)));
   return { agentId: `${agentId}`, envelopes, badge: badge.uid, seconds, sourceIps };
 }
 

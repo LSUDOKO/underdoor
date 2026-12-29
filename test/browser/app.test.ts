@@ -121,7 +121,9 @@ beforeAll(async () => {
       return new Response(Bun.file(`dist-local${file}`));
     },
   });
-  browser = await chromium.launch({ channel: "chrome" });
+  browser = await chromium.launch(
+    process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: "chrome" },
+  );
   page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   page.setDefaultTimeout(15_000);
   page.on("request", (request) => {
@@ -452,16 +454,19 @@ test("the test page compares both ways, then gives up its direct connections", a
   });
   await visitor.goto(`${server.url.href}test`);
   await visitor.getByRole("button", { name: "Run the test" }).click();
-  await visitor.getByText("Nym hid your address, and nothing got around it.").waitFor();
+  await visitor.getByText("All three rounds passed the routing checks.").waitFor();
   await visitor.getByText("saw 198.51.100.1. Through Nym, it saw 203.0.113.9.").waitFor();
   await visitor.getByText("9 of 9 attempts to get around Nym were blocked.").waitFor();
   expect(late).toEqual([]);
   const download = visitor.waitForEvent("download");
   await visitor.getByRole("button", { name: "Save the report" }).click();
   const saved = await Bun.file(await (await download).path()).text();
-  expect(saved).toContain("203.0.113.9");
+  expect(saved).not.toContain("203.0.113.9");
+  expect(JSON.parse(saved).passed).toBe(true);
   expect(saved).not.toContain("198.51.100.1");
   expect(JSON.parse(saved).timings.echo.nym.samples).toBe(3);
+  expect(JSON.parse(saved).timings.nonce.nym.samples).toBe(3);
+  expect(JSON.parse(saved).timings.nonce.direct.samples).toBe(3);
   await visitor.screenshot({ path: `${SHOTS}/test-page.png`, fullPage: true });
   await visitor.close();
 }, 60_000);
