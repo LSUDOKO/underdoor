@@ -128,9 +128,29 @@ gsap.matchMedia().add("(prefers-reduced-motion: no-preference) and (min-width: 5
 const film = document.querySelector<HTMLVideoElement>(".tour video");
 if (film) {
   // Safari wants to ask for parts of a film, and our web host only sends whole files. So fetch it whole.
+  const chapters = Array.from(document.querySelectorAll<HTMLAnchorElement>(".chapters a"));
+  const seconds = (link: HTMLAnchorElement) => Number(link.hash.slice(3));
+  for (const link of chapters) {
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      film.scrollIntoView({ block: "center", behavior: "instant" });
+      film.currentTime = seconds(link);
+      film.play().catch(() => film.focus());
+    });
+  }
+  film.addEventListener("timeupdate", () => {
+    const active = chapters.findLast((link) => film.currentTime >= seconds(link));
+    for (const link of chapters) {
+      if (link === active) link.setAttribute("aria-current", "time");
+      else link.removeAttribute("aria-current");
+    }
+  });
   let asked = false;
   const load = async () => {
-    const copy = URL.createObjectURL(await (await fetch(film.src)).blob());
+    const response = await fetch(film.src);
+    if (!response.ok) return;
+    const copy = URL.createObjectURL(await response.blob());
     const { currentTime, paused } = film;
     film.src = copy;
     film.currentTime = currentTime;

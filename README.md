@@ -37,7 +37,7 @@ Built for the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Pr
 
 <p align="center">
   <a href="https://underdoor.adoranto737.workers.dev"><img src="docs/demo.webp" alt="A report is written, sealed and sent, the project answers and confirms it in public, and the stranger reads the answer" width="100%"></a><br>
-  <sub>A part of the film on the <a href="https://underdoor.adoranto737.workers.dev">website</a>. The screens were captured on the live site on 24 December 2026, over the real Nym mixnet and BSC testnet, the waits are cut, and it plays 1.5 times faster here. <a href="docs/browser-check.json">Data of an earlier full run</a>.</sub>
+  <sub>Watch the <a href="https://underdoor.adoranto737.workers.dev/#film">three-minute film with captions and chapters</a>. The animation above shows an earlier run. The screens were captured on the live site on 24 December 2026, over the real Nym mixnet and BSC testnet, the waits are cut, and it plays 1.5 times faster here. <a href="docs/browser-check.json">Data of an earlier full run</a>.</sub>
 </p>
 
 **Try it free, without a wallet.** Open [the project inbox](https://underdoor.adoranto737.workers.dev/app#inbox), choose "Open a practice inbox", and send yourself a report.

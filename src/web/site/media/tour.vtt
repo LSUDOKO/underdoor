@@ -1,168 +1,229 @@
 WEBVTT
 
-1
-00:00:00.300 --> 00:00:03.745
-You found a hole in a smart
-contract. Anyone can empty it.
+00:00:00.200 --> 00:00:03.068
+You spot a bug. Anyone can
+withdraw from the vault.
 
-2
-00:00:05.200 --> 00:00:06.399
-So you tell the team.
+00:00:03.533 --> 00:00:04.979
+You want to warn the team.
 
-3
-00:00:06.399 --> 00:00:11.309
-And your report can give away your wallet,
-your IP address, and in the end, your name.
+00:00:04.979 --> 00:00:07.450
+But send an email,
+and they have your address.
 
-4
-00:00:12.700 --> 00:00:17.391
-75 times, on public record, people
-who did that got a legal threat.
+00:00:07.450 --> 00:00:09.921
+Sign a transaction,
+and they have your wallet.
 
-5
-00:00:18.100 --> 00:00:19.286
-Or you say nothing.
+00:00:10.367 --> 00:00:14.042
+Even an encrypted form can give
+the server your IP address.
 
-6
-00:00:19.286 --> 00:00:22.845
-And the hole stays open, until
-the wrong person finds it.
+00:00:14.500 --> 00:00:16.471
+What if the team could get the warning,
 
-7
-00:00:25.200 --> 00:00:28.453
-This is Underdoor. Report
-the hole. Stay unknown.
+00:00:16.471 --> 00:00:19.356
+and you could get an answer,
+without introducing yourself?
 
-8
-00:00:30.800 --> 00:00:33.289
-Open the page. No account, no wallet.
+00:00:19.800 --> 00:00:23.069
+Meet Underdoor.
+A private inbox for BNB Chain.
 
-9
-00:00:33.289 --> 00:00:35.577
-It connects through Nym by itself.
+00:00:23.533 --> 00:00:25.419
+Let's send a real test report.
 
-10
-00:00:37.700 --> 00:00:41.271
-Pick the project. Say what is
-wrong. Say how to repeat it.
+00:00:25.419 --> 00:00:29.083
+These are live network calls,
+with the waiting time cut down.
 
-11
-00:00:45.700 --> 00:00:47.313
-Then slide it under the door.
+00:00:29.533 --> 00:00:31.833
+First, the team opens an inbox.
 
-12
-00:00:50.100 --> 00:00:51.769
-You get one code. Keep it.
+00:00:31.833 --> 00:00:35.826
+Owners can prove control of a
+contract or a registered agent.
 
-13
-00:00:51.769 --> 00:00:54.210
-It is the only way back to the answer.
+00:00:36.267 --> 00:00:40.180
+For this demo, we register a
+practice agent on BSC testnet.
 
-14
-00:00:56.000 --> 00:01:00.031
-The project opens its inbox, reads
-the report, and writes back.
+00:00:40.633 --> 00:00:42.130
+Now we're the researcher.
 
-15
-00:01:00.031 --> 00:01:02.271
-It still does not know who you are.
+00:00:42.130 --> 00:00:42.928
+No account.
 
-16
-00:01:05.300 --> 00:01:09.971
-When the hole is fixed, it says so in
-public, on BNB Attestation Service.
+00:00:42.928 --> 00:00:46.270
+No wallet. We connect through
+Nym and choose the project.
 
-17
-00:01:11.400 --> 00:01:13.525
-And you read the answer, with your code.
+00:00:46.733 --> 00:00:50.257
+We give the issue a title,
+then explain how to reproduce it.
 
-18
-00:01:16.300 --> 00:01:19.890
-So how does it work? Your
-page seals the report first.
+00:00:50.257 --> 00:00:52.729
+Leave out details that
+could identify you.
 
-19
-00:01:19.890 --> 00:01:24.811
-Every envelope is the same size, so
-nobody can tell a report from a reply.
+00:00:53.200 --> 00:00:54.350
+Check the recipient.
 
-20
-00:01:25.800 --> 00:01:28.004
-Then the Nym mixnet carries it.
+00:00:54.350 --> 00:00:56.973
+Review the report.
+And slide it under the door.
 
-21
-00:01:28.004 --> 00:01:30.351
-One entry, three mixes, one exit.
+00:00:57.433 --> 00:00:58.935
+There's one thing to keep.
 
-22
-00:01:30.351 --> 00:01:33.623
-No single stop knows both you and the project.
+00:00:58.935 --> 00:01:00.001
+Your return code.
 
-23
-00:01:35.300 --> 00:01:37.612
-It lands on BNB Smart Chain.
+00:01:00.001 --> 00:01:03.440
+It's the key to this conversation.
+Save it somewhere private.
 
-24
-00:01:37.612 --> 00:01:41.080
-MegaFuel pays the gas, so you need no BNB.
+00:01:03.900 --> 00:01:06.526
+On the other side,
+the team opens its inbox.
 
-25
-00:01:41.800 --> 00:01:48.486
-Only the real owner of a contract, or of
-an ERC-8004 agent, can open an inbox.
+00:01:06.526 --> 00:01:09.512
+The report is decrypted
+right here, in the browser.
 
-26
-00:01:51.700 --> 00:01:53.827
-Do not believe us. Measure it.
+00:01:09.967 --> 00:01:13.075
+They can ask for more detail,
+or just send a quick thank you.
 
-27
-00:01:54.900 --> 00:01:57.111
-Without Nym, servers saw this address.
+00:01:13.533 --> 00:01:16.591
+Once the fix is in,
+the team can mark the report
 
-28
-00:01:57.111 --> 00:01:58.916
-Through Nym, they saw this one.
+00:01:16.591 --> 00:01:19.893
+valid and fixed,
+using BNB Attestation Service.
 
-29
-00:02:00.300 --> 00:02:05.384
-All 11 kinds of request go
-through the mixnet. 249 requests.
+00:01:20.333 --> 00:01:23.772
+Back with the researcher,
+the return code unlocks the answer.
 
-30
-00:02:05.384 --> 00:02:06.401
-None failed.
+00:01:23.772 --> 00:01:26.604
+And one click checks the
+team's statement on chain.
 
-31
-00:02:07.400 --> 00:02:10.687
-Then the page tries to get
-around Nym. Nine ways.
+00:01:27.067 --> 00:01:29.061
+You can share proof of
+that acknowledgment
 
-32
-00:02:10.687 --> 00:02:11.962
-Nine times blocked.
+00:01:29.061 --> 00:01:30.866
+while keeping the report private.
 
-33
-00:02:13.400 --> 00:02:15.871
-Stop Nym in the middle, and nothing leaves.
+00:01:31.333 --> 00:01:33.668
+So what actually travels
+across the network?
 
-34
-00:02:15.871 --> 00:02:17.078
-Your text just waits.
+00:01:34.133 --> 00:01:37.944
+Two independent providers are asked
+for the project's public key.
 
-35
-00:02:18.800 --> 00:02:22.558
-AI agents can report too. Keep
-the whole app as one file.
+00:01:37.944 --> 00:01:40.285
+If they disagree, the browser stops.
 
-36
-00:02:22.558 --> 00:02:26.052
-Get an alert when a letter
-comes. Run your own relay.
+00:01:40.733 --> 00:01:42.831
+It seals the message locally.
 
-37
-00:02:29.900 --> 00:02:32.190
-Found a hole? Slide it under the door.
+00:01:42.831 --> 00:01:46.594
+Reports and replies travel in
+identical- sized envelopes.
 
-38
-00:02:33.300 --> 00:02:36.526
-Underdoor. Live now, on BNB Chain testnet.
+00:01:47.033 --> 00:01:49.481
+Nym mixes traffic across several hops.
+
+00:01:49.481 --> 00:01:51.530
+The entry sees your connection.
+
+00:01:51.530 --> 00:01:53.921
+The destination sees an exit address.
+
+00:01:54.367 --> 00:01:56.710
+A relay pays to deliver the envelope.
+
+00:01:56.710 --> 00:01:59.053
+If the primary fails, the app checks the
+
+00:01:59.053 --> 00:02:01.675
+standby before sending
+anything sensitive.
+
+00:02:02.133 --> 00:02:04.236
+The standby still needs test gas.
+
+00:02:04.236 --> 00:02:06.948
+In this run,
+the primary handled delivery.
+
+00:02:07.400 --> 00:02:09.490
+The chain stores sealed messages.
+
+00:02:09.490 --> 00:02:13.175
+Browsers fetch the whole batch
+and open what they can locally.
+
+00:02:13.175 --> 00:02:14.881
+No public recipient field.
+
+00:02:15.333 --> 00:02:16.470
+What if Nym goes down?
+
+00:02:16.470 --> 00:02:18.123
+Watch the connection break.
+
+00:02:18.123 --> 00:02:21.583
+The app stops sending.
+It won't switch to a direct route.
+
+00:02:22.033 --> 00:02:26.005
+On the test page, we compared three
+operations, three times each.
+
+00:02:26.005 --> 00:02:30.084
+The mixnet took longer, but the echo
+service saw different addresses.
+
+00:02:30.533 --> 00:02:32.887
+We also checked from outside the app.
+
+00:02:32.887 --> 00:02:35.800
+An isolated browser caught
+our control request.
+
+00:02:35.800 --> 00:02:38.153
+All ten bypass attempts were blocked.
+
+00:02:38.600 --> 00:02:40.253
+That test covers the app.
+
+00:02:40.253 --> 00:02:43.338
+Your browser can still make
+background connections.
+
+00:02:43.338 --> 00:02:46.589
+The offline edition also lets
+you skip the site visit.
+
+00:02:47.033 --> 00:02:50.264
+And agents can use the same
+private channel to report,
+
+00:02:50.264 --> 00:02:52.282
+monitor an inbox, and reply.
+
+00:02:52.733 --> 00:02:53.462
+Underdoor.
+
+00:02:53.462 --> 00:02:55.841
+Give the team what they
+need to fix the bug.
+
+00:02:55.841 --> 00:02:57.298
+Keep your identity yours.

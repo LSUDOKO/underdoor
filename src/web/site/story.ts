@@ -31,11 +31,19 @@ export const cases = `<ul class="wrap cases">
 ${CASES.map(({ title, text, source, href }) => `<li><h3>${title}</h3><p>${text}</p><a href="${href}">${source}</a></li>`).join("\n")}
 </ul>`;
 
-export const tour = `<section class="wrap band tour">
+export const tour = `<section class="wrap band tour" id="film">
 <div class="copy">
-<h2>The whole story in under three minutes</h2>
-<p>Every screen of the app was photographed on this site on 24 December 2026, over the real Nym mixnet and BSC testnet.</p>
+<h2>From first report to verified fix</h2>
+<p>Follow a practice report through Nym and BSC testnet. See the team reply, verify the public badge and watch what happens when Nym disconnects.</p>
 </div>
 <div class="tour-frame glass"><video src="./media/tour.mp4" poster="./media/tour.webp" width="1280" height="720" controls playsinline preload="none" aria-label="The film about Underdoor: the problem, a report from start to answer, how it works, and the proof"><track kind="captions" src="./media/tour.vtt" srclang="en" label="English"></video></div>
-<p class="hint">With sound and subtitles. The waits between the steps are cut.</p>
+<nav class="chapters" aria-label="Film chapters">
+<a href="./media/tour.mp4#t=0">0:00 <span>Problem</span></a>
+<a href="./media/tour.mp4#t=23.33">0:23 <span>Demo</span></a>
+<a href="./media/tour.mp4#t=63.7">1:04 <span>Reply and badge</span></a>
+<a href="./media/tour.mp4#t=91.13">1:31 <span>Architecture</span></a>
+<a href="./media/tour.mp4#t=135.13">2:15 <span>Routing tests</span></a>
+<a href="./media/tour.mp4#t=166.83">2:47 <span>Agents</span></a>
+</nav>
+<p class="hint">3 minutes · English narration and captions · Network waits shortened · Private codes hidden</p>
 </section>`;

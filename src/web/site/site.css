@@ -348,6 +348,32 @@ h2 {
   width: 100%;
   border-radius: 1.25rem;
 }
+.chapters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+}
+.chapters a {
+  display: inline-flex;
+  gap: 0.45rem;
+  padding: 0.65rem 0.95rem;
+  border: 1px solid rgb(195 227 218 / 20%);
+  border-radius: 2rem;
+  color: #ffc93c;
+  font-size: 0.94rem;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+.chapters span {
+  color: var(--mint);
+}
+.chapters a:hover,
+.chapters a[aria-current] {
+  border-color: #ffc93c;
+  background: rgb(255 201 60 / 10%);
+}
 .tour .hint {
   margin: 1.25rem auto 0;
 }

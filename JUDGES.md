@@ -1,6 +1,6 @@
 # For judges
 
-Live app: <https://underdoor.adoranto737.workers.dev/app>. Film and measurements: [front page](https://underdoor.adoranto737.workers.dev), [evidence page](https://underdoor.adoranto737.workers.dev/evidence). Contract and transactions: [README](README.md#on-bnb-chain). Routing report: [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md).
+Live app: <https://underdoor.adoranto737.workers.dev/app>. Film and measurements: [three-minute film](https://underdoor.adoranto737.workers.dev/#film), [evidence page](https://underdoor.adoranto737.workers.dev/evidence). Contract and transactions: [README](README.md#on-bnb-chain). Routing report: [docs/ROUTING-REPORT.md](docs/ROUTING-REPORT.md).
 
 ## Verify the Nym submission
 
