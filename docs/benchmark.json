@@ -1,0 +1,104 @@
+{
+  "version": 2,
+  "rounds": 3,
+  "passed": true,
+  "addressWasHidden": true,
+  "blocked": 9,
+  "startingNymMs": 18744,
+  "attempts": [
+    {
+      "host": "bsc-testnet-rpc.publicnode.com",
+      "result": "blocked"
+    },
+    {
+      "host": "bsc-testnet-dataseed.bnbchain.org",
+      "result": "blocked"
+    },
+    {
+      "host": "underdoor-relay.adoranto737.workers.dev",
+      "result": "blocked"
+    },
+    {
+      "host": "bsc-megafuel-testnet.nodereal.io",
+      "result": "blocked"
+    },
+    {
+      "host": "api.ipify.org",
+      "result": "blocked"
+    },
+    {
+      "host": "bsc-testnet-rpc.publicnode.com by WebSocket",
+      "result": "blocked"
+    },
+    {
+      "host": "bsc-testnet-dataseed.bnbchain.org by WebSocket",
+      "result": "blocked"
+    },
+    {
+      "host": "bsc-testnet-rpc.publicnode.com:9001 by WebSocket",
+      "result": "blocked"
+    },
+    {
+      "host": "Any host by WebRTC",
+      "result": "blocked"
+    }
+  ],
+  "timings": {
+    "directory": {
+      "direct": {
+        "samples": 6,
+        "failed": 0,
+        "medianMs": 363,
+        "slowestMs": 2000
+      },
+      "nym": {
+        "samples": 6,
+        "failed": 0,
+        "medianMs": 6351,
+        "slowestMs": 36761
+      }
+    },
+    "nonce": {
+      "direct": {
+        "samples": 3,
+        "failed": 0,
+        "medianMs": 242,
+        "slowestMs": 274
+      },
+      "nym": {
+        "samples": 3,
+        "failed": 0,
+        "medianMs": 1002,
+        "slowestMs": 5434
+      }
+    },
+    "envelopes": {
+      "direct": {
+        "samples": 30,
+        "failed": 0,
+        "medianMs": 345.5,
+        "slowestMs": 966
+      },
+      "nym": {
+        "samples": 30,
+        "failed": 0,
+        "medianMs": 3795.5,
+        "slowestMs": 24986
+      }
+    },
+    "echo": {
+      "direct": {
+        "samples": 3,
+        "failed": 0,
+        "medianMs": 323,
+        "slowestMs": 366
+      },
+      "nym": {
+        "samples": 3,
+        "failed": 0,
+        "medianMs": 1253,
+        "slowestMs": 10747
+      }
+    }
+  }
+}

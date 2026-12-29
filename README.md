@@ -12,7 +12,7 @@
 <p align="center">
   <img alt="Network: Nym mix-fetch" src="https://img.shields.io/badge/network-Nym%20mix--fetch-17453f?style=for-the-badge&labelColor=060d0c">
   <img alt="Chain: BSC testnet, verified" src="https://img.shields.io/badge/BSC%20testnet-verified-ffc93c?style=for-the-badge&labelColor=060d0c">
-  <img alt="Tests: 79 passing" src="https://img.shields.io/badge/tests-79%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
+  <img alt="Tests: 85 passing" src="https://img.shields.io/badge/tests-85%20passing-3f8a7d?style=for-the-badge&labelColor=060d0c">
   <img alt="Licence: MIT" src="https://img.shields.io/badge/licence-MIT-0f322e?style=for-the-badge&labelColor=060d0c">
 </p>
 
@@ -183,22 +183,22 @@ The page sends everything with Nym's [`mix-fetch`](https://www.npmjs.com/package
 | Read the signing nonce of a project owner | BSC RPC               | Nym   |
 | Wait for a transaction                    | BSC RPC               | Nym   |
 | Drop an envelope                          | MegaFuel              | Nym   |
-| Drop it when MegaFuel does not pay        | Our relay             | Nym   |
-| Open an inbox                             | Our relay             | Nym   |
-| Publish a badge                           | Our relay             | Nym   |
+| Drop it when MegaFuel does not pay        | Primary and standby   | Nym   |
+| Open an inbox                             | Primary and standby   | Nym   |
+| Publish a badge                           | Primary and standby   | Nym   |
 | Check a badge                             | Two BSC RPC operators | Nym   |
 | Register an ERC-8004 identity             | MegaFuel              | Nym   |
 | Ask which IP servers see                  | api.ipify.org         | Nym   |
 
 These connections do not use the mixnet:
 
-| Connection                           | Host                             | When                                                    | What it reveals                                                       |
-| ------------------------------------ | -------------------------------- | ------------------------------------------------------- | --------------------------------------------------------------------- |
-| Load the page                        | The web host                     | Once, before Nym can start. The offline copy avoids it  | Your IP address, and that you opened Underdoor                        |
-| Read Nym's directory                 | `validator.nymtech.net`          | When Nym starts, and now and then after that            | Your IP address, and that you use Nym                                 |
-| Carry the encrypted packets into Nym | One Nym entry gateway            | All the time while the page is open                     | Your IP address and packet timing. Not the destination or the content |
-| The project owner's wallet extension | Chosen by the wallet             | Only when an owner signs with a browser wallet          | That the owner, who is public, signed                                 |
-| The relay posts to BNB Chain         | `bsc-testnet-rpc.publicnode.com` | When a project opens an inbox, or MegaFuel does not pay | Cloudflare's address, and bytes that become public anyway             |
+| Connection                           | Host                                                                     | When                                                            | What it reveals                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Load the page                        | The web host                                                             | Once, before Nym can start. The offline copy avoids it          | Your IP address, and that you opened Underdoor                        |
+| Read Nym's directory                 | `validator.nymtech.net`                                                  | When Nym starts, and now and then after that                    | Your IP address, and that you use Nym                                 |
+| Carry the encrypted packets into Nym | One Nym entry gateway                                                    | All the time while the page is open                             | Your IP address and packet timing. Not the destination or the content |
+| The project owner's wallet extension | Chosen by the wallet                                                     | Only when an owner signs with a browser wallet                  | That the owner, who is public, signed                                 |
+| The relays post to BNB Chain         | `bsc-testnet-rpc.publicnode.com` and `bsc-testnet-dataseed.bnbchain.org` | For inboxes, badges, backup readiness and unsponsored envelopes | Cloudflare's address, and bytes that become public anyway             |
 
 That is the whole list. [`src/core/connections.ts`](src/core/connections.ts) holds it once, with what every server learns. The app, the report and [connections.json](https://underdoor.adoranto737.workers.dev/data/connections.json) read it from there. The Routing view can save it together with every request your own tab made.
 
@@ -289,6 +289,14 @@ bun run report:browser   # the same story in Chrome on the live site
 ```
 
 You need [Bun](https://bun.sh) 1.4, Node 22.17 or later, [Foundry](https://getfoundry.sh) and Chrome.
+
+### Standby relay on BSC testnet
+
+The primary and standby run as separate Workers with different payer accounts, Durable Objects and RPC providers. Both depend on Cloudflare. After primary failure, the client checks the standby's `/ready` endpoint through the same Nym flow before sending any body. The check requires chain 97, contract code at the expected address and a balance covering two maximum gas limits at the current gas price. It cannot guarantee inclusion. The client checks the chain after submission.
+
+- `bun run report:backup` checks the standby over Nym. Exit 2 means the deployment responded but is not ready.
+- `bun run report:backup --write` also submits one disposable sealed test message when funded and waits for confirmation.
+- `bun run deploy:backup` updates the existing standby. For a new instance, pass `--secrets-file` with a private, untracked JSON file holding a separate testnet-only `RELAY_KEY`. Never reuse a payer across Workers.
 
 ### Run a backup relay
 

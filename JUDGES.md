@@ -41,13 +41,25 @@ Each row is a claim, the code that makes it true, and the command that checks it
 - `test/browser` replaces Nym with a local stand-in, so that CI does not depend on a live network. `bun run report:browser` uses the real one.
 - A real Safe opened an inbox once on BSC testnet through the client code, not through the page. MetaMask opened [an inbox](https://testnet.bscscan.com/tx/0x01a6df9519c1f84fe2fb5b1c80cfe18a55e152293ef6af6c68386a3c847f22ab) on the live page once. The automated tests use a stand-in that signs the exact JSON it gets, and no other wallet product has been tried.
 - Anonymity depends on Nym's own guarantees. We test routing, not the mixnet itself.
-- The two-agent run over live Nym has passed once from start to end, on 24 December 2026, after earlier runs were stopped by an unstable connection.
+- The two-agent flow completed on 24 December and [29 December 2026](https://github.com/LSUDOKO/underdoor/actions/runs/52599858555). Earlier attempts encountered unstable connections.
 - No outside project uses Underdoor yet.
+
+## Live checks on 29 December 2026
+
+- [Browser walkthrough](https://github.com/LSUDOKO/underdoor/actions/runs/52599906243) and [two-agent test](https://github.com/LSUDOKO/underdoor/actions/runs/52599858555) ran against the primary deployment. The [redacted benchmark](docs/benchmark.json) is a separate three-round comparison on the pre-standby build.
+- [Offline Chromium capture](docs/network-audit.json) includes the SHA-256 of the build with the standby. The live observer saw no unexpected requests. The earlier routing report covers the primary only.
+- The standby has a separate payer and RPC, with the same hosting provider. A successful readiness response alone does not establish funded delivery. Run `bun run report:backup --write` for that check.
 
 ## Independent browser network verification
 
-Run `bun run build && bun run report:network` with Chrome installed. Set `CHROMIUM_PATH` for a different Chromium executable. The check runs the offline build with live Nym, so it does not allow a website origin. It needs internet access and sends no report. It confirms an echo response and checks browser bypass probes.
+Run `bun run build && bun run report:network` after `bunx playwright install --only-shell chromium`. The default observer uses the pinned Chromium Headless Shell to isolate the app from background browser services. Set `CHROMIUM_PATH` for a different Chromium executable. The check runs the offline build with live Nym, so it does not allow a website origin. It needs internet access and sends no report. It confirms an echo response and checks browser bypass probes.
 
 A separate Chromium process first makes a deliberate worker request to a loopback server. The observer must detect it. A fresh process then records network service events outside the app's JavaScript. Every HTTP or WebSocket request start, including redirects, must match the Nym directory or a listed secure gateway. Both must appear. The full `bun run report:browser` story also permits the website for initial assets and checks page requests to that host after startup. That command writes to BSC testnet and records a film. Use practice data only.
 
 The observer deletes temporary NetLog files after parsing. It retains origin counts and names without paths, query strings or payloads. A clean capture covers Chromium URL requests during the run. DNS, raw socket traffic, unrelated processes and the behavior of mixnet nodes require separate evidence.
+
+## What other builders made worth testing
+
+[Muffle](https://github.com/KingClaszzz/muffle) and [mixbnb](https://github.com/kansensus2/mixbnb) motivated checking traffic outside the application. [Nymlane](https://github.com/beaulowo/nymlane) highlighted browser worker coverage. Underdoor uses Chromium NetLog with a separate loopback control. This is a browser observation, not an OS sandbox. [Farebox](https://github.com/edycutjong/farebox) motivated clearer separation of client and wallet traffic. Reporters use no browser wallet.
+
+The [first independent hosted check](https://github.com/LSUDOKO/underdoor/actions/runs/52600428354) caught Chrome background traffic after a complete delivery. See the [browser limits](docs/THREAT-MODEL.md#browser-services-outside-page-policy). A [separate measurement run](https://github.com/LSUDOKO/underdoor/actions/runs/52599896793) completed all six stories but failed during aggregation because sponsored drops had no successful timing sample. The report generator now retains the failures and marks unavailable medians explicitly. The December 24 report remains historical.

@@ -21,6 +21,7 @@ import { perform } from "../src/agent/tasks.ts";
 import { BAS, SCHEMA, SCHEMA_REGISTRY, schemaAbi } from "../src/core/badge.ts";
 import { type Client, createClient, type Snapshot } from "../src/core/client.ts";
 import { newCode, parseCode } from "../src/core/code.ts";
+import { BACKUP } from "../src/core/config.ts";
 import { type Door, openInboxTypedData } from "../src/core/door.ts";
 import { commitmentOf, keysFrom, type Message, open, openCommitment, seal } from "../src/core/envelope.ts";
 import { createRoute, SPONSOR } from "../src/core/route.ts";
@@ -604,4 +605,52 @@ test("when the transport fails, the request fails and nothing else is tried", as
   await expect(route.request("dropByRelay", `${RELAY}/drop`)).rejects.toThrow("mixnet down");
   await Bun.sleep(20);
   expect([...hosts]).toEqual(["relay.test"]);
+});
+
+test("backup readiness requires a funded payer, matching chain and deployed door", async () => {
+  const check = async (overrides: Partial<Env>) => {
+    const payer = new Payer(memory(new Map()), { ...env, ...overrides });
+    const answer = await payer.fetch(new Request(`${BACKUP}/ready`));
+    expect(answer.headers.get("cache-control")).toBe("no-store");
+    return (await answer.json()).ready;
+  };
+  expect(await check({})).toBe(true);
+  expect(await check({ CHAIN_ID: "97" })).toBe(false);
+  expect(await check({ DOOR: zeroAddress })).toBe(false);
+  expect(await check({ RELAY_KEY: generatePrivateKey() })).toBe(false);
+});
+
+test("standby receives no payload until its readiness check matches the chain and contract", async () => {
+  const { publicKey } = await keysOf(51);
+  const { envelope } = await seal(publicKey, reply("standby"), zeroHash);
+  const sent: string[] = [];
+  for (const state of [
+    { ready: false, chainId: door.chainId, door: door.address },
+    { ready: true, chainId: 97, door: door.address },
+    { ready: true, chainId: door.chainId, door: zeroAddress },
+    { ready: true, chainId: door.chainId, door: door.address },
+  ]) {
+    const route = createRoute({
+      relays: [BACKUP],
+      rpc: [RPC],
+      transport: async (url, init) => {
+        if (url === RPC) return fetch(url, init);
+        if (url === `${BACKUP}/ready`) {
+          expect(init?.body).toBeUndefined();
+          return Response.json(state);
+        }
+        sent.push(url);
+        return relay.fetch(new Request(url, init));
+      },
+    });
+    const c = createClient({ route, door, rpc: [RPC] });
+    const result = c.drop(envelope, stampFor(keccak256(envelope)), "relay");
+    if (state.ready && state.chainId === door.chainId && state.door === door.address)
+      expect((await result).envelope).toBe(envelope);
+    else {
+      await expect(result).rejects.toThrow();
+      expect(sent).toHaveLength(0);
+    }
+  }
+  expect(sent).toEqual([`${BACKUP}/drop`]);
 });

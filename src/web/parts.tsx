@@ -149,6 +149,9 @@ export function CodeForm({
   const [error, setError] = useState("");
   return (
     <form
+      autoComplete="off"
+      spellCheck={false}
+      autoCorrect="off"
       onSubmit={(event) => {
         event.preventDefault();
         setError("");
@@ -189,6 +192,9 @@ export function WriteBack({
   const [error, setError] = useState("");
   return (
     <form
+      autoComplete="off"
+      spellCheck={false}
+      autoCorrect="off"
       onSubmit={async (event) => {
         event.preventDefault();
         setError("");
@@ -205,6 +211,9 @@ export function WriteBack({
       <label>
         {label}
         <textarea
+          autoComplete="off"
+          spellCheck={false}
+          autoCorrect="off"
           rows={4}
           value={body}
           onChange={(event) => setBody(event.target.value)}

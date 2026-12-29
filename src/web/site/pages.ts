@@ -1,8 +1,11 @@
 /**
- * The public pages as plain HTML, written when the site is built. Every number on them comes from the two files in
+ * The public pages as plain HTML, written when the site is built. Every number on them comes from the files in
  * docs/ that the live runs wrote, so a page cannot say more than the evidence does.
  */
+
+import benchmark from "../../../docs/benchmark.json" with { type: "json" };
 import browserCheck from "../../../docs/browser-check.json" with { type: "json" };
+import audit from "../../../docs/network-audit.json" with { type: "json" };
 import report from "../../../docs/routing-report.json" with { type: "json" };
 import { DOOR, PAGE } from "../../core/config.ts";
 import { FLOWS } from "../../core/route.ts";
@@ -11,11 +14,11 @@ const REPO = "https://github.com/LSUDOKO/underdoor";
 const SCAN = "https://testnet.bscscan.com";
 const short = (hash: string) => `${hash.slice(0, 6)}…${hash.slice(-4)}`;
 const tx = (hash: string) => `<a href="${SCAN}/tx/${hash}">${short(hash)}</a>`;
-const seconds = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+const seconds = (ms: number | null) => (ms === null ? "Unavailable" : `${(ms / 1000).toFixed(1)} s`);
 const total = (pick: (flow: (typeof report.flows)[number]) => number) =>
   report.flows.reduce((sum, flow) => sum + pick(flow), 0);
 
-const throughNym = total((flow) => flow.mixnet.samples);
+const throughNym = total((flow) => flow.mixnet.samples + flow.mixnet.failed);
 const failed = total((flow) => flow.mixnet.failed);
 const blocked = browserCheck.attempts.filter((line) => line.endsWith("blocked by the page")).length;
 const label = (flow: string) => FLOWS[flow as keyof typeof FLOWS].label;
@@ -209,11 +212,11 @@ const MORE = [
 const FAQ = [
   [
     "Is it free?",
-    "Yes. MegaFuel, BNB Chain's gas sponsor, pays for every envelope on BSC testnet. If it does not, our relay does. You need no wallet to report.",
+    "Yes. MegaFuel, BNB Chain's gas sponsor, can cover envelope fees on BSC testnet. Otherwise a relay pays if it has enough test gas. You need no wallet to report.",
   ],
   [
-    "Why does it take half a minute?",
-    `Nym delays and shuffles packets on purpose, and the page waits until the envelope is on BNB Chain. In the routing report, reading envelopes took ${seconds(report.flows.find((flow) => flow.flow === "envelopes")?.mixnet.medianMs ?? 0)} through Nym and dropping one took ${seconds(report.flows.find((flow) => flow.flow === "drop")?.mixnet.medianMs ?? 0)}.`,
+    "Why does delivery time vary?",
+    `Nym delays and shuffles packets on purpose, and the page waits until the envelope is on BNB Chain. In the routing report, reading envelopes took ${seconds(report.flows.find((flow) => flow.flow === "envelopes")?.mixnet.medianMs ?? null)} through Nym per request. Tunnel startup, retries and chain confirmation can take several minutes.`,
   ],
   [
     "What if I lose my return code?",
@@ -235,10 +238,12 @@ const FAQ = [
 
 /** Bars on one scale: how long each kind of request takes, through Nym and directly. */
 function latency(): string {
-  const widest = Math.max(...report.flows.map((flow) => flow.mixnet.medianMs));
+  const widest = Math.max(...report.flows.map((flow) => flow.mixnet.medianMs ?? 0));
   // A square root keeps the short direct times visible next to the long ones.
-  const bar = (kind: string, name: string, ms: number) =>
-    `<svg class="${kind}" aria-hidden="true"><rect class="bar" width="${(Math.sqrt(ms / widest) * 100).toFixed(1)}%" height="100%" rx="6"/></svg><span><span class="party">${name}: </span>${seconds(ms)}</span>`;
+  const bar = (kind: string, name: string, ms: number | null) =>
+    ms === null
+      ? `<span>${name} unavailable</span>`
+      : `<svg class="${kind}" aria-hidden="true"><rect class="bar" width="${(Math.sqrt(ms / widest) * 100).toFixed(1)}%" height="100%" rx="6"/></svg><span><span class="party">${name}: </span>${seconds(ms)}</span>`;
   const rows = report.flows.map(
     ({ flow, mixnet, direct }) =>
       `<li><b>${label(flow)}</b>${bar("nym", "Through Nym", mixnet.medianMs)}${bar("direct", "Directly", direct.medianMs)}</li>`,
@@ -366,7 +371,7 @@ ${FAQ.map(([question, answer]) => `<details><summary>${question}</summary><p>${a
 <section class="wrap last">
 <img src="./icon.svg" alt="" width="132" height="132" loading="lazy">
 <h2>The light is on</h2>
-<p>Open a practice inbox, send yourself a report and answer it. It takes about two minutes and costs nothing.</p>
+<p>Open a practice inbox, send yourself a report and answer it. Allow several minutes. The practice flow uses testnet funds.</p>
 <div class="row"><a class="button" href="./app#inbox">Try it with a practice project</a></div>
 </section>`,
 });
@@ -394,6 +399,17 @@ const evidence = page({
 <h1>Every request, where it went, and how long it took</h1>
 <p class="lead">Measured on ${report.createdAt.slice(0, 10)} on a GitHub machine, against BSC testnet and the real Nym mixnet. No measurement here is typed in by hand. The build reads them from the files the scripts wrote.</p>
 <div class="row"><a class="button quiet" href="./data/routing-report.json">Routing report, raw</a><a class="button quiet" href="./data/browser-check.json">Browser check, raw</a><a class="button quiet" href="${report.run}">Log of the run</a></div>
+</section>
+
+<section class="wrap band-s" id="independent">
+<h2>What Chromium saw outside the app</h2>
+<p>On ${audit.measuredAt.slice(0, 10)}, a separate Chromium process deliberately sent a worker request to a local server. The network log ${audit.control ? "detected it" : "missed it"}. A fresh browser then ran the offline build over live Nym.</p>
+<div class="pair">
+<div class="glass panel"><h3>Unexpected requests</h3><p class="big">${audit.unexpected}</p><p>${audit.directory} directory requests, ${audit.gateway} gateway requests and ${audit.assets} web host requests. Chromium blocked ${audit.blocked} bypass probes.</p><a href="./data/network-audit.json">Inspect the capture summary</a></div>
+<div class="glass panel"><h3>Direct and Nym timings</h3><p class="big">${benchmark.rounds} rounds per route</p><p>A separate browser run compared three BSC testnet reads plus IP echo. Nym startup took ${seconds(benchmark.startingNymMs)}. The direct phase discloses your IP to the benchmark servers.</p><a href="./data/benchmark.json">Inspect the redacted measurements</a></div>
+</div>
+<p class="hint">The network log covers browser URL requests, including worker traffic. Chrome can contact separate browser services such as autofill and updates. Use a clean profile with cloud spellcheck and autofill disabled. It cannot prove anonymity or account for operating system DNS. The benchmark ran before the standby relay was added. The older routing data below covers the primary relay.</p>
+<div class="row"><a class="button" href="./test">Run the comparison</a><a class="button quiet" href="${REPO}/actions/runs/52599858555">See the live agent run</a></div>
 </section>
 
 <section class="wrap band-s">
@@ -439,7 +455,7 @@ ${latency()}
 
 <section class="wrap band-s">
 <h2>One whole story on BSC testnet</h2>
-<p>It took ${story?.seconds} seconds through Nym. The report, the answer and the reply have the same size and shape, and nothing in them says which one is the report. MegaFuel paid for the first two, each from an account that was never used before. The script sends the third through our relay on purpose, to test the way out when MegaFuel does not pay.</p>
+<p>It took ${story?.seconds} seconds through Nym. The report, the answer and the reply have the same size and shape, and nothing in them says which one is the report. The first two messages try MegaFuel and can fall back to a relay. The third uses a relay on purpose, to test the way out when MegaFuel does not pay.</p>
 <div class="scroll-x"><table><thead><tr><th>Step</th><th>Transaction</th></tr></thead><tbody>
 ${TOLD.map(([step, hash]) => `<tr><td>${step}</td><td>${hash ? tx(hash) : ""}</td></tr>`).join("\n")}
 <tr><td>The project confirms the report in public: valid and fixed</td><td><a href="https://www.testnet.bascan.io/attestation/${story?.badge}">The badge on BNB Attestation Service</a></td></tr>

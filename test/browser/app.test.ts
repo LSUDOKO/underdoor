@@ -417,7 +417,7 @@ test("when Nym stops in the middle of a report, nothing gets out and the report 
 
   await tab("Routing");
   await button("Break Nym now").click();
-  await view().getByText("Around Nym: 9 of 9 attempts blocked").waitFor();
+  await view().getByText("Around Nym: 10 of 10 attempts blocked").waitFor();
   await page.getByRole("button", { name: "Connect again" }).click();
   await page.getByText("Connected through Nym").waitFor();
 }, 60_000);
@@ -428,7 +428,7 @@ test("the page policy blocks every direct request", async () => {
   await page.locator("#leaks li").first().waitFor();
   const results = await page.locator("#leaks li").allInnerTexts();
   await shot("routing");
-  expect(results).toHaveLength(9);
+  expect(results).toHaveLength(10);
   expect(results.filter((line) => !line.endsWith("blocked by the page"))).toEqual([]);
   expect(outside).toEqual([]);
 }, 30_000);
@@ -456,7 +456,7 @@ test("the test page compares both ways, then gives up its direct connections", a
   await visitor.getByRole("button", { name: "Run the test" }).click();
   await visitor.getByText("All three rounds passed the routing checks.").waitFor();
   await visitor.getByText("saw 198.51.100.1. Through Nym, it saw 203.0.113.9.").waitFor();
-  await visitor.getByText("9 of 9 attempts to get around Nym were blocked.").waitFor();
+  await visitor.getByText("10 of 10 attempts to get around Nym were blocked.").waitFor();
   expect(late).toEqual([]);
   const download = visitor.waitForEvent("download");
   await visitor.getByRole("button", { name: "Save the report" }).click();
@@ -495,7 +495,7 @@ test("the offline copy sends a report from disk and asks nobody for anything", a
   await press("Try to leak");
   await part.locator("#leaks li").first().waitFor();
   const leaks = await part.locator("#leaks li").allInnerTexts();
-  expect(leaks.filter((line) => line.endsWith("blocked by the page"))).toHaveLength(9);
+  expect(leaks.filter((line) => line.endsWith("blocked by the page"))).toHaveLength(10);
   expect(asked.filter((url) => url !== file && !/^(blob|data):/.test(url))).toEqual([]);
   expect(await visitor.locator('a[href^="./"], a[href^="http"]').count()).toBe(0);
   await visitor.close();

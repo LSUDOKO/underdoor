@@ -72,7 +72,7 @@ await cp("src/web/site/media", `${outdir}/media`, { recursive: true });
 for (const file of ["mark.svg", "icon.svg"]) await cp(`docs/brand/${file}`, `${outdir}/${file}`);
 await mkdir(`${outdir}/data`, { recursive: true });
 await Bun.write(`${outdir}/data/connections.json`, `${JSON.stringify(CONNECTIONS, null, 2)}\n`);
-for (const file of ["routing-report.json", "browser-check.json"])
+for (const file of ["routing-report.json", "browser-check.json", "network-audit.json", "benchmark.json"])
   await cp(`docs/${file}`, `${outdir}/data/${file}`);
 await cp(
   "node_modules/@fontsource-variable/outfit/files/outfit-latin-wght-normal.woff2",

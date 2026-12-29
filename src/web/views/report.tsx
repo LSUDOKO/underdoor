@@ -145,6 +145,9 @@ export function ReportView({
   return (
     <div className="beside">
       <form
+        autoComplete="off"
+        spellCheck={false}
+        autoCorrect="off"
         className="sheet glass"
         onSubmit={(event) => {
           event.preventDefault();
@@ -239,11 +242,25 @@ export function ReportView({
           </div>
           <label>
             What is wrong, in one line
-            <input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={140} />
+            <input
+              autoComplete="off"
+              spellCheck={false}
+              autoCorrect="off"
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              maxLength={140}
+            />
           </label>
           <label>
             How to reproduce it
-            <textarea rows={9} value={body} onChange={(event) => setBody(event.target.value)} />
+            <textarea
+              autoComplete="off"
+              spellCheck={false}
+              autoCorrect="off"
+              rows={9}
+              value={body}
+              onChange={(event) => setBody(event.target.value)}
+            />
           </label>
           <p className={left < 0 ? "problem" : "hint"}>
             {left < 0

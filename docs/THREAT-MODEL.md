@@ -72,3 +72,15 @@ Underdoor protects one thing first: the link between a report and the person who
 - A web host that serves altered code. The offline copy has a fingerprint in `docs/offline.json`. Compare it, or build the file yourself: the same source gives the same file.
 - Writing style.
 - Hiding a payment made to a public address.
+
+### Browser services outside page policy
+
+A [Chrome run on 29 December](https://github.com/LSUDOKO/underdoor/actions/runs/52600428354) finished the report, reply and badge checks but failed the independent network audit. Chromium recorded six additional requests to Google autofill and component hosts. The origin log does not tell us whether they carried any form content. The check keeps these destinations disallowed.
+
+The forms request no completion, correction or spellchecking. Browsers can ignore these settings. For sensitive material use a clean profile with extensions, sync, autofill, translation and cloud spellchecking disabled. A fresh test browser disables background services explicitly. This limits what can be inferred about a user's normal profile. Network service logging covers URL requests and cannot exclude every DNS query or raw socket.
+
+A follow-up run using a full Chrome build with background flags still recorded requests to Google services. The default audit uses Playwright's pinned Chromium Headless Shell. It checks the same destinations without adding any third-party exception. Run with `CHROMIUM_PATH` set to a full browser executable to compare the behavior of that build.
+
+### Standby availability
+
+If the primary relay fails, the client asks the backup over Nym whether it has enough test gas. This reveals the timing of a possible retry to a second Worker. Only a positive answer for the configured chain and contract permits the client to submit a body there. Readiness is advisory and may change before inclusion. Both Workers depend on one Cloudflare account. Their separate payer keys, storage and RPC services do not protect against a provider-wide outage.

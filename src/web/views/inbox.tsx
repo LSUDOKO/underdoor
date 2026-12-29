@@ -316,6 +316,9 @@ export function InboxView({ session, onOpened }: { session: Session | null; onOp
         </button>
       </div>
       <form
+        autoComplete="off"
+        spellCheck={false}
+        autoCorrect="off"
         className="sheet glass"
         onSubmit={(event) => {
           event.preventDefault();

@@ -8,7 +8,13 @@ import { median } from "../src/web/measure.ts";
 
 test("published routing evidence covers the current deployment and every declared flow", () => {
   expect(report.door).toEqual(DOOR);
-  expect(report.relays).toEqual([...RELAYS]);
+  // Earlier evidence predates the standby. Never count it as measured in a historical run.
+  expect(report.relays).toContain(RELAYS[0]);
+  for (const url of report.relays) expect([...RELAYS] as string[]).toContain(url);
+  for (const trace of [...report.traces.direct, ...report.traces.mixnet]) {
+    if (FLOWS[trace.flow as Flow]?.to === "relay")
+      expect(report.relays.map((url) => new URL(url).host)).toContain(trace.host);
+  }
   expect(report.flows.map((row) => row.flow).sort()).toEqual(Object.keys(FLOWS).sort());
   for (const side of ["direct", "mixnet"] as const) {
     const traces = report.traces[side];
@@ -49,4 +55,16 @@ test("published echo observations differ and browser bypass probes were blocked"
   expect(browser.broken.whileBroken).toContain(
     `Around Nym: ${browser.attempts.length} of ${browser.attempts.length} attempts blocked`,
   );
+});
+
+test("published offline capture matches the build and includes an independent control", async () => {
+  const audit = await Bun.file("docs/network-audit.json").json();
+  expect(audit.file).toEqual(await Bun.file("docs/offline.json").json());
+  expect(audit.control).toBe(true);
+  expect(audit.gateway).toBeGreaterThan(0);
+  expect(audit.directory).toBeGreaterThan(0);
+  expect(audit.unexpected).toBe(0);
+  expect(audit.assets).toBe(0);
+  expect(audit.blocked).toBeGreaterThanOrEqual(RELAYS.length);
+  expect(audit.passed).toBe(true);
 });

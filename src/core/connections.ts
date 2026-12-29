@@ -56,10 +56,10 @@ export const DIRECT: (Connection & { route: "direct" })[] = [
   },
   {
     what: "The relay posts to BNB Chain",
-    hosts: ["bsc-testnet-rpc.publicnode.com"],
+    hosts: RPC_HOSTS.map((url) => new URL(url).host),
     route: "direct",
     from: "relay",
-    when: "When a project opens an inbox, or MegaFuel does not pay for an envelope",
+    when: "For inboxes, badges and unsponsored envelopes. The backup checks its balance before a write",
     reveals: "Cloudflare's address, and bytes that become public anyway",
   },
 ];
@@ -70,7 +70,11 @@ export const THROUGH_NYM = (Object.keys(FLOWS) as Flow[]).map((flow) => ({
   hosts: hostsOf(flow),
   route: "nym" as const,
   from: FLOWS[flow].by,
-  when: FLOWS[flow].when,
+  when:
+    FLOWS[flow].when +
+    (FLOWS[flow].to === "relay"
+      ? ". If the primary fails, check backup readiness through Nym before retrying"
+      : ""),
   reveals: FLOWS[flow].reveals,
 }));
 

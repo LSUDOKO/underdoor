@@ -1,0 +1,21 @@
+{
+  "control": true,
+  "blocked": 10,
+  "directory": 13,
+  "gateway": 2,
+  "assets": 0,
+  "unexpected": 0,
+  "origins": [
+    "https://validator.nymtech.net",
+    "wss://nym-exit.ua25.bhsysmx.st:9001"
+  ],
+  "passed": true,
+  "measuredAt": "2026-12-29T20:00:59.138145+00:00",
+  "file": {
+    "file": "underdoor-offline.html",
+    "bytes": 19323222,
+    "sha256": "6cd2cf7659dd62d65fe9e1fa2a8b02c438617a7a23bddf85ec61b03af89230d7"
+  },
+  "command": "bun run report:network",
+  "browser": "Playwright Chromium Headless Shell 161.0.8219.4"
+}

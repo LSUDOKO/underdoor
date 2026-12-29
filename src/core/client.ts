@@ -18,6 +18,7 @@ import {
 } from "viem";
 import { generatePrivateKey, type PrivateKeyAccount, privateKeyToAccount } from "viem/accounts";
 import { BAS, type Badge, badgeTypedData, basAbi, decodeBadge, reportHash, SCHEMA_UID } from "./badge.ts";
+import { BACKUP } from "./config.ts";
 import {
   type Door,
   doorAbi,
@@ -180,6 +181,14 @@ export function createClient(options: {
     let failure = new Error("No relay is set.");
     for (const host of route.relays) {
       try {
+        // This check uses the same Nym route and flow as the proposed write. Do not send a body to an idle payer.
+        if (host === BACKUP) {
+          const response = await route.request(flow, `${host}/ready`);
+          if (!response.ok) continue;
+          const state = await response.json();
+          if (state?.ready !== true || state.chainId !== door.chainId || state.door !== door.address)
+            continue;
+        }
         let tx: Hex | undefined;
         const refusal = await post(flow, `${host}${path}`, body)
           .then((answer) => {

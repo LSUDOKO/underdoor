@@ -120,6 +120,28 @@ async function handle(
 ): Promise<Response> {
   const { pathname } = new URL(request.url);
   if (request.method === "GET" && pathname === "/") return json(200, { door: env.DOOR });
+  // A backup may be deployed before its testnet payer is funded. Never ask for a report to check it.
+  if (request.method === "GET" && pathname === "/ready") {
+    try {
+      const reader = createPublicClient({ transport: http(env.RPC_URL, { timeout: 5000, retryCount: 0 }) });
+      const payer = privateKeyToAccount(env.RELAY_KEY).address;
+      const [chainId, code, balance, gasPrice] = await Promise.all([
+        reader.getChainId(),
+        reader.getCode({ address: env.DOOR }),
+        reader.getBalance({ address: payer }),
+        reader.getGasPrice(),
+      ]);
+      const ready =
+        chainId === Number(env.CHAIN_ID ?? bscTestnet.id) &&
+        !!code &&
+        code !== "0x" &&
+        balance > 0n &&
+        balance >= DROP_GAS * gasPrice * 2n;
+      return json(200, { ready, chainId, door: env.DOOR, payer });
+    } catch {
+      return refuse(503, "Unavailable");
+    }
+  }
   if (request.method !== "POST" || !["/drop", "/inbox", "/badge"].includes(pathname)) {
     return refuse(404, "NotFound");
   }
