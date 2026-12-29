@@ -43,3 +43,11 @@ Each row is a claim, the code that makes it true, and the command that checks it
 - Anonymity depends on Nym's own guarantees. We test routing, not the mixnet itself.
 - The two-agent run over live Nym has passed once from start to end, on 24 December 2026, after earlier runs were stopped by an unstable connection.
 - No outside project uses Underdoor yet.
+
+## Independent browser network verification
+
+Run `bun run build && bun run report:network` with Chrome installed. Set `CHROMIUM_PATH` for a different Chromium executable. The check runs the offline build with live Nym, so it does not allow a website origin. It needs internet access and sends no report. It confirms an echo response and checks browser bypass probes.
+
+A separate Chromium process first makes a deliberate worker request to a loopback server. The observer must detect it. A fresh process then records network service events outside the app's JavaScript. Every HTTP or WebSocket request start, including redirects, must match the Nym directory or a listed secure gateway. Both must appear. The full `bun run report:browser` story also permits the website for initial assets and checks page requests to that host after startup. That command writes to BSC testnet and records a film. Use practice data only.
+
+The observer deletes temporary NetLog files after parsing. It retains origin counts and names without paths, query strings or payloads. A clean capture covers Chromium URL requests during the run. DNS, raw socket traffic, unrelated processes and the behavior of mixnet nodes require separate evidence.

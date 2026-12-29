@@ -27,6 +27,7 @@
     "relay": "bun src/relay/serve.ts",
     "report": "node --experimental-strip-types --no-warnings scripts/report.ts",
     "report:agent": "bun scripts/agent-check.ts",
+    "report:network": "bun scripts/network-smoke.ts",
     "report:browser": "bun scripts/browser-check.ts"
   },
   "dependencies": {

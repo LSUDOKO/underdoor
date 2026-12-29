@@ -7,15 +7,17 @@
  * Writes docs/browser-check.json and docs/browser-check.png, and a film of the whole run to film/.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { chromium } from "playwright";
 import { PAGE } from "../src/core/config.ts";
 import { gatewayOrigins, NYM_DIRECTORY } from "../src/core/gateways.ts";
 import { ECHO, FLOWS } from "../src/core/route.ts";
 import { readEcho } from "../src/web/measure.ts";
+import { capture, inspectLog, workerControl } from "./network-audit.ts";
 
 /** Another address is for trying a build before it is published. */
 const site = process.argv[2] ?? PAGE;
-const browser = await chromium.launch({ channel: "chrome" });
+const positiveControl = await workerControl();
+const observer = await capture();
+const browser = observer.browser;
 const size = { width: 1280, height: 800 };
 const page = await browser.newPage({ viewport: size, recordVideo: { dir: "film", size } });
 page.setDefaultTimeout(240_000);
@@ -139,7 +141,11 @@ const afterRestart = await seenAddress();
 await look();
 done("reconnected and received another echo");
 await page.close(); // Finishes the film.
-await browser.close();
+const gateways = await gatewayOrigins();
+const network = inspectLog(await observer.finish(), gateways, site);
+if (!network.passed || !network.assets)
+  throw new Error(`Browser network audit failed: ${JSON.stringify(network)}`);
+done("checked Chromium network traffic including workers");
 
 const direct = await readEcho(await fetch(ECHO));
 const run = process.env.GITHUB_RUN_ID
@@ -152,13 +158,14 @@ const result = {
   steps,
   // A GitHub machine is thrown away after the run. Anyone else's address is left out.
   sourceIp: { mixnet, direct: run ? direct : "203.0.113.7", directIsRedacted: !run },
+  netLog: { positiveControl, ...network },
   contacted: contactedByApp,
   toWebHostAfterLoading,
   flows: flows.map(([flow, host, sent, failed, median]) => ({ flow, host, sent, failed, median })),
   attempts,
   broken: { whileBroken, afterRestart },
 };
-const expected = [new URL(site).origin, NYM_DIRECTORY, ...(await gatewayOrigins())];
+const expected = [new URL(site).origin, NYM_DIRECTORY, ...gateways];
 const strangers = Object.keys(contactedByApp).filter((origin) => !expected.includes(origin));
 if (!mixnet || mixnet === direct) throw new Error("The echo service did not see a different address.");
 if (flows.some(([flow, , sent]) => flow !== FLOWS.dropByRelay.label && !Number(sent)))
